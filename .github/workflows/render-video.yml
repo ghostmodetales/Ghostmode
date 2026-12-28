@@ -1,0 +1,106 @@
+# Renders a Ghostmode Short in the cloud (GitHub-hosted Ubuntu runner) and publishes the MP4 as a GitHub Release,
+# so it opens straight from an iPhone (github.com in Safari, or the GitHub app).
+# Free: public repos = unlimited standard-runner minutes; private repos on GitHub Free = $12/month of included
+# compute (~2,000 Linux minutes). One episode takes ~8-12 min. Without a payment method GitHub blocks, never bills.
+name: Render video
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: "Episode folder name in studio/episodes (e.g. ghost-driver-3am)"
+        required: true
+        default: ghost-driver-3am
+  push:
+    paths:
+      - "studio/episodes/**"
+
+permissions:
+  contents: write          # needed to publish the Release with the MP4
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest   # standard 2-core runner only (larger runners are never free)
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: studio
+    env:
+      HYPERFRAMES_NO_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+      HYPERFRAMES_BROWSER_PATH: /usr/bin/google-chrome
+      QA_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Pick episode(s)
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "list=${{ github.event.inputs.episode }}" >> "$GITHUB_OUTPUT"
+          else
+            L=$(git diff --name-only HEAD~1 HEAD -- episodes | cut -d/ -f3 | sort -u | tr '\n' ' ')
+            echo "list=$L" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install (all free / open source)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji > /dev/null
+          npm ci
+          npm i --no-save playwright-core@1.63.0
+          pip install -q numpy pillow soundfile kokoro-onnx
+
+      - name: Cache Kokoro voice model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kokoro
+          key: kokoro-v1.0
+
+      - name: Build, render, master, QA
+        run: |
+          for EP in ${{ steps.pick.outputs.list }}; do
+            [ -f "episodes/$EP/episode.json" ] || continue
+            bash tools/build.sh "$EP"
+          done
+
+      - name: Publish to iPhone (GitHub Release)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for EP in ${{ steps.pick.outputs.list }}; do
+            [ -f "out/$EP.mp4" ] || continue
+            TAG="video-$EP-${{ github.run_number }}"
+            gh release create "$TAG" "out/$EP.mp4" "out/${EP}_sheet.jpg" "out/${EP}_qa.json" \
+              --title "$EP (run ${{ github.run_number }})" \
+              --notes "Rendered on GitHub Actions. Tap $EP.mp4 to watch or download. QA: see ${EP}_qa.json and ${EP}_sheet.jpg." \
+              --prerelease
+          done
+
+      - name: Keep a 7-day artifact too
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: |
+            studio/out/*.mp4
+            studio/out/*_sheet.jpg
+            studio/out/*_qa.json
+          retention-days: 7
+          if-no-files-found: ignore

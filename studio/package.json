@@ -1,0 +1,14 @@
+{
+  "name": "ghostmode-studio",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.19.0" },
+  "scripts": {
+    "build": "bash tools/build.sh",
+    "qa": "node tools/qa.mjs"
+  },
+  "devDependencies": {
+    "hyperframes": "0.10.80",
+    "gsap": "3.15.0"
+  }
+}

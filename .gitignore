@@ -1,0 +1,9 @@
+node_modules/
+studio/build/
+studio/out/
+studio/episodes/*/audio/mix.wav
+studio/episodes/*/audio/qa.json
+studio/episodes/*/timeline.json
+studio/episodes/*/timeline.js
+*.png
+!studio/episodes/**/assets/*.png
