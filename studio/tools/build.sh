@@ -11,6 +11,7 @@ python3 tools/tts.py "$SRC"                      # makes only missing voice line
 python3 tools/timeline.py "$SRC"
 python3 tools/audio.py "$SRC"
 rm -rf "$B" && mkdir -p "$B" && cp -r "$SRC/." "$B/" && rm -rf "$B/audio/vo" && cp -r lib vendor fonts "$B/"
+sed -i -E "s/data-duration=\"[0-9.]+\"/data-duration=\"$(python3 -c "import json;print(json.load(open('$SRC/timeline.json'))['DUR'])")\"/" "$B/index.html"
 DUR=$(python3 -c "import json;print(json.load(open('$SRC/timeline.json'))['DUR'])")
 if [[ "${2:-}" != "--skip-render" ]]; then
   npx hyperframes render "$B" -o "$B/picture.mp4" --fps 30 --quality delivery --crf 14 --workers auto --quiet

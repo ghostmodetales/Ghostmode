@@ -9,7 +9,7 @@ def fit_size(words):
     from PIL import ImageFont
     for size in range(CAP_MAX, CAP_MIN - 1, -2):
         f = ImageFont.truetype(FONT, size)
-        w = sum(f.getlength(x) for x in words) + CAP_GAP * (len(words) - 1) + CAP_STROKE + 24
+        w = sum(f.getlength(x) for x in words) + CAP_GAP * (len(words) - 1) + CAP_STROKE + 34
         if w <= CAP_W: return size
     raise SystemExit('caption too long even at %dpx: %s' % (CAP_MIN, ' '.join(words)))
 def wav_dur(p):
@@ -46,7 +46,11 @@ def main(ep_dir):
     for v in ep['vo']:
         if v.get('outro'): continue
         ws = v['text'].split(); L = sum(len(w) + 1 for w in ws); x = tl[v['key']]; timed = []
-        for w in ws: timed.append((round(x, 3), subs.get(w.lower(), w))); x += dur[v['key']] * (len(w) + 1) / L
+        ls = dict(subs, **{k.lower(): x2 for k, x2 in v.get('subs', {}).items()})   # per-line overrides
+        for w in ws:
+            d = ls.get(w.lower(), w)
+            if d: timed.append((round(x, 3), d))                                       # '' = merged into the previous word
+            x += dur[v['key']] * (len(w) + 1) / L
         cur = []
         for i, (tw, w) in enumerate(timed):
             cur.append((tw, w))
@@ -60,10 +64,10 @@ def main(ep_dir):
     for i, c in enumerate(caps):
         nxt = caps[i + 1]['t0'] if i + 1 < len(caps) else END
         c['t1'] = round(min(nxt, c['t0'] + 1.2, END), 3)
-    rows = [dict(r, t=anchor(r['at'], tl, END, DUR)) for r in ep['rows']]
+    rows = [dict(r, t=anchor(r['at'], tl, END, DUR)) for r in ep.get('rows', [])]
     sfx = [dict(s, t=anchor(s['at'], tl, END, DUR)) for s in ep['sfx']]
     out = dict(id=ep['id'], TL=tl, VO_DUR=dur, END=END, DUR=DUR, OUTRO=OUT, captions=caps, rows=rows, sfx=sfx,
-               hook_title=ep['hook_title'], board_title=ep['board_title'], badge=ep['series_badge'], outro=ep['outro'], vo=ep['vo'], bed=ep['bed'])
+               hook_title=ep['hook_title'], board_title=ep.get('board_title', ''), badge=ep['series_badge'], format=ep.get('format', 'ranking'), outro=ep['outro'], vo=ep['vo'], bed=ep['bed'])
     json.dump(out, open(os.path.join(ep_dir, 'timeline.json'), 'w'), indent=1)
     open(os.path.join(ep_dir, 'timeline.js'), 'w').write('window.EP = ' + json.dumps(out) + ';\n')
     print(f'END {END}  DUR {DUR}  captions {len(caps)}  TL {tl}')

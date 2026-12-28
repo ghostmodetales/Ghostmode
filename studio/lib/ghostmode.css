@@ -52,3 +52,12 @@ svg { display: block; overflow: visible; }
 #outro .card .t2 { margin-top: 10px; font-size: 64px; color: #9fe6ff; }
 #outro .follow { position: absolute; left: 90px; width: 900px; top: 1080px; text-align: center; font-size: 74px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 10px #000; }
 #outro .follow b { color: #ff2d4a; font-weight: 700; }
+
+/* ---- story format (2-part horror) ---- */
+#pill { left: 60px; top: 110px; width: auto; height: 76px; padding: 0 30px; border-radius: 38px; background: rgba(10,8,20,.88); box-shadow: 0 0 0 5px #ff2d4a, 0 0 30px rgba(255,45,74,.5);
+  font-size: 44px; line-height: 76px; color: #fff; white-space: nowrap; visibility: hidden; }
+#black { position: absolute; inset: 0; background: #000; opacity: 0; }
+#outro.story .p2 { position: absolute; left: 90px; width: 900px; top: 520px; text-align: center; font-size: 110px; line-height: 1; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 14px #000; }
+#outro.story .q { position: absolute; left: 70px; width: 940px; top: 720px; text-align: center; font-size: 92px; line-height: 1.05; color: #ff2d4a; paint-order: stroke fill; -webkit-text-stroke: 12px #000; text-shadow: 0 0 40px rgba(255,40,70,.7); }
+#outro.story .follow { top: 1010px; }
+#outro.story .follow .sub { margin-top: 8px; font-size: 50px; color: #ffd23f; }

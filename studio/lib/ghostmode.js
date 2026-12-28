@@ -173,6 +173,20 @@
   /* ------------------------------------------------------------------ HUD, captions, finishing, outro */
   GM.buildUI = function (EP) {
     const root = GM.$('#ui');
+    if (EP.format === 'story') {               // 2-part horror story: hook -> part badge -> PART 2 TOMORROW card
+      root.innerHTML = `
+      <div id="hook" class="hud" data-qa="hud"><div class="l1">${EP.hook_title[0]}</div><div class="l2">${EP.hook_title[1]}</div></div>
+      <div id="pill" class="hud" data-qa="hud">${EP.badge}</div>
+      <div id="captions">${EP.captions.map((c, i) => `<div class="cap" id="cap${i}" data-qa="caption">${c.words.map((w, j) => `<span class="w ${GM.COL[w.c]}" id="cap${i}w${j}" style="font-size:${c.size}px">${w.w}</span>`).join('')}</div>`).join('')}</div>
+      <div id="black"></div>
+      <div id="outro" class="story">
+        <div class="dim"></div>
+        <div class="p2">${EP.outro.headline}</div>
+        <div class="q">${EP.outro.question}</div>
+        <div class="follow">FOLLOW <b>${EP.outro.handle}</b><div class="sub">${EP.outro.follow_sub}</div></div>
+      </div>`;
+      return;
+    }
     let pips = ''; [5, 4, 3, 2, 1].forEach((n) => (pips += `<div class="pip" id="pip${n}">#${n}</div>`));
     root.innerHTML = `
       <div id="hook" class="hud" data-qa="hud"><div class="l1">${EP.hook_title[0]}</div><div class="l2">${EP.hook_title[1]}</div></div>
@@ -190,6 +204,7 @@
 
   GM.animateUI = function (tl, EP) {
     const B0 = 1.9;
+    if (EP.format === 'story') { GM.animateStoryUI(tl, EP); return; }
     // hook title: on screen from frame 0, punch + pulse, hands over to the board
     tl.set('#hook', { autoAlpha: 1 }, 0);
     tl.fromTo('#hook .l2', { scale: 1.0 }, { scale: 1.06, duration: .45, yoyo: true, repeat: 3, ease: 'sine.inOut', transformOrigin: '50% 50%' }, 0);
@@ -223,6 +238,34 @@
     tl.fromTo('#outro .card', { scale: .3, opacity: 0 }, { scale: 1, opacity: 1, duration: .22, ease: 'back.out(2)' }, E + .55);
     tl.fromTo('#outro .follow', { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: .2, ease: 'power3.out' }, E + 1.1);
     tl.to('#outro .follow', { scale: 1.06, duration: .2, yoyo: true, repeat: 3, ease: 'sine.inOut' }, E + 1.35);
+    tl.fromTo('#stage', { scale: 1 }, { scale: 1.06, duration: EP.OUTRO, ease: 'none' }, E);
+  };
+
+  GM.animateCaptions = function (tl, EP) {
+    EP.captions.forEach((c, i) => {
+      if (c.t0 < 1 / 30) gsap.set(`#cap${i}`, { autoAlpha: 1 }); else tl.set(`#cap${i}`, { autoAlpha: 1 }, c.t0);
+      tl.set(`#cap${i}`, { autoAlpha: 0 }, c.t1);
+      c.words.forEach((w, j) => {
+        if (w.t < 1 / 30) return;
+        tl.fromTo(`#cap${i}w${j}`, { scale: .55, opacity: 0, y: 24 }, { scale: 1, opacity: 1, y: 0, duration: .16, ease: 'back.out(3)' }, Math.max(c.t0, w.t));
+      });
+    });
+  };
+  GM.animateStoryUI = function (tl, EP) {
+    const H = EP.hook_until || 2.4, E = EP.END;
+    gsap.set('#hook', { autoAlpha: 1 });
+    tl.fromTo('#hook .l2', { scale: 1.0 }, { scale: 1.06, duration: .45, yoyo: true, repeat: 3, ease: 'sine.inOut', transformOrigin: '50% 50%' }, 0);
+    tl.to('#hook', { autoAlpha: 0, y: -40, duration: .25, ease: 'power2.in' }, H - .05);
+    tl.fromTo('#pill', { autoAlpha: 0, x: -200 }, { autoAlpha: 1, x: 0, duration: .35, ease: 'back.out(1.8)' }, H);
+    tl.to('#pill', { autoAlpha: 0, duration: .15 }, E);
+    GM.animateCaptions(tl, EP);
+    tl.set('#outro', { autoAlpha: 1 }, E);
+    tl.fromTo('#outro .dim', { opacity: 0 }, { opacity: 1, duration: .2 }, E);
+    tl.fromTo('#outro .p2', { scale: .4, opacity: 0 }, { scale: 1, opacity: 1, duration: .22, ease: 'back.out(2.5)' }, E);
+    tl.fromTo('#outro .q', { scale: .3, opacity: 0 }, { scale: 1, opacity: 1, duration: .25, ease: 'back.out(2)' }, E + .45);
+    tl.to('#outro .q', { scale: 1.05, duration: .22, yoyo: true, repeat: 3, ease: 'sine.inOut' }, E + .75);
+    tl.fromTo('#outro .follow', { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: .2, ease: 'power3.out' }, E + 1.0);
+    tl.to('#outro .follow', { scale: 1.06, duration: .2, yoyo: true, repeat: 3, ease: 'sine.inOut' }, E + 1.25);
     tl.fromTo('#stage', { scale: 1 }, { scale: 1.06, duration: EP.OUTRO, ease: 'none' }, E);
   };
 

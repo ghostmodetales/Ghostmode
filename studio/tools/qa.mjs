@@ -26,6 +26,10 @@ function tile(files, labels, outFile, cols) {
   ffmpeg([...inputs, '-filter_complex', parts.join(';') + ';' + files.map((_, i) => `[t${i}]`).join('') + `xstack=inputs=${files.length}:layout=${layout}:fill=black[o]`, '-map', '[o]', '-frames:v', '1', '-y', outFile]);
   return rows;
 }
+if (arg('--probe')) {                       // --probe t:sel1,sel2  -> screen boxes (debug)
+  const [t, sels] = arg('--probe').split(':'); await seek(+t);
+  for (const s of sels.split(',')) console.log(s, JSON.stringify(await page.evaluate((s) => { const e = document.querySelector(s); if (!e) return 'missing'; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, s)));
+}
 if (arg('--stills')) {
   const ts = arg('--stills').split(',').map(Number); const files = [];
   for (const t of ts) { await seek(t); const f = path.join(B, `still_${t.toFixed(2)}.png`); await page.screenshot({ path: f }); files.push(f); }
