@@ -18,6 +18,13 @@ Rejected: Remotion (company licence over 3 people), Motion Canvas (no headless r
 4. **Self-QA is mandatory.** All 8 checks must PASS, then open `out/<id>_sheet.jpg` (every 1.5 s + every cut + outro + tail) and look for problems the checks cannot see: dark or unreadable shots, off-model faces, empty screens. Allow at most 2 fix cycles, then ask the owner.
 5. Deliver: send `out/<id>.mp4` with SendUserFile, and/or push → GitHub Actions publishes a Release the owner opens on the iPhone.
 
+## Formats
+- `"format": "ranking"` (default): hook → board with 5 rows → LIKE / TOMORROW / FOLLOW end card. Example: `ghost-driver-3am`.
+- `"format": "story"`: hook → part badge pill (`series_badge`, e.g. "STORY #34 · PART 1/2") → `#black` smash cut → PART 2 TOMORROW / red question / FOLLOW end card (`outro.headline`, `outro.question`, `outro.follow_sub`). Example: `lost-and-found-p1`.
+- Per-line caption display overrides: `"subs": {"three": "3:14", "fourteen": ""}` on a VO line (`""` merges a spoken word into the previous caption word).
+- Debug: `node tools/qa.mjs <id> --probe "16.4:#grab,#kd-arm"` prints real screen boxes, so you measure positions instead of guessing.
+- Nested SVG parts (kid arm/head, keychains, text in a moved group) must use `transformOrigin` percentages; `svgOrigin` only for elements whose parents are untransformed.
+
 ## Locked template rules (the QA enforces them)
 - 1080×1920, 30 fps, H.264 High, CRF 16, AAC 256k, faststart, -14.5 LUFS, true peak ≤ -1.5 dB.
 - Captions: ≤3 words, box x 86–850, y 1280–1460 (right 230 px clear for platform buttons); auto-fit 100→60 px with real font metrics.
