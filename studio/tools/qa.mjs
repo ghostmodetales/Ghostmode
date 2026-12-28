@@ -79,7 +79,7 @@ if (arg('--sheet')) {
   const a = raw(0), b = raw(nF - 1); let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); const seam = s / a.length;
   const lo = execFileSync('ffmpeg', ['-i', mp4, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'] }).toString() + '';
   let el = ''; try { execFileSync('ffmpeg', ['-hide_banner', '-i', mp4, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { }
-  const ebur = execFileSync('bash', ['-c', `ffmpeg -hide_banner -i "${mp4}" -af ebur128=peak=true -f null - 2>&1 | tail -12`]).toString();
+  const ebur = execFileSync('bash', ['-c', `ffmpeg -hide_banner -i "${mp4}" -af ebur128=peak=true -f null - 2>&1 | grep -A40 Summary`]).toString();
   const I = +(/I:\s+(-?[\d.]+) LUFS/.exec(ebur) || [])[1], PK = +(/Peak:\s+(-?[\d.]+) dBFS/.exec(ebur) || [])[1];
   const probe = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height,r_frame_rate,profile', '-of', 'csv=p=0', mp4]).toString().trim();
   const aq = JSON.parse(fs.readFileSync(path.join(ROOT, 'episodes', EPID, 'audio', 'qa.json')));
