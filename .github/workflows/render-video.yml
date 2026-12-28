@@ -45,7 +45,11 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "list=${{ github.event.inputs.episode }}" >> "$GITHUB_OUTPUT"
           else
-            L=$(git diff --name-only HEAD~1 HEAD -- episodes | cut -d/ -f3 | sort -u | tr '\n' ' ')
+            if git rev-parse -q --verify HEAD~1 >/dev/null; then
+              L=$(git diff --name-only HEAD~1 HEAD -- episodes | cut -d/ -f3 | sort -u | tr '\n' ' ')
+            else
+              L=$(ls episodes | tr '\n' ' ')   # first commit: render every episode
+            fi
             echo "list=$L" >> "$GITHUB_OUTPUT"
           fi
 
