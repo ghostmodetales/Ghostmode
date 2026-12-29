@@ -130,5 +130,35 @@
    1536,
    1152
   ]
+ },
+ "_face": {
+  "grid": 5,
+  "expr": [
+   "neutral",
+   "smile",
+   "happy",
+   "worried",
+   "scared",
+   "shock",
+   "sad",
+   "angry",
+   "suspicious",
+   "blink",
+   "talk_a",
+   "talk_o",
+   "look_l",
+   "look_r",
+   "terrified",
+   "relief",
+   "panic",
+   "confused",
+   "horrified",
+   "scream",
+   "cry",
+   "dread",
+   "gasp",
+   "uneasy",
+   "blank"
+  ]
  }
 }

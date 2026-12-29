@@ -1,5 +1,5 @@
 """Ghostmode R6-style avatar textures (system python3 + PIL). ORIGINAL art, painted procedurally.
-Writes assets/r6/<char>_<part>.png (box UV layout, see BOX) and <char>_face_<style>.png (4x4 expression atlas).
+Writes assets/r6/<char>_<part>.png (box UV layout, see BOX) and <char>_face_<style>.png (5x5 HD expression atlas).
 python3 r6_tex.py [char ...]"""
 from PIL import Image, ImageDraw, ImageFilter
 import json, math, os, random, sys
@@ -243,105 +243,205 @@ def trousers(char, col, shoe=(60, 40, 28), sole=(30, 26, 24), crease=True):
     l.fill('bottom', sole)
     l.save(f'{OUT}/{char}_leg.png', 5, 4)
 
-# ------------------------------------------------------------------ faces (decal style, original)
+# ------------------------------------------------------------------ faces (decal style, original) v2: 5x5 HD atlas
 EXPR = ['neutral', 'smile', 'happy', 'worried', 'scared', 'shock', 'sad', 'angry',
-        'suspicious', 'blink', 'talk_a', 'talk_o', 'look_l', 'look_r', 'terrified', 'relief']
+        'suspicious', 'blink', 'talk_a', 'talk_o', 'look_l', 'look_r', 'terrified', 'relief',
+        'panic', 'confused', 'horrified', 'scream', 'cry', 'dread', 'gasp', 'uneasy', 'blank']
+GRID = 5                   # atlas = GRID x GRID cells (r6.py reads this from layout.json)
+FS = 3                     # drawing supersample per logical unit (cell = 512 units)
+ATLAS = 4096               # output atlas size -> ~820 px per expression
+
+# eye: rx, ry, pupil dx, dy, pupil scale     brows: (inner dy, outer dy) or (L inner, L outer, R inner, R outer)
+EYE = dict(neutral=(30, 44, 0, 0, 1), smile=(30, 40, 0, 0, 1), happy=(30, 0, 0, 0, 1), worried=(32, 46, 0, 4, 0.95),
+           scared=(36, 52, 0, 0, 0.7), shock=(40, 58, 0, 0, 0.5), sad=(30, 38, 0, 6, 1), angry=(30, 32, 0, 0, 0.9),
+           suspicious=(30, 20, 6, 0, 1), blink=(30, 0, 0, 0, 1), talk_a=(30, 44, 0, 0, 1), talk_o=(32, 46, 0, 0, 0.9),
+           look_l=(30, 44, -10, 0, 1), look_r=(30, 44, 10, 0, 1), terrified=(40, 60, 0, 6, 0.45), relief=(30, 0, 0, 0, 1),
+           panic=(44, 64, 0, -2, 0.32), confused=(31, 44, -6, -4, 1), horrified=(42, 60, 0, 2, 0.3), scream=(34, 40, 0, 0, 0.4),
+           cry=(34, 48, 0, 6, 0.8), dread=(32, 42, 13, 5, 0.75), gasp=(38, 56, 0, 0, 0.6), uneasy=(30, 30, -12, 2, 0.9), blank=None)
+BROW = dict(neutral=(0, 0), smile=(-2, -2), happy=(-4, -4), worried=(-14, 8), scared=(-18, 6), shock=(-22, -14),
+            sad=(-12, 10), angry=(14, -10), suspicious=(8, -6), blink=(0, 0), talk_a=(-2, -2), talk_o=(-6, -4),
+            look_l=(0, 0), look_r=(0, 0), terrified=(-20, 10), relief=(-6, -2),
+            panic=(-30, 2), confused=(-20, -16, 10, 4), horrified=(-26, 12), scream=(-24, 6), cry=(-20, 12),
+            dread=(-16, 6), gasp=(-24, -10), uneasy=(-6, 4, 4, -2))
+FEAR = ('scared', 'terrified', 'panic', 'horrified', 'scream', 'cry', 'dread', 'gasp', 'shock')
 
 def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(240, 130, 140, 120), extra=()):
-    S = SS * 2
+    S = FS
     def P(x, y): return (ox + x * S, oy + y * S)
-    def ell(cx, cy, rx, ry, **kw): d.ellipse([P(cx - rx, cy - ry), P(cx + rx, cy + ry)], **kw)
-    # eye params: rx, ry, pupil dx, dy, pupil scale
-    E = dict(neutral=(30, 44, 0, 0, 1), smile=(30, 40, 0, 0, 1), happy=(30, 0, 0, 0, 1), worried=(32, 46, 0, 4, 0.95),
-             scared=(36, 52, 0, 0, 0.7), shock=(40, 58, 0, 0, 0.5), sad=(30, 38, 0, 6, 1), angry=(30, 32, 0, 0, 0.9),
-             suspicious=(30, 20, 6, 0, 1), blink=(30, 0, 0, 0, 1), talk_a=(30, 44, 0, 0, 1), talk_o=(32, 46, 0, 0, 0.9),
-             look_l=(30, 44, -10, 0, 1), look_r=(30, 44, 10, 0, 1), terrified=(40, 60, 0, 6, 0.45), relief=(30, 0, 0, 0, 1))[e]
+    def ell(cx, cy, rx, ry, **kw):
+        if 'width' in kw: kw['width'] = int(kw['width'])
+        d.ellipse([P(cx - rx, cy - ry), P(cx + rx, cy + ry)], **kw)
+    def W(w): return int(w * S)
+    E = EYE[e]
+    if E is None:              # 'blank': no face at all (the photo twist)
+        return
+    if 'guest' in extra:       # the Guest: no features, only shadows where a face should be; grin / gape for the scares
+        sock_a = 110 if e not in ('smile', 'scream') else 150
+        for sx in (-1, 1):
+            for k in range(7):
+                ell(256 + sx * 70, 236, 50 - k * 5, 44 - k * 4, fill=(30, 26, 36, int(sock_a * (0.25 + 0.75 * k / 6))))
+        if e == 'smile':       # a thin grin that is far too wide, curling up toward the ears
+            g_ = lambda x: 336 - 110 * (abs(x) / 200.0) ** 5
+            d.line([P(256 + x, g_(x)) for x in range(-200, 201, 5)], fill=(12, 8, 12, 255), width=W(8), joint='curve')
+            for x in range(-168, 169, 24):          # stitched teeth marks
+                d.line([P(256 + x, g_(x) - 13), P(256 + x, g_(x) + 13)], fill=(12, 8, 12, 255), width=W(5))
+        elif e == 'scream':    # black holes for eyes, a long gaping mouth
+            for sx in (-1, 1):
+                ell(256 + sx * 72, 232, 44, 54, fill=(6, 4, 6, 255))
+            for k in range(6):
+                ell(256, 384, 74 - k * 5, 112 - k * 8, fill=(6, 4, 6, 110 + k * 29))
+        return
     rx, ry, px, py, ps = E
     ey = 236
     for sx in (-1, 1):
         cx = 256 + sx * 66
-        if ry == 0:
+        rxe, rye = rx, ry
+        if e == 'confused' and sx == 1:
+            rye = ry * 0.62                              # one eye squints
+        if rye == 0:
             up = e in ('happy', 'relief')
             box = [P(cx - rx, ey - 22), P(cx + rx, ey + 22)]
-            d.arc(box, 200 if up else 20, 340 if up else 160, fill=ink, width=10 * S)
+            d.arc(box, 200 if up else 20, 340 if up else 160, fill=ink, width=W(10))
+            if 'lashes' in extra and not up:
+                for k in (-1, 0, 1):
+                    d.line([P(cx + k * 14 + sx * 6, ey + 16), P(cx + k * 18 + sx * 10, ey + 30)], fill=ink, width=W(4))
             continue
-        if style == 'classic':                         # solid ink ovals + catchlight
-            ell(cx + px * 0.4, ey + py * 0.4, rx * 0.62, ry * 0.8, fill=ink)
-            ell(cx + px * 0.4 - rx * 0.18, ey + py * 0.4 - ry * 0.32, rx * 0.2, ry * 0.18, fill=(255, 255, 255, 255))
-        else:                                          # expressive: sclera, iris, pupil, lashes
-            ell(cx, ey, rx + 5, ry + 5, fill=ink)
-            ell(cx, ey, rx, ry, fill=(252, 250, 246, 255))
-            ir = min(rx, ry) * 0.78
-            ell(cx + px, ey + py + 3, ir, ir * 1.08, fill=iris + (255,))
-            ell(cx + px, ey + py + 3, ir * 0.5 * ps, ir * 0.54 * ps, fill=(10, 10, 12, 255))
-            ell(cx + px - ir * 0.35, ey + py - ir * 0.3, ir * 0.26, ir * 0.26, fill=(255, 255, 255, 255))
-            ell(cx + px + ir * 0.3, ey + py + ir * 0.35, ir * 0.11, ir * 0.11, fill=(255, 255, 255, 230))
-            d.line([P(cx + sx * rx * 0.7, ey - ry * 0.75), P(cx + sx * (rx + 12), ey - ry - 6)], fill=ink, width=6 * S)
-        if e in ('suspicious', 'angry'):
-            lid = ry * (0.5 if e == 'suspicious' else 0.32)
-            d.rectangle([P(cx - rx - 8, ey - ry - 10), P(cx + rx + 8, ey - ry + lid)], fill=(0, 0, 0, 0))
-            d.line([P(cx - rx - 6, ey - ry + lid), P(cx + rx + 6, ey - ry + lid)], fill=ink, width=7 * S)
-    # brows: (inner dy, outer dy) relative to eye top
-    B = dict(neutral=(0, 0), smile=(-2, -2), happy=(-4, -4), worried=(-14, 8), scared=(-18, 6), shock=(-22, -14),
-             sad=(-12, 10), angry=(14, -10), suspicious=(8, -6), blink=(0, 0), talk_a=(-2, -2), talk_o=(-6, -4),
-             look_l=(0, 0), look_r=(0, 0), terrified=(-20, 10), relief=(-6, -2))[e]
-    by = ey - (E[1] or 40) - 26
-    for sx in (-1, 1):
+        if style == 'classic':
+            ell(cx + px * 0.4, ey + py * 0.4, rxe * 0.62, rye * 0.8, fill=ink)
+            ell(cx + px * 0.4 - rxe * 0.18, ey + py * 0.4 - rye * 0.32, rxe * 0.2, rye * 0.18, fill=(255, 255, 255, 255))
+            continue
+        # expressive HD eye: ink rim, sclera with upper-lid shadow, layered iris, pupil, two catchlights
+        ell(cx, ey, rxe + 6, rye + 6, fill=ink)
+        ell(cx, ey, rxe, rye, fill=(252, 250, 246, 255))
+        d.chord([P(cx - rxe, ey - rye), P(cx + rxe, ey + rye)], 200, 340, fill=(205, 200, 214, 255))      # lid shadow
+        ell(cx, ey + rye * 0.12, rxe * 0.97, rye * 0.86, fill=(252, 250, 246, 255))
+        ir = min(rxe, rye) * 0.8 * ((0.62 + 0.38 * ps) if e in FEAR else 1.0)     # fear: the iris shrinks, white shows all round
+        icx, icy = cx + px, ey + py + 3
+        dark = tuple(int(c * 0.55) for c in iris); lite = tuple(min(255, int(c * 1.35 + 30)) for c in iris)
+        ell(icx, icy, ir, ir * 1.08, fill=dark + (255,))
+        ell(icx, icy, ir * 0.86, ir * 0.94, fill=iris + (255,))
+        d.chord([P(icx - ir * 0.8, icy - ir * 0.2), P(icx + ir * 0.8, icy + ir * 0.95)], 20, 160, fill=lite + (255,))   # lower iris glow
+        for k in range(10):                                                                                         # iris fibres
+            a = k * math.pi / 5
+            d.line([P(icx + math.cos(a) * ir * 0.45 * ps, icy + math.sin(a) * ir * 0.48 * ps),
+                    P(icx + math.cos(a) * ir * 0.8, icy + math.sin(a) * ir * 0.86)], fill=dark + (150,), width=W(2))
+        ell(icx, icy, ir * 0.5 * ps, ir * 0.54 * ps, fill=(8, 8, 10, 255))
+        ell(icx - ir * 0.36, icy - ir * 0.34, ir * 0.27, ir * 0.27, fill=(255, 255, 255, 255))
+        ell(icx + ir * 0.32, icy + ir * 0.36, ir * 0.11, ir * 0.11, fill=(255, 255, 255, 230))
+        if rye > 0 and e not in FEAR:                                                                                  # upper lid line
+            d.arc([P(cx - rxe - 6, ey - rye - 6), P(cx + rxe + 6, ey + rye + 6)], 195, 345, fill=ink, width=W(9))
+        if e in FEAR:                                                                                                 # fear: lower lid bags + stress lines
+            d.arc([P(cx - rxe, ey + rye * 0.6), P(cx + rxe, ey + rye + 22)], 20, 160, fill=(150, 90, 100, 140), width=W(4))
+        d.line([P(cx + sx * rxe * 0.7, ey - rye * 0.75), P(cx + sx * (rxe + 12), ey - rye - 6)], fill=ink, width=W(6))
+        if e in ('suspicious', 'angry') or (e == 'uneasy'):
+            lid = rye * (0.5 if e == 'suspicious' else (0.32 if e == 'angry' else 0.42))
+            d.rectangle([P(cx - rxe - 9, ey - rye - 12), P(cx + rxe + 9, ey - rye + lid)], fill=(0, 0, 0, 0))
+            d.line([P(cx - rxe - 6, ey - rye + lid), P(cx + rxe + 6, ey - rye + lid)], fill=ink, width=W(7))
+        if 'lashes' in extra:
+            for k in (0, 1):
+                d.line([P(cx + sx * (rxe * 0.5 + k * 8), ey - rye * 0.85 + k * 6), P(cx + sx * (rxe * 0.5 + 14 + k * 8), ey - rye - 12 + k * 6)], fill=ink, width=W(5))
+    # brows
+    B = BROW[e]
+    if len(B) == 2:
+        B = B + B
+    by = ey - (ry or 40) - 26
+    for i, sx in enumerate((-1, 1)):
         cx = 256 + sx * 66
-        a = P(cx - sx * 34, by + B[0]); b = P(cx + sx * 36, by + B[1])
-        d.line([a, b], fill=brow_c + (255,), width=(13 if style == 'classic' else 11) * S)
-        for p in (a, b):
-            d.ellipse([p[0] - 6 * S, p[1] - 6 * S, p[0] + 6 * S, p[1] + 6 * S], fill=brow_c + (255,))
+        bi, bo = B[i * 2], B[i * 2 + 1]
+        a = P(cx - sx * 34, by + bi); b = P(cx + sx * 36, by + bo)
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - W(5))
+        d.line([a, mid, b], fill=brow_c + (255,), width=W(13 if style == 'classic' else 12), joint='curve')
+        for p_ in (a, b):
+            d.ellipse([p_[0] - W(6), p_[1] - W(6), p_[0] + W(6), p_[1] + W(6)], fill=brow_c + (255,))
+    if e in ('horrified', 'panic', 'scream', 'terrified'):           # forehead stress creases
+        for k in range(2):
+            d.arc([P(214, 112 + k * 15), P(298, 140 + k * 15)], 200, 340, fill=(140, 85, 70, 110), width=W(4))
     if style != 'classic' or e in ('happy', 'smile', 'scared', 'terrified', 'shock'):
-        ell(256 - 118, 306, 26, 13, fill=blush); ell(256 + 118, 306, 26, 13, fill=blush)
+        if e not in ('horrified', 'panic', 'dread'):                   # blood drains: no blush when horrified
+            ell(256 - 118, 306, 26, 13, fill=blush); ell(256 + 118, 306, 26, 13, fill=blush)
+        else:
+            ell(256 - 118, 300, 30, 16, fill=(150, 160, 200, 70)); ell(256 + 118, 300, 30, 16, fill=(150, 160, 200, 70))
     if 'glasses' in extra:
         for sx in (-1, 1):
             cx = 256 + sx * 66
-            d.ellipse([P(cx - 50, ey - 46), P(cx + 50, ey + 46)], outline=(40, 30, 24, 255), width=7 * S)
-        d.line([P(256 - 16, ey - 10), P(256 + 16, ey - 10)], fill=(40, 30, 24, 255), width=7 * S)
+            d.ellipse([P(cx - 50, ey - 46), P(cx + 50, ey + 46)], outline=(40, 30, 24, 255), width=W(7))
+            d.arc([P(cx - 42, ey - 40), P(cx - 10, ey - 8)], 190, 260, fill=(255, 255, 255, 170), width=W(4))
+        d.line([P(256 - 16, ey - 10), P(256 + 16, ey - 10)], fill=(40, 30, 24, 255), width=W(7))
     if 'stubble' in extra:
-        d.chord([P(150, 280), P(362, 470)], 0, 180, fill=(60, 40, 30, 70))
-    if 'lashes' in extra and E[1]:
-        for sx in (-1, 1):
-            cx = 256 + sx * 66
-            for k in (0, 1):
-                d.line([P(cx + sx * (E[0] * 0.5 + k * 8), ey - E[1] * 0.85 + k * 6), P(cx + sx * (E[0] * 0.5 + 14 + k * 8), ey - E[1] - 12 + k * 6)], fill=ink, width=5 * S)
+        d.chord([P(150, 280), P(362, 470)], 0, 180, fill=(60, 40, 30, 42))
     if 'wrinkles' in extra:
         for k in range(2):
-            d.arc([P(196, 150 + k * 14), P(316, 190 + k * 14)], 200, 340, fill=(120, 80, 60, 120), width=4 * S)
+            d.arc([P(196, 150 + k * 14), P(316, 190 + k * 14)], 200, 340, fill=(120, 80, 60, 120), width=W(4))
     # mouth
     my = 340
-    mo = (110, 30, 40, 255); tongue = (220, 100, 110, 255)
+    mo = (96, 22, 34, 255); tongue = (214, 96, 108, 255); teeth = (250, 248, 244, 255)
     if e in ('neutral', 'look_l', 'look_r', 'suspicious', 'blink'):
-        d.arc([P(226, my - 18), P(286, my + 8)], 30, 150, fill=ink, width=7 * S) if e != 'suspicious' else d.line([P(232, my), P(282, my - 6)], fill=ink, width=7 * S)
+        d.arc([P(226, my - 18), P(286, my + 8)], 30, 150, fill=ink, width=W(7)) if e != 'suspicious' else d.line([P(232, my), P(282, my - 6)], fill=ink, width=W(7))
     elif e in ('smile', 'relief'):
-        d.arc([P(210, my - 34), P(302, my + 14)], 20, 160, fill=ink, width=8 * S)
+        d.arc([P(210, my - 34), P(302, my + 14)], 20, 160, fill=ink, width=W(8))
     elif e == 'happy':
-        d.chord([P(214, my - 26), P(298, my + 34)], 0, 180, fill=mo, outline=ink, width=6 * S)
-        d.chord([P(232, my + 4), P(280, my + 30)], 0, 180, fill=tongue)
+        d.chord([P(214, my - 26), P(298, my + 34)], 0, 180, fill=mo, outline=ink, width=W(6))
+        d.rectangle([P(226, my + 2), P(286, my + 10)], fill=teeth)
+        d.chord([P(232, my + 12), P(280, my + 32)], 0, 180, fill=tongue)
     elif e in ('worried', 'sad'):
-        d.arc([P(226, my - 4), P(286, my + 26)], 200, 340, fill=ink, width=7 * S)
+        d.arc([P(226, my - 4), P(286, my + 26)], 200, 340, fill=ink, width=W(7))
     elif e == 'angry':
-        d.line([P(222, my + 6), P(290, my + 2)], fill=ink, width=8 * S)
-    elif e in ('scared', 'talk_o'):
-        ell(256, my + 4, 16, 20, fill=mo, outline=ink, width=6 * S)
+        d.line([P(222, my + 6), P(290, my + 2)], fill=ink, width=W(8))
+    elif e in ('scared', 'talk_o', 'gasp'):
+        r_ = 16 if e != 'gasp' else 20
+        ell(256, my + 4, r_, r_ * 1.25, fill=mo, outline=ink, width=W(6))
+        ell(256, my + 4 + r_ * 0.6, r_ * 0.55, r_ * 0.35, fill=tongue)
     elif e == 'talk_a':
-        d.chord([P(228, my - 12), P(284, my + 26)], 0, 180, fill=mo, outline=ink, width=6 * S)
-    elif e in ('shock', 'terrified'):
-        ell(256, my + 12, 28 if e == 'shock' else 34, 36 if e == 'shock' else 40, fill=mo, outline=ink, width=6 * S)
-        ell(256, my + 28, 16, 10, fill=tongue)
-    if e == 'terrified':
-        d.line([P(352, 150), P(352, 190)], fill=(120, 190, 240, 230), width=8 * S)
-        ell(352, 196, 9, 11, fill=(120, 190, 240, 230))
+        d.chord([P(228, my - 12), P(284, my + 26)], 0, 180, fill=mo, outline=ink, width=W(6))
+        d.rectangle([P(238, my - 6), P(274, my + 1)], fill=teeth)
+    elif e in ('shock', 'terrified', 'scream', 'panic'):
+        rx_, ry_ = dict(shock=(28, 36), terrified=(34, 40), scream=(42, 54), panic=(40, 34))[e]
+        cy_ = my + 14 + (8 if e == 'scream' else 0)
+        if e == 'panic':     # open scream with the corners pulled down (dome), upper teeth
+            d.chord([P(256 - rx_, cy_ - ry_), P(256 + rx_, cy_ + ry_ * 1.6)], 180, 360, fill=mo, outline=ink, width=W(6))
+            d.chord([P(256 - rx_ + 10, cy_ - ry_ + 6), P(256 + rx_ - 10, cy_ - ry_ + 30)], 180, 360, fill=teeth)
+        else:
+            ell(256, cy_, rx_, ry_, fill=mo, outline=ink, width=W(6))
+            if e in ('scream', 'terrified'):
+                d.chord([P(256 - rx_ + 6, cy_ - ry_ + 5), P(256 + rx_ - 6, cy_ - ry_ + 26)], 180, 360, fill=teeth)
+        ell(256, cy_ + ry_ * 0.55, rx_ * 0.55, ry_ * 0.28, fill=tongue)
+    elif e == 'horrified':   # stretched grimace, gritted teeth
+        d.rounded_rectangle([P(210, my - 6), P(302, my + 26)], radius=W(12), fill=teeth, outline=ink, width=W(6))
+        for k in range(1, 6):
+            x = 210 + k * 92 / 6
+            d.line([P(x, my - 3), P(x, my + 23)], fill=(150, 140, 140, 255), width=W(2))
+        d.line([P(214, my + 10), P(298, my + 10)], fill=(150, 140, 140, 255), width=W(2))
+    elif e == 'confused':
+        pts = [P(222 + k * 6, my + 4 + 6 * math.sin(k * 1.1)) for k in range(12)]
+        d.line(pts, fill=ink, width=W(7), joint='curve')
+    elif e == 'cry':
+        d.chord([P(222, my - 4), P(290, my + 36)], 180, 360, fill=mo, outline=ink, width=W(6))
+    elif e == 'dread':
+        d.line([P(236, my + 6), P(276, my + 6)], fill=ink, width=W(7))
+        d.line([P(236, my + 6), P(230, my + 12)], fill=ink, width=W(6))
+    elif e == 'uneasy':
+        d.arc([P(230, my - 2), P(282, my + 18)], 200, 330, fill=ink, width=W(7))
+    # liquids: sweat (fear) and tears (cry)
+    sweat = (150, 205, 245, 235)
+    if e in ('terrified', 'panic', 'horrified', 'dread', 'scream'):
+        for sx, yy in ((1, 150), (-1, 175)) if e != 'dread' else ((1, 150),):
+            x = 256 + sx * 100
+            d.polygon([P(x, yy - 18), P(x - 9, yy + 4), P(x + 9, yy + 4)], fill=sweat)
+            ell(x, yy + 6, 9, 10, fill=sweat)
+            ell(x - 3, yy + 2, 3, 3, fill=(255, 255, 255, 230))
+    if e == 'cry':
+        for sx in (-1, 1):
+            cx = 256 + sx * 66
+            d.line([P(cx + sx * 14, ey + 44), P(cx + sx * 20, ey + 90), P(cx + sx * 16, ey + 130)], fill=sweat, width=W(11), joint='curve')
+            ell(cx + sx * 16, ey + 134, 10, 12, fill=sweat)
 
 def face_atlas(char, style, iris=(70, 120, 200), brow=(70, 42, 26), extra=()):
-    C = 512 * SS * 2
-    im = Image.new('RGBA', (C * 4 // (SS * 2) * SS * 2, C * 4 // (SS * 2) * SS * 2), (0, 0, 0, 0))
-    im = Image.new('RGBA', (512 * 4 * SS * 2, 512 * 4 * SS * 2), (0, 0, 0, 0))
+    C = 512 * FS
+    im = Image.new('RGBA', (C * GRID, C * GRID), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     for i, e in enumerate(EXPR):
-        face_cell(d, (i % 4) * 512 * SS * 2, (i // 4) * 512 * SS * 2, e, style, iris, brow, extra=extra)
-    im.resize((2048, 2048), Image.LANCZOS).save(f'{OUT}/{char}_face_{style}.png')
+        face_cell(d, (i % GRID) * C, (i // GRID) * C, e, style, iris, brow, extra=extra)
+    im.resize((ATLAS, ATLAS), Image.LANCZOS).save(f'{OUT}/{char}_face_{style}.png')
 
 CHARS = {
     # narrator: navy-blue hoodie with the Boo print, jeans, white sneakers with a red stripe
@@ -352,10 +452,28 @@ CHARS = {
                     face_atlas('dad', 'expressive', iris=(110, 80, 50), brow=(40, 26, 16), extra=('stubble',))),
     'pell': lambda: (top_generic('pell', 'vest', (110, 64, 34), (230, 200, 176), shirt=(236, 232, 222), tie=(170, 30, 40)), trousers('pell', (88, 84, 80), shoe=(50, 30, 20)),
                      face_atlas('pell', 'expressive', iris=(90, 110, 120), brow=(200, 200, 204), extra=('glasses', 'wrinkles'))),
-    'guest': lambda: (top_generic('guest', 'suit', (22, 22, 28), (214, 214, 220), shirt=(200, 200, 206), tie=(14, 14, 18)), trousers('guest', (20, 20, 26), shoe=(12, 12, 14), sole=(8, 8, 8))),
+    'guest': lambda: (top_generic('guest', 'suit', (22, 22, 28), (214, 214, 220), shirt=(200, 200, 206), tie=(14, 14, 18)), trousers('guest', (20, 20, 26), shoe=(12, 12, 14), sole=(8, 8, 8)),
+                      face_atlas('guest', 'expressive', extra=('guest',))),
 }
 
+# extras (EP01 background cast): textures only; hair/skin/face come from r6.Avatar overrides
+_SCHOOL = [(153, 26, 26), (26, 115, 51), (217, 153, 26), (102, 38, 128), (26, 102, 153), (179, 77, 26)]
+CHARS.update({
+    'nbr':    lambda: (top_generic('nbr', 'cardigan', (150, 80, 34), (236, 196, 160), under=(232, 222, 200)), trousers('nbr', (60, 52, 46), shoe=(70, 40, 30))),
+    'girl87': lambda: (hoodie('girl87', (20, 56, 150), logo=False), jeans('girl87', (80, 100, 140), shoe=(236, 236, 230), stripe=(30, 60, 150))),
+    'mom87':  lambda: (top_generic('mom87', 'cardigan', (110, 56, 96), (236, 196, 160), under=(236, 226, 210)), trousers('mom87', (70, 60, 80), shoe=(90, 40, 40))),
+    'dad87':  lambda: (top_generic('dad87', 'flannel', (52, 70, 120), (226, 196, 172), c2=(200, 200, 210), tee=(220, 220, 224)), jeans('dad87', (60, 80, 116), shoe=(110, 74, 44), stripe=(90, 60, 36), sole=(60, 44, 30))),
+    'bride':  lambda: (top_generic('bride', 'cardigan', (244, 242, 236), (236, 196, 160), under=(252, 250, 246)), trousers('bride', (244, 242, 236), shoe=(236, 230, 222), crease=False)),
+    'groom':  lambda: (top_generic('groom', 'suit', (24, 24, 30), (226, 196, 172), shirt=(240, 240, 240), tie=(130, 20, 30)), trousers('groom', (24, 24, 30), shoe=(14, 14, 16))),
+    'fa':     lambda: (top_generic('fa', 'flannel', (40, 90, 70), (226, 196, 172), c2=(30, 40, 36), tee=(220, 220, 220)), jeans('fa', (54, 74, 108), shoe=(110, 74, 44), stripe=(90, 60, 36), sole=(60, 44, 30))),
+    'fm':     lambda: (top_generic('fm', 'cardigan', (160, 40, 80), (236, 196, 160), under=(240, 232, 214)), trousers('fm', (50, 50, 70), shoe=(110, 40, 40))),
+    'fk':     lambda: (hoodie('fk', (230, 140, 28), logo=False), jeans('fk')),
+})
+for _i, _c in enumerate(_SCHOOL):
+    CHARS['s%d' % _i] = (lambda c, n: lambda: (hoodie(n, c, logo=False), jeans(n)))(_c, 's%d' % _i)
+
 if __name__ == '__main__':
-    json.dump({k: {'regions': v[0], 'size': v[1]} for k, v in BOX().items()}, open(f'{OUT}/layout.json', 'w'), indent=1)
+    L_ = {k: {'regions': v[0], 'size': v[1]} for k, v in BOX().items()}; L_['_face'] = {'grid': GRID, 'expr': EXPR}
+    json.dump(L_, open(f'{OUT}/layout.json', 'w'), indent=1)
     for c in (sys.argv[1:] or CHARS):
         CHARS[c](); print('tex', c)

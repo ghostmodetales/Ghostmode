@@ -44,12 +44,12 @@ for av in avs:
 boo.hide_render = True
 for c in boo.children:
     c.hide_render = True
-EX = ['neutral', 'worried', 'scared', 'shock', 'terrified', 'suspicious', 'angry', 'sad']
+EX = ['neutral', 'worried', 'confused', 'dread', 'scared', 'gasp', 'panic', 'horrified', 'scream', 'cry']
 heads = []
 for i, e in enumerate(EX):
-    av = r6.Avatar('x%d' % i, 'kid', (-2.45 + i * 0.7, 0, 0), 0.0, variant='R6C')
+    av = r6.Avatar('x%d' % i, 'kid', (-2.79 + i * 0.62, 0, 0), 0.0, variant='R6C')
     av.face(1, e)
 sc.render.resolution_x, sc.render.resolution_y = 2400, 560
-cam.data.lens = 60; cam.location = (0, -6.2, 1.32); hz.point_at(cam, Vector((0, 0, 1.3)))
+cam.data.lens = 34; cam.location = (0, -6.2, 1.32); hz.point_at(cam, Vector((0, 0, 1.3)))
 sc.render.filepath = os.path.join(OUT, 'faces.png'); bpy.ops.render.render(write_still=True)
 print('CAST DONE')

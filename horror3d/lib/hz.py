@@ -830,6 +830,14 @@ def run(o, end_frame):
     if o['spp']:
         sc.cycles.samples = o['spp']
     sc.render.resolution_percentage = o['pct']
+    import os as _os
+    for kv in _os.environ.get('HZ_SET', '').split(';'):      # profiling overrides, e.g. HZ_SET="cycles.samples=16;render.use_motion_blur=False"
+        if '=' in kv:
+            path, val = kv.split('=', 1); ob = sc
+            *pp, last = path.strip().split('.')
+            for x in pp:
+                ob = getattr(ob, x)
+            setattr(ob, last, eval(val))
     if o['stills']:
         import os
         os.makedirs(o['out'], exist_ok=True)

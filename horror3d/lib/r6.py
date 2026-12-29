@@ -13,7 +13,8 @@ R = math.radians
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'itt', 'assets', 'r6')
 STUD = 0.3                     # metres per stud: R6 avatar = 5.2 studs = 1.56 m
 EXPR = ['neutral', 'smile', 'happy', 'worried', 'scared', 'shock', 'sad', 'angry',
-        'suspicious', 'blink', 'talk_a', 'talk_o', 'look_l', 'look_r', 'terrified', 'relief']
+        'suspicious', 'blink', 'talk_a', 'talk_o', 'look_l', 'look_r', 'terrified', 'relief',
+        'panic', 'confused', 'horrified', 'scream', 'cry', 'dread', 'gasp', 'uneasy', 'blank']   # = layout.json _face.expr
 _LAYOUT = None
 
 def layout():
@@ -58,7 +59,8 @@ def head_mat(name, skin, atlas):
                 mm = n.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'
                 l.new(mask.outputs[0], mm.inputs[0]); l.new(mt.outputs[0], mm.inputs[1]); mask = mm
     mp = n.new('ShaderNodeMapping'); mp.name = 'cell'
-    mp.inputs['Scale'].default_value = (0.25, 0.25, 1)
+    G = layout().get('_face', {}).get('grid', 4)
+    mp.inputs['Scale'].default_value = (1.0 / G, 1.0 / G, 1)
     im = n.new('ShaderNodeTexImage'); im.image = D.images.load(atlas, check_existing=True)
     im.extension = 'CLIP'; im.interpolation = 'Cubic'
     l.new(tc.outputs['UV'], mp.inputs['Vector']); l.new(mp.outputs['Vector'], im.inputs['Vector'])
@@ -73,24 +75,27 @@ def head_mat(name, skin, atlas):
     l.new(al.outputs[0], rr.inputs['Value']); l.new(rr.outputs['Result'], b.inputs['Roughness'])
     return m
 
-def hair_mat(name, col):
+def hair_mat(name, col, streak=True):
     m = D.materials.new(name); m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links
     b = n['Principled BSDF']
     b.inputs['Base Color'].default_value = tuple(col) + (1,)
-    b.inputs['Roughness'].default_value = 0.42
-    b.inputs['Coat Weight'].default_value = 0.2
+    b.inputs['Roughness'].default_value = 0.4
+    b.inputs['Coat Weight'].default_value = 0.25
+    b.inputs['Coat Roughness'].default_value = 0.25
     b.inputs['Sheen Weight'].default_value = 0.3
     tc = n.new('ShaderNodeTexCoord')
-    wv = n.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Z'
-    wv.inputs['Scale'].default_value = 9.0; wv.inputs['Distortion'].default_value = 2.0; wv.inputs['Detail'].default_value = 2.0
-    l.new(tc.outputs['Object'], wv.inputs['Vector'])
-    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.07; bp.inputs['Distance'].default_value = 0.002
-    l.new(wv.outputs['Fac'], bp.inputs['Height']); l.new(bp.outputs['Normal'], b.inputs['Normal'])
+    mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (34.0, 34.0, 2.5)    # fine strands that run downwards
+    l.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.0; nz.inputs['Detail'].default_value = 6.0
+    l.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.12; bp.inputs['Distance'].default_value = 0.002
+    l.new(nz.outputs['Fac'], bp.inputs['Height']); l.new(bp.outputs['Normal'], b.inputs['Normal'])
     cr = n.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].color = tuple(c * 0.85 for c in col) + (1,)
-    cr.color_ramp.elements[1].color = tuple(min(1, c * 1.12) for c in col) + (1,)
-    l.new(wv.outputs['Fac'], cr.inputs['Fac']); l.new(cr.outputs['Color'], b.inputs['Base Color'])
+    cr.color_ramp.elements[0].position = 0.35; cr.color_ramp.elements[1].position = 0.7
+    cr.color_ramp.elements[0].color = tuple(c * 0.78 for c in col) + (1,)
+    cr.color_ramp.elements[1].color = tuple(min(1, c * 1.18) for c in col) + (1,)
+    l.new(nz.outputs['Fac'], cr.inputs['Fac']); l.new(cr.outputs['Color'], b.inputs['Base Color'])
     return m
 
 # ------------------------------------------------------------------ geometry
@@ -235,13 +240,102 @@ def bob_shell(name, hb, r, hh, S, m, nu=96, nv=30, length=0.02, brow_f=0.86, fla
     sd = o.modifiers.new('sub', 'SUBSURF'); sd.levels = 1; sd.render_levels = 2
     return o
 
+
+
+# ------------------------------------------------------------------ layered hair: chunky separated locks (UGC-style)
+def _cyl(th, rho, z):
+    return Vector((rho * math.sin(th), -rho * math.cos(th), z))
+
+def hair_locks(name, specs, m, center):
+    """specs: list of (P0, P1, P2, width, thick) with P = (theta_deg, rho, z) in rig space (theta 0 = face front).
+    Each lock is a quadratic-bezier tube with a flattened, tapering cross-section and a rounded tip."""
+    bm = bmesh.new()
+    NS, NM = 12, 10
+    for (a, b, c, w, t) in specs:
+        A_, B_, C_ = [_cyl(R(p[0]), p[1], p[2]) for p in (a, b, c)]
+        pts = [(1 - u) ** 2 * A_ + 2 * (1 - u) * u * B_ + u * u * C_ for u in [k / (NS - 1) for k in range(NS)]]
+        rings = []
+        for k, P_ in enumerate(pts):
+            u = k / (NS - 1)
+            T_ = (pts[min(k + 1, NS - 1)] - pts[max(k - 1, 0)]).normalized()
+            out = (P_ - Vector(center)); out.z *= 0.6; out = out.normalized()
+            Wd = T_.cross(out).normalized(); Th = Wd.cross(T_).normalized()
+            ww = w * (0.78 + 0.42 * math.sin(math.pi * min(1.0, u * 1.1))) * (1 - u ** 2.6) + w * 0.03
+            tt = t * (1 - 0.7 * u ** 2) + t * 0.05
+            ring = []
+            for j in range(NM):
+                ph = 2 * math.pi * j / NM
+                # leaf section: flat on the scalp side, rounded outside
+                cz = math.sin(ph); cz = cz if cz > 0 else cz * 0.45
+                ring.append(bm.verts.new(P_ + Wd * (math.cos(ph) * ww * 0.5) + Th * (cz * tt * 0.5)))
+            rings.append(ring)
+        for k in range(NS - 1):
+            for j in range(NM):
+                bm.faces.new((rings[k][j], rings[k][(j + 1) % NM], rings[k + 1][(j + 1) % NM], rings[k + 1][j]))
+        for ring, rev in ((rings[0], True), (rings[-1], False)):
+            cv = bm.verts.new(sum((v.co for v in ring), Vector()) / NM)
+            for j in range(NM):
+                q = (ring[j], ring[(j + 1) % NM], cv)
+                bm.faces.new(q[::-1] if rev else q)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = hz._obj(name, bm, smooth=True)
+    o.data.materials.append(m)
+    sd = o.modifiers.new('sub', 'SUBSURF'); sd.levels = 1; sd.render_levels = 1
+    return o
+
+def _var(i, k=1.0):
+    """deterministic per-lock variation in -1..1"""
+    return math.sin(i * 12.9898 * k + 78.233) * 0.5 + math.sin(i * 4.1 + 1.3 * k) * 0.5
+
+def style_specs(style, r, hb, hh):
+    top = hb + hh
+    L = []
+    if style == 'bob':
+        for layer, (n, off, ln, rr) in enumerate(((12, 0.0, 0.0, 1.16), (11, 0.5, 0.14, 1.27))):
+            for i in range(n):
+                th = 48 + (264 * (i + off) / (n - 1 + off))
+                if th > 312: continue
+                v = _var(i + layer * 31)
+                tip = hb + hh * (0.0 + ln + 0.05 * v)
+                L.append(((th * 0.5 + 90, r * 0.35, top + 0.06 * hh),
+                          (th + 3 * v, r * (rr + 0.06), hb + hh * 0.7),
+                          (th + 6 + 5 * v, r * (rr - 0.12), tip), r * (0.66 - 0.06 * layer), r * 0.22))
+        for i, th in enumerate(range(-60, 61, 15)):      # side-swept fringe: wide locks down to the brow, tips rise to her left
+            v = _var(i, 2.0)
+            L.append(((th * 0.3 - 10, r * 0.2, top + 0.08 * hh), (th + 4, r * 1.18, hb + hh * 1.02),
+                      (th + 16 + 3 * v, r * 1.12, hb + hh * (0.8 + 0.001 * (th + 60) + 0.015 * v)), r * 0.52, r * 0.2))
+        for i, th in enumerate((140, 180, 220, 260, 100)):    # crown volume
+            L.append(((th, r * 0.05, top + 0.16 * hh), (th, r * 0.8, top + 0.16 * hh), (th + 8, r * 1.2, top - 0.16 * hh), r * 0.66, r * 0.22))
+    elif style == 'bun':
+        for i in range(18):                              # swept back from the hairline to the bun
+            th = -150 + 300 * i / 17
+            L.append(((th, r * 1.1, hb + hh * (0.88 if abs(th) < 70 else 0.6)), (th * 0.55, r * 0.98, top + 0.06 * hh),
+                      (180 + th * 0.08, r * 0.7, top - 0.06 * hh), r * 0.46, r * 0.13))
+        for sx in (-1, 1):                               # face-framing strands
+            L.append(((sx * 52, r * 1.12, hb + hh * 0.95), (sx * 62, r * 1.2, hb + hh * 0.6), (sx * 60, r * 1.14, hb + hh * 0.18), r * 0.26, r * 0.12))
+    elif style == 'short':
+        for i in range(16):
+            th = 50 + 260 * i / 15
+            v = _var(i, 3.0)
+            L.append(((th * 0.5 + 90, r * 0.4, top + 0.02 * hh), (th, r * 1.16, hb + hh * 0.8), (th + 6 * v, r * 1.08, hb + hh * (0.48 + 0.05 * v)), r * 0.5, r * 0.15))
+        for i, th in enumerate(range(-45, 46, 15)):      # quiff: forward and up
+            L.append(((th * 0.4, r * 0.35, top + 0.04 * hh), (th, r * 0.95, top + 0.2 * hh), (th + 12, r * 1.2, top + 0.02 * hh - 0.03 * hh * (i % 2)), r * 0.46, r * 0.18))
+    elif style == 'ring':
+        for i in range(15):                              # grey tufts: bushy over the ears, thin at the back, uneven ends
+            th = 70 + 220 * i / 14
+            side = abs(math.sin(R(th)))                  # 1 over the ears, 0 at the back
+            v = _var(i, 5.0)
+            L.append(((th, r * 1.0, hb + hh * (0.7 + 0.04 * v)), (th + 5 * v, r * (1.08 + 0.14 * side), hb + hh * 0.56),
+                      (th + 10 * v, r * (1.04 + 0.12 * side), hb + hh * (0.3 + 0.08 * v + 0.06 * (1 - side))), r * (0.3 + 0.16 * side), r * (0.1 + 0.06 * side)))
+    return L
+
 # ------------------------------------------------------------------ designs
 DESIGNS = {
     'kid':   dict(skin=(0.86, 0.56, 0.36), hair=(0.13, 0.055, 0.025), style='bob', clip=(0.8, 0.06, 0.08), iris_face='kid', scale=0.92),
     'mom':   dict(skin=(0.8, 0.5, 0.32), hair=(0.2, 0.06, 0.018), style='bun', iris_face='mom', scale=1.04),
     'dad':   dict(skin=(0.6, 0.36, 0.2), hair=(0.035, 0.022, 0.014), style='short', iris_face='dad', scale=1.08),
-    'pell':  dict(skin=(0.82, 0.56, 0.42), hair=(0.62, 0.62, 0.64), style='ring', iris_face='pell', scale=1.02),
-    'guest': dict(skin=(0.5, 0.51, 0.53), hair=(0.02, 0.02, 0.025), style='hat', iris_face=None, scale=1.38),
+    'pell':  dict(skin=(0.82, 0.56, 0.42), hair=(0.4, 0.4, 0.42), style='ring', iris_face='pell', scale=1.02),
+    'guest': dict(skin=(0.8, 0.79, 0.8), hair=(0.02, 0.02, 0.025), style='hat', iris_face='guest', scale=1.38, arm_k=1.3, fingers=True, hunch=True),
 }
 
 # joint semantics -> bone local euler. Bones point UP (+Z) with roll 0: local X = world X,
@@ -264,9 +358,10 @@ BONES_R15 = dict(BONES_R6, **{'fore_l': ('arm_l', (1.5, 0, 2.95), 0.4), 'fore_r'
                              'shin_l': ('leg_l', (0.5, 0, 1.0), 0.4), 'shin_r': ('leg_r', (-0.5, 0, 1.0), 0.4)})
 
 class Avatar:
-    def __init__(self, name, design='kid', loc=(0, 0, 0), rot_z=0.0, variant='R6', scale=1.0, face_style=None, holds=None):
+    def __init__(self, name, design='kid', loc=(0, 0, 0), rot_z=0.0, variant='R6', scale=1.0, face_style=None, holds=None, **ov):
         self.name, self.variant = name, variant
-        d = DESIGNS[design]
+        d = dict(DESIGNS[design], **ov); self.d = d
+        tex_prefix = ov.get('tex', design)
         S = STUD * scale * d.get('scale', 1.0); self.S = S
         bev = {'R6': 0.035, 'R6C': 0.09, 'R15': 0.14}[variant]
         style = face_style or ('classic' if variant == 'R6' else 'expressive')
@@ -286,7 +381,7 @@ class Avatar:
         self.arm = arm
         for pb in arm.pose.bones:
             pb.rotation_mode = 'XYZ'
-        tex = lambda p: os.path.join(ASSETS, '%s_%s.png' % (design, p))
+        tex = lambda p: os.path.join(ASSETS, '%s_%s.png' % (tex_prefix, p))
         mt = cloth_mat(name + '_torso', tex('torso')); ma = cloth_mat(name + '_arm', tex('arm')); ml = cloth_mat(name + '_leg', tex('leg'), sheen=0.1)
         if d['iris_face']:
             self.mhead = head_mat(name + '_head', d['skin'], os.path.join(ASSETS, '%s_face_%s.png' % (d['iris_face'], style)))
@@ -314,7 +409,18 @@ class Avatar:
                 add(box_part(f'{name}_uleg_{sd}', 'leg', lx0 + e, lx1 - e, -0.5 * S, 0.5 * S, 1.0 * S + g, 2 * S, ml, bev * S, zr=(0, 2 * S)), 'leg_' + sd)
                 add(box_part(f'{name}_lleg_{sd}', 'leg', lx0 + 0.03 * S, lx1 - 0.03 * S, -0.48 * S, 0.48 * S, 0.0, 1.0 * S - g, ml, bev * S, zr=(0, 2 * S), xr=(lx0, lx1)), 'shin_' + sd)
             else:
-                add(box_part(f'{name}_arm_{sd}', 'arm', xa + e, xb - e, -0.5 * S, 0.5 * S, 2 * S, 4 * S, ma, bev * S), 'arm_' + sd)
+                ak = d.get('arm_k', 1.0)
+                add(box_part(f'{name}_arm_{sd}', 'arm', xa + e, xb - e, -0.5 * S, 0.5 * S, 4 * S - 2 * S * ak, 4 * S, ma, bev * S), 'arm_' + sd)
+                if d.get('fingers'):          # long pale fingers out of the sleeve, slightly curled
+                    fm = hz.mat(name + '_fingm', d['skin'], 0.4, coat=0.2)
+                    cx_ = (xa + xb) / 2; z0 = 4 * S - 2 * S * ak
+                    for k, (fx, fy, ln) in enumerate(((-0.3, -0.3, 0.72), (-0.1, -0.32, 0.84), (0.1, -0.3, 0.8), (0.3, -0.26, 0.68), (0.0, 0.3, 0.45))):
+                        x_ = cx_ + fx * S
+                        a1 = hz.cyl(f'{name}_f{sd}{k}a', (x_, fy * S, z0 - ln * 0.25 * S), 0.07 * S, ln * 0.5 * S, fm, verts=10)
+                        a2 = hz.cyl(f'{name}_f{sd}{k}b', (x_, fy * S - 0.06 * S, z0 - ln * 0.7 * S), 0.06 * S, ln * 0.46 * S, fm, verts=10, rot=(R(-16), 0, 0))
+                        tip = hz.sphere(f'{name}_f{sd}{k}c', (x_, fy * S - 0.13 * S, z0 - ln * 0.93 * S), 0.065 * S, fm)
+                        for o_ in (a1, a2, tip):
+                            add(o_, 'arm_' + sd)
                 add(box_part(f'{name}_leg_{sd}', 'leg', lx0 + e, lx1 - e, -0.5 * S, 0.5 * S, 0, 2 * S, ml, bev * S), 'leg_' + sd)
         hrad, hh = 0.62 * S, 1.22 * S
         hd = head_mesh(name + '_head', hrad, hh, 0.22 * S if variant != 'R6' else 0.16 * S, self.mhead)
@@ -343,19 +449,24 @@ class Avatar:
             o = hz._obj(self.name + '_hair', bm, (0, 0, hb + hh * 0.62), smooth=True); o.data.materials.append(hm)
             so = o.modifiers.new('sol', 'SOLIDIFY'); so.thickness = 0.06 * S
             objs.append(o)
-        elif d['style'] == 'bob':   # sculpted bob: one shell with lock ridges, scalloped ends, side-swept fringe
-            objs.append(bob_shell(self.name + '_hair', hb, r, hh, S, hm))
-            objs.append(hz.cube(self.name + '_clip', (r * 0.8, -r * 0.66, hb + hh * 0.86), (0.32 * S, 0.1 * S, 0.11 * S),
-                                hz.mat(self.name + '_clipm', d['clip'], 0.3, coat=0.6), bevel=0.02 * S, rot=(0, R(-22), R(40))))
-        elif d['style'] == 'bun':   # pulled back, side-swept fringe, bun at the crown
-            objs.append(bob_shell(self.name + '_hair', hb, r, hh, S, hm, length=0.42, flare_k=0.02, ridge_k=0.04, brow_f=0.9, sweep_k=0.06))
-            objs.append(blob(self.name + '_bun', (0, r * 0.72, hb + hh * 1.0), (0.36 * S, 0.34 * S, 0.32 * S), (R(-20), 0, 0), hm, seg=24))
-            objs.append(hz.cyl(self.name + '_tie', (0, r * 0.55, hb + hh * 0.95), 0.2 * S, 0.06 * S,
-                               hz.mat(self.name + '_tiem', (0.5, 0.08, 0.1), 0.4), rot=(R(70), 0, 0)))
-        elif d['style'] == 'short':
-            objs.append(bob_shell(self.name + '_hair', hb, r, hh, S, hm, length=0.58, flare_k=0.0, ridge_k=0.05, brow_f=0.93, sweep_k=0.03))
-        elif d['style'] == 'ring':  # bald on top, grey ring over the ears and the back
-            objs.append(bob_shell(self.name + '_hair', hb, r, hh, S, hm, length=0.4, flare_k=0.03, ridge_k=0.06, brow_f=0.93, cut_top=0.74, keep_front=False))
+        elif d['style'] in ('bob', 'bun', 'short', 'ring'):   # base cap (no gaps) + layered locks (silhouette, depth)
+            C_ = (0, 0, hb + hh * 0.55)
+            cap = dict(bob=dict(length=0.5, flare_k=0.0, ridge_k=0.0, brow_f=0.84),
+                       bun=dict(length=0.42, flare_k=0.0, ridge_k=0.0, brow_f=0.9, sweep_k=0.04),
+                       short=dict(length=0.5, flare_k=0.0, ridge_k=0.0, brow_f=0.9, sweep_k=0.02),
+                       ring=dict(length=0.36, flare_k=0.0, ridge_k=0.0, brow_f=0.93, cut_top=0.74, keep_front=False))[d['style']]
+            base = bob_shell(self.name + '_hair', hb, r * 0.97, hh, S, hm, **cap)
+            objs.append(base)
+            hm2 = hair_mat(self.name + '_lockm', tuple(min(1, c * 1.12) for c in d['hair']), streak=True)
+            objs.append(hair_locks(self.name + '_locks', style_specs(d['style'], r, hb, hh), hm2, C_))
+            if d['style'] == 'bob':
+                objs.append(hz.cube(self.name + '_clip', (r * 0.84, -r * 0.7, hb + hh * 0.9), (0.34 * S, 0.11 * S, 0.12 * S),
+                                    hz.mat(self.name + '_clipm', d['clip'], 0.3, coat=0.6), bevel=0.02 * S, rot=(0, R(-22), R(40))))
+            if d['style'] == 'bun':
+                objs.append(blob(self.name + '_bun', (0, r * 0.74, hb + hh * 1.0), (0.38 * S, 0.36 * S, 0.34 * S), (R(-20), 0, 0), hm2, seg=24))
+                tw = hz.cyl(self.name + '_twist', (0, r * 0.74, hb + hh * 1.0), 0.3 * S, 0.5 * S, hm, rot=(R(70), 0, 0)); objs.append(tw)
+                objs.append(hz.cyl(self.name + '_tie', (0, r * 0.55, hb + hh * 0.95), 0.22 * S, 0.06 * S,
+                                   hz.mat(self.name + '_tiem', (0.5, 0.08, 0.1), 0.4), rot=(R(70), 0, 0)))
         elif d['style'] == 'hat':   # dark brimmed hat, no hair
             hmat = hz.mat(self.name + '_hatm', d['hair'], 0.55, sheen=0.4) if 'sheen' in hz.mat.__code__.co_varnames else hz.mat(self.name + '_hatm', d['hair'], 0.55)
             objs.append(hz.cyl(self.name + '_crown', (0, 0, top + 0.26 * S), r * 0.98, 0.56 * S, hmat, verts=40))
@@ -385,8 +496,9 @@ class Avatar:
         if not self._face_cell:
             return
         f = hz.T(t) if isinstance(t, float) else t
-        i = EXPR.index(expr)
-        self._face_cell.inputs['Location'].default_value = ((i % 4) * 0.25, (3 - i // 4) * 0.25, 0)
+        LF = layout().get('_face', {'grid': 4, 'expr': EXPR[:16]})
+        G, i = LF['grid'], LF['expr'].index(expr)
+        self._face_cell.inputs['Location'].default_value = ((i % G) / G, (G - 1 - i // G) / G, 0)
         self._face_cell.inputs['Location'].keyframe_insert('default_value', frame=f)
         for fc in hz._fcurves(self.mhead.node_tree.animation_data.action):
             for kp in fc.keyframe_points:
@@ -422,3 +534,127 @@ class Avatar:
             self.pose(t, **J)
             if self.variant == 'R15':
                 self.pose(t, shin_l=(abs(s) * 0.6 if s < 0 else 4, 0, 0), shin_r=(abs(s) * 0.6 if s > 0 else 4, 0, 0))
+
+
+# ------------------------------------------------------------------ v2 acting helpers (aim, look, gait, fear)
+def _fc_eval(ob, path, idx, f, default):
+    ad = ob.animation_data
+    if ad and ad.action:
+        for fc in hz._fcurves(ad.action):
+            if fc.data_path == path and fc.array_index == idx:
+                return fc.evaluate(f)
+    return default
+
+def _mw_at(av, f):
+    ob = av.arm
+    loc = Vector([_fc_eval(ob, 'location', i, f, ob.location[i]) for i in range(3)])
+    rot = Euler([_fc_eval(ob, 'rotation_euler', i, f, ob.rotation_euler[i]) for i in range(3)], 'XYZ')
+    return Matrix.LocRotScale(loc, rot, ob.scale)
+
+def _to_bone_local(v):           # world-aligned rig vector -> bone-local (bones point up, roll 0)
+    return Vector((v.x, v.z, -v.y))
+
+def reach(self, t, side, target, interp='BEZIER', twist=0.0):
+    """aim a rigid R6 arm so the hand points at a WORLD target (ignores torso pose; keep the torso near neutral)"""
+    f = hz.T(t) if isinstance(t, float) else t
+    bn = 'arm_' + ('l' if side in ('L', 'l') else 'r')
+    mw = _mw_at(self, f)
+    b = self.arm.data.bones[bn]
+    sh = mw @ b.head_local
+    d = (mw.to_3x3().inverted() @ (Vector(target) - sh))
+    if d.length < 1e-6:
+        return f
+    q = Vector((0, -1, 0)).rotation_difference(_to_bone_local(d.normalized()))
+    pb = self.arm.pose.bones[bn]
+    e = q.to_euler('XYZ'); e.y += R(twist)
+    pb.rotation_euler = e
+    pb.keyframe_insert('rotation_euler', frame=f)
+    return f
+
+def look(self, t, target, tilt=0.0, max_turn=75):
+    """turn the head toward a WORLD point (nod + turn), clamped like a neck"""
+    f = hz.T(t) if isinstance(t, float) else t
+    mw = _mw_at(self, f)
+    hd = mw @ (self.arm.data.bones['head'].head_local + Vector((0, 0, self.hh * 0.5)))
+    d = mw.to_3x3().inverted() @ (Vector(target) - hd)
+    turn = math.degrees(math.atan2(d.x, -d.y))
+    nod = -math.degrees(math.atan2(d.z, math.hypot(d.x, d.y)))
+    turn = max(-max_turn, min(max_turn, turn)); nod = max(-40, min(45, nod))
+    return self.pose(f, head=(nod, turn, tilt))
+
+def gait(self, t0, t1, p0, p1, run=False, arms=True, face=None):
+    """walk (or run) with weight: leg/arm swing, a bob on every step, torso counter-twist, a lean when running"""
+    swing, step = (58, 0.24) if run else (34, 0.4)
+    f0, f1 = hz.T(t0), hz.T(t1)
+    self.place(f0, Vector(p0)); self.place(f1, Vector(p1))
+    for fc in hz._fcurves(self.arm.animation_data.action):
+        if fc.data_path == 'location':
+            for kp in fc.keyframe_points:
+                if kp.co[0] in (f0, f1):
+                    kp.interpolation = 'LINEAR'
+    n = max(2, int(round((t1 - t0) / step)))
+    rt = self.arm.pose.bones['root']
+    for k in range(n + 1):
+        t = t0 + (t1 - t0) * k / n
+        s = swing * (1 if k % 2 else -1) * (0 if k in (0, n) else 1)
+        J = dict(leg_l=(s, 0, 0), leg_r=(-s, 0, 0), torso=(12 if run and 0 < k < n else 2 if 0 < k < n else 0, s * 0.12, 0))
+        if arms:
+            J.update(arm_l=(-s * 0.9, 4, 0), arm_r=(s * 0.9, 4, 0))
+        self.pose(t, **J)
+        self.pose(t, head=(-6 if run and 0 < k < n else 0, -s * 0.1, 0))
+        # bob: down at contact, up at passing
+        for kk, dz in ((k, 0.0), (k + 0.5, (0.05 if run else 0.025) * self.S / STUD)):
+            if kk > n: continue
+            tt = t0 + (t1 - t0) * kk / n
+            rt.location = (0, dz if 0 < kk < n else 0, 0); rt.keyframe_insert('location', frame=hz.T(tt))
+    if face:
+        self.face(t0, face)
+    return f1
+
+def tremble(self, t0, t1, amp=1.6, arms=True, rate=0.12):
+    """fear: small fast head + arm jitters (deterministic)"""
+    k, t = 0, t0
+    while t < t1:
+        a = amp * (1 if k % 2 else -1)
+        self.pose(t, head=(_var(k) * amp * 0.5, a * 0.7, _var(k, 2) * amp * 0.4))
+        k += 1; t += rate * (0.8 + 0.4 * abs(_var(k, 3)))
+    return hz.T(t1)
+
+def recoil(self, t, back=(0, 0.25, 0), face='shock'):
+    """flinch: snap the head back, arms up to the chest, a step back (anticipation of 2 f, overshoot)"""
+    f = hz.T(t)
+    self.pose(f - 2, head=(4, 0, 0), arm_l=(10, 4, 0), arm_r=(10, 4, 0), torso=(2, 0, 0))
+    self.pose(f + 3, head=(-18, 0, 0), arm_l=(70, -18, 0), arm_r=(70, -18, 0), torso=(-10, 0, 0))
+    self.pose(f + 9, head=(-10, 0, 0), arm_l=(58, -12, 0), arm_r=(58, -12, 0), torso=(-6, 0, 0))
+    self.face(f, face)
+    return f
+
+Avatar.reach = reach; Avatar.look = look; Avatar.gait = gait; Avatar.tremble = tremble; Avatar.recoil = recoil
+
+
+def hold(self, o, side='R', offset=(0, 0, 0), rot=(0, 0, 0)):
+    """parent a prop to a hand: offset is in the rig's rest space from the bottom of the arm (hand)"""
+    bn = 'arm_' + ('l' if side in ('L', 'l') else 'r')
+    sx = 1 if bn.endswith('l') else -1
+    ak = self.d.get('arm_k', 1.0)
+    hand = Vector((sx * 1.5 * self.S, 0, (4 - 2 * ak) * self.S + 0.15 * self.S)) + Vector(offset)
+    bb = self.arm.data.bones[bn]
+    P = self.arm.matrix_world @ bb.matrix_local @ Matrix.Translation((0, bb.length, 0))
+    o.parent = self.arm; o.parent_type = 'BONE'; o.parent_bone = bn
+    o.matrix_parent_inverse = P.inverted() @ self.arm.matrix_world
+    o.matrix_basis = Matrix.LocRotScale(hand, Euler(rot), o.scale)
+    return o
+
+def hug(self, o, t=None, height=3.05, fwd=0.13, arms=(32, -14, 0)):
+    """hold a plush (Boo) against the chest: parented to the torso, both arms around it"""
+    bb = self.arm.data.bones['torso']
+    P = self.arm.matrix_world @ bb.matrix_local @ Matrix.Translation((0, bb.length, 0))
+    o.parent = self.arm; o.parent_type = 'BONE'; o.parent_bone = 'torso'
+    o.matrix_parent_inverse = P.inverted() @ self.arm.matrix_world
+    o.location = (0, -(0.5 * self.S + fwd), height * self.S)          # rig rest space: chest height, just in front
+    o.rotation_euler = (0, 0, 0)
+    if t is not None:
+        self.pose(t, arm_l=arms, arm_r=arms)
+    return o
+
+Avatar.hold = hold; Avatar.hug = hug
