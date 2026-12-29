@@ -32,9 +32,12 @@ def main(ep_dir):
         p = os.path.join(ep_dir, 'audio', 'vo', v['key'] + '.wav')
         if not os.path.exists(p): raise SystemExit(f'missing voice file {p} (run tools/tts.py)')
         dur[v['key']] = round(wav_dur(p), 3)
-    for v in ep['vo']:
-        if v.get('outro'): continue
-        tl[v['key']] = round(t, 3); t += dur[v['key']] + v['gap']
+    if ep.get('beats'):                       # silent format: the story is timed by named beats, VO is optional (outro only)
+        for b in ep['beats']: tl[b['key']] = round(t, 3); t += b['dur']
+    else:
+        for v in ep['vo']:
+            if v.get('outro'): continue
+            tl[v['key']] = round(t, 3); t += dur[v['key']] + v['gap']
     END = round(t, 3); OUT = ep['outro']['dur']
     if OUT > 2.5: raise SystemExit('outro longer than 2.5 s')
     DUR = round(END + OUT, 3)
@@ -44,7 +47,7 @@ def main(ep_dir):
             if dur[v['key']] > OUT - .3: raise SystemExit('outro voice line too long for the outro')
     caps = []
     for v in ep['vo']:
-        if v.get('outro'): continue
+        if v.get('outro') or v['key'] not in tl: continue
         ws = v['text'].split(); L = sum(len(w) + 1 for w in ws); x = tl[v['key']]; timed = []
         ls = dict(subs, **{k.lower(): x2 for k, x2 in v.get('subs', {}).items()})   # per-line overrides
         for w in ws:

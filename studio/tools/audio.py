@@ -52,7 +52,70 @@ def synth(c, seed):
     if k == 'creak':
         f = 90 + 60 * np.sin(2 * np.pi * 3 * t); saw = 2 * ((np.cumsum(f) / SR) % 1) - 1
         return saw * np.sin(np.pi * u) * (.6 + .4 * noise(n, 200, 2000, seed))
+    if k == 'vacuum':
+        return (.7 * noise(n, 500, 3500, seed) + .5 * np.sin(2 * np.pi * 118 * t) + .3 * np.sin(2 * np.pi * 236 * t)) * np.minimum(1, np.minimum(u * 10, (1 - u) * 10)) * (1 + .15 * np.sin(2 * np.pi * 7 * t))
+    if k == 'sneeze':
+        n = S(.5); u = np.linspace(0, 1, n); return noise(n, 600, 6000, seed) * np.exp(-u * 5) + .4 * np.sin(2 * np.pi * np.cumsum(500 - 300 * u) / SR) * np.exp(-u * 8)
+    if k == 'boing':
+        n = S(.55); t = np.arange(n) / SR; f = 220 + 160 * np.sin(2 * np.pi * 9 * t) * np.exp(-t * 4) + 120 * np.exp(-t * 6)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * ex(n, .22)
+    if k == 'step':
+        n = S(.09); return noise(n, 120, 1800, seed) * ex(n, .015) + .6 * np.sin(2 * np.pi * 90 * np.arange(n) / SR) * ex(n, .02)
+    if k == 'ding':
+        n = S(1.0); t = np.arange(n) / SR; return (np.sin(2 * np.pi * 1568 * t) + .5 * np.sin(2 * np.pi * 2350 * t) + .25 * np.sin(2 * np.pi * 3136 * t)) * ex(n, .3)
+    if k == 'squeak':
+        n = S(.22); t = np.arange(n) / SR; f = 1400 + 900 * np.sin(np.pi * t / .22); return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * np.linspace(0, 1, n))
+    if k in ('slide_up', 'slide_down'):
+        n = S(c.get('len', .5)); u = np.linspace(0, 1, n); f = (300 + 900 * u) if k == 'slide_up' else (1200 - 900 * u)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * (1 + .3 * np.sin(2 * np.pi * 6 * u * c.get('len', .5))) * np.sin(np.pi * u) ** .5
+    if k == 'zip':
+        n = S(.18); u = np.linspace(0, 1, n); f = 600 + 3000 * u; return .6 * np.sin(2 * np.pi * np.cumsum(f) / SR) * (1 - u) + .4 * noise(n, 2000, 8000, seed) * (1 - u)
+    if k == 'tick':
+        n = S(.04); return noise(n, 2000, 9000, seed) * ex(n, .004)
+    if k == 'crunch':
+        n = S(.3); y = noise(n, 800, 7000, seed) * ex(n, .08); return y * (np.random.default_rng(seed).random(n) > .55)
+    if k == 'knock':
+        n = S(.5); y = np.zeros(n)
+        for j, o in enumerate((0, .16)):
+            m = S(.12); z = (np.sin(2 * np.pi * 180 * np.arange(m) / SR) + noise(m, 200, 2500, seed + j)) * ex(m, .025); y[S(o):S(o) + m] += z
+        return y
+    if k == 'hum':
+        return (np.sin(2 * np.pi * 60 * t) + .5 * np.sin(2 * np.pi * 120 * t) + .2 * noise(n, 100, 600, seed)) * np.minimum(1, np.minimum(u * 8, (1 - u) * 8))
+    if k == 'bubble':
+        n = S(.12); t = np.arange(n) / SR; f = 500 + 1600 * t / .12; return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / .12)
+    if k == 'thump':
+        n = S(.3); t = np.arange(n) / SR; f = 110 * np.exp(-t * 14) + 45; return np.sin(2 * np.pi * np.cumsum(f) / SR) * ex(n, .07)
     raise SystemExit('unknown sfx kind ' + k)
+
+def music(n, style, seed):
+    """Original procedural underscore (no samples, no melodies from anywhere): comedy = bouncy pizzicato in C major,
+    mystery = creeping pizzicato in A minor with a soft vibraphone. 30 s loop-safe pattern."""
+    t = np.arange(n) / SR; y = np.zeros(n)
+    bpm = 118 if style == 'comedy' else 92; beat = 60 / bpm
+    def pluck(f, at, L=.28, g=1.0, bright=1.0):
+        m = S(L); i0 = S(at)
+        if i0 >= n: return
+        tt = np.arange(min(m, n - i0)) / SR
+        z = (np.sin(2 * np.pi * f * tt) + .35 * bright * np.sin(4 * np.pi * f * tt) + .12 * bright * np.sin(6 * np.pi * f * tt)) * np.exp(-tt / (L / 4))
+        y[i0:i0 + len(z)] += g * z
+    if style == 'comedy':
+        bass = [65.4, 98.0, 82.4, 98.0, 87.3, 110.0, 98.0, 123.5]          # C G E G F A G B (walking, original)
+        mel = [523.3, 0, 659.3, 587.3, 0, 523.3, 659.3, 784.0, 0, 698.5, 659.3, 0, 587.3, 0, 523.3, 0]
+        k = 0; at = 0.0
+        while at < n / SR:
+            pluck(bass[k % 8], at, .32, .9, .6)
+            if mel[k % 16]: pluck(mel[k % 16], at + beat / 2, .18, .32, 1.2)
+            if k % 2 == 1: pluck(2200, at, .03, .08, 0)                      # soft tick
+            at += beat; k += 1
+    else:
+        bass = [110.0, 0, 130.8, 0, 123.5, 0, 116.5, 0]                     # A . C . B . Bb . (creep, original)
+        vib = [440.0, 523.3, 493.9, 0, 415.3, 0, 392.0, 0]
+        k = 0; at = 0.0
+        while at < n / SR:
+            if bass[k % 8]: pluck(bass[k % 8], at, .4, .9, .5)
+            if k % 4 == 2 and vib[(k // 4) % 8]: pluck(vib[(k // 4) % 8], at, 1.2, .25, .2)
+            at += beat / 2 * 2; k += 1
+    return y / (np.abs(y).max() + 1e-9)
 
 def gain_windows(n, wins, depth, fade):
     g = np.ones(n); f = max(1, S(fade))
@@ -75,8 +138,9 @@ def main(ep_dir):
     b = T['bed']; t = np.arange(n) / SR
     bed += noise(n, 30, 180, 1) * (.8 + .2 * np.sin(2 * np.pi * .7 * t)) * b['rumble_gain'] + noise(n, 400, 2500, 2) * b['hiss_gain']
     bed += (np.sin(2 * np.pi * 55 * t) + .5 * np.sin(2 * np.pi * 82.4 * t + 1)) * (.6 + .4 * np.sin(2 * np.pi * .13 * t)) * b['drone_gain']
+    if b.get('music'): bed += music(n, b['music'], 7) * b.get('music_gain', .12)
     k, i = 0.0, 0
-    while k < T['END']:
+    while k < T['END'] and b['passby_gain'] > 0:
         m = S(.9); place(bed, noise(m, 300, 3000, 10 + i) * np.exp(-((np.arange(m) / SR - .45) / .18) ** 2), k, b['passby_gain']); k += b['passby_every_s']; i += 1
     stingers = []
     for j, c in enumerate(T['sfx']):
@@ -91,6 +155,6 @@ def main(ep_dir):
     write_wav(os.path.join(ep_dir, 'audio', 'mix.wav'), mix)
     qa = [dict(t=round(s, 3), bed_peak=float(np.abs(bed[S(s - .18):S(s)]).max())) for s in stingers]
     json.dump(dict(stingers=qa, dur=T['DUR']), open(os.path.join(ep_dir, 'audio', 'qa.json'), 'w'), indent=1)
-    print('mix.wav', round(n / SR, 2), 's; stingers', len(qa), '; max bed before stingers', max(q['bed_peak'] for q in qa))
+    print('mix.wav', round(n / SR, 2), 's; stingers', len(qa), '; max bed before stingers', max([q['bed_peak'] for q in qa] or [0]))
 
 if __name__ == '__main__': main(sys.argv[1])

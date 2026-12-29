@@ -322,7 +322,9 @@
   };
   // hard cut to a scene + camera key (cx, cy, zoom) in that scene's world; the point lands on the visual centre (540, 810)
   GM.camTo = function (tl, camSel, t, cx, cy, z, dur, ease, rot) {
-    const v = { x: 540 - cx * z, y: 810 - cy * z, scale: z, rotation: rot || 0 };
+    // rotate about the framed point (cx,cy), not the world origin: screen = (540,810) + R*z*(p - c)
+    const r = (rot || 0) * Math.PI / 180, rx = Math.cos(r) * cx - Math.sin(r) * cy, ry = Math.sin(r) * cx + Math.cos(r) * cy;
+    const v = { x: 540 - rx * z, y: 810 - ry * z, scale: z, rotation: rot || 0 };
     if (!dur) tl.set(camSel, v, t); else tl.to(camSel, Object.assign(v, { duration: dur, ease: ease || 'power2.inOut' }), t);
   };
   GM.now = function (fn) { const t = gsap.timeline({ paused: true }); fn(t); t.progress(1); };   // apply a state immediately (frame 0)

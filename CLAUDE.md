@@ -3,7 +3,7 @@
 This is a cloud-only pipeline. The owner works from an iPhone, so never require a personal computer, a local install or a paid service.
 Stack (all free/open source): **HyperFrames** (HTML → deterministic MP4, Apache-2.0) + **GSAP 3** (free incl. all plugins)
 + **FFmpeg** (master, loudness, loop tail) + **Python/numpy** (synth SFX + mix) + **Kokoro** TTS (Apache-2.0, model from GitHub Releases).
-Rejected: Remotion (company licence over 3 people), Motion Canvas (no headless render), three.js (only for future 3D shots; slow without GPU).
+Repo evaluation (2026-12-29, Phase 2): **WinkLore/cartoon-shorts-kit** (MIT; Remotion + three.js) runs here on CPU via swangle (`npm run check` PASS, test still OK) but its asset fetch needs dl.polyhaven.org (blocked) and its full 3D renderer needs the owner's OK before timed renders; we PORTED its measured acting/camera/hook rules (below) instead. **heygen-com/hyperframes** (Apache-2.0) = our renderer. **remotion-dev/skills**: Remotion is free for individuals/≤3-person orgs, kept as a fallback only. **2boysfromtown AI film maker** (MIT): needs a paid ChatGPT/Codex plan + local GPU (WAN 2.2/ComfyUI) → rejected as a tool, its director methods adopted. **three.js** (MIT), **GSAP** (free incl. plugins), **FFmpeg** (LGPL/GPL CLI): in use / allowed. Motion Canvas rejected (no headless render).
 
 ## Growth strategist mandate (owner, 2026-12-29) — applies to EVERY video
 Role: growth strategist + viral content researcher + animation director for YouTube Shorts and Instagram Reels. Goal: organic views, retention, shares (sends), follower conversion.
@@ -37,7 +37,7 @@ Never: fake engagement, bought views, copyrighted music/characters/footage witho
 - **Countdown:** `"board_style": "big"` in episode.json; each row gets `"color"` and `"icon"` (chat, block, power, camera, read; add more to `GM.ICONS`). Huge number + icon + label, slams in tilted, no small titles or pips.
 - **Ending:** a twist that flips the threat into comedy (e.g. the scary ghost is just hurt you left him on read, then hugs you), then the outro card with a concrete next-episode promise and a send reason.
 - **GSAP gotchas:** never tween x/y/scale on an element that has an SVG `transform` attribute (it replaces the translate/scale); wrap it in an inner `<g>` and animate that. Keep data-qa faces inside the 8% inset in every shot (`--geo`), plan camera cx/z from the face boxes.
-- **Sharpness:** `build.sh` renders supersampled (`--resolution portrait-1440p`, override with `GM_SUPERSAMPLE`) and `finish.py` downsamples with lanczos to native 1080×1920, CRF 14, `-tune animation`.
+- **Sharpness / resolution (fixed 2026-12-29):** render NATIVELY at 1080×1920 (`build.sh` uses `--resolution portrait`). Root cause of the old soft "512×910-looking" output: `.cam { will-change: transform }` made Chrome rasterise the camera layer once at 1× and stretch the bitmap when zoomed (at z≈2.1 real detail ≈514×914). **Never put `will-change` (or `transform: translateZ`) on a camera or any zoomed layer.** `finish.py` exits unless the picture is exactly 1080,1920 (no upscale/downscale anywhere). Before delivering, verify with `ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 out/<id>.mp4` → `1080,1920`.
 
 ## Make a new video
 1. `cp -r studio/episodes/ghost-texting-3am studio/episodes/<new-id>` (the v2 cartoon template) then edit:
@@ -48,7 +48,7 @@ Never: fake engagement, bought views, copyrighted music/characters/footage witho
    - `cd studio && bash tools/stage.sh <id>`
    - `node tools/qa.mjs <id> --stills 0,1.5,3,...`, then LOOK at `out/<id>_stills.jpg`
    - `node tools/qa.mjs <id> --geo` must print `GEOMETRY PASS`
-3. Full build: `bash tools/build.sh <id>` (~10-14 min on 2 cores, supersampled). That runs tts → timeline → audio mix → HyperFrames render → finish.py master → QA.
+3. Full build: `bash tools/build.sh <id>` (~10-14 min on 2 cores, native 1080). That runs tts → timeline → audio mix → HyperFrames render → finish.py master → QA.
 4. **Self-QA is mandatory.** All 8 checks must PASS, then open `out/<id>_sheet.jpg` (every 1.5 s + every cut + outro + tail) and look for problems the checks cannot see: dark or unreadable shots, off-model faces, empty screens. Allow at most 2 fix cycles, then ask the owner.
 5. Deliver: send `out/<id>.mp4` with SendUserFile, and/or push → GitHub Actions publishes a Release the owner opens on the iPhone.
 
@@ -60,7 +60,7 @@ Never: fake engagement, bought views, copyrighted music/characters/footage witho
 - Nested SVG parts (kid arm/head, keychains, text in a moved group) must use `transformOrigin` percentages; `svgOrigin` only for elements whose parents are untransformed.
 
 ## Locked template rules (the QA enforces them)
-- 1080×1920 native (rendered supersampled at 1440×2560, lanczos down), 30 fps, H.264 High, CRF 14 tune animation, AAC 256k, faststart, -14.5 LUFS, true peak ≤ -1.5 dB.
+- 1080×1920 rendered natively (no scaling; verified with ffprobe), 30 fps, H.264 High, CRF 14 tune animation, AAC 256k, faststart, -14.5 LUFS, true peak ≤ -1.5 dB.
 - Captions: ≤3 words, box x 86–850, y 1280–1460 (right 230 px clear for platform buttons); auto-fit 100→60 px with real font metrics.
 - HUD: hook box at the top (frame 0, readable on the first frame); the board stays a compact top bar. Nothing marked `data-qa="face"` or `data-qa="ui"` may enter the HUD or captions or leave the 8% inset. Put the `data-qa` probe on the visible body, not on a group with clipped content.
 - Pacing: hard cuts (`GM.cut`) every 1.5–4 s. Outro ≤2.5 s with motion; final 0.25 s whip/glitch to Frame 1 (seamless loop, seam diff < 4/255).
@@ -87,3 +87,43 @@ Never: fake engagement, bought views, copyrighted music/characters/footage witho
   - `finish.py`: loudnorm + loop tail
   - `qa.mjs`: per-frame geometry, contact sheet, loop seam, loudness
 - `studio/vendor/`: pinned GSAP plugins. `studio/fonts/`: Oswald (OFL).
+
+## Studio library v1 (2026-12-29) — use these, never redraw the cast
+Files: `studio/lib/actors.js` (cast), `studio/lib/sets.js` (sets, light, camera, sound words), `studio/tools/lipsync.py`, `studio/tools/refsheet.mjs` → `docs/model-sheet.png` (model sheet generated from the rig code; regenerate after any rig change and LOOK at it).
+- **Kid `GM.kidPro(p)`**: full body, ground y=0, place it in a `<g transform="translate(x,1400) scale(1.15)">` inside a movable wrapper (`#kdM`). Skeleton: hip → thigh/shin/foot, lean (spine), head, upper arm/forearm/hand ×2. Joints are tweened as `attr:{transform:'rotate(a x y)'}` strings (seek-safe, nested-safe).
+  - `GM.kidArm(side, tx, ty)` = 2-bone IK hand target (character coords); `GM.kidLeg` planted feet; `GM.kidPose(tl,p,t,pose,dur)` with named poses `GM.KPOSE` (stand, relaxed, cheer, shrug, pointR/L, facepalm, cower, phone, hug, handsHips, shock, think, wave, reach(x,y)).
+  - `GM.kidWalk(tl,p,t,dur,dist,{root,x0,scale,run,arms,head})` planted-foot walk/run; `GM.kidJump(tl,p,t,h)` crouch→launch→tuck→land squash.
+  - Faces `GM.kidFace2(tl,p,t,name|{...},{quick})` with `GM.KFACE` (neutral, happy, joy, laugh, shock, scared, gasp, angry, sad, cry, smug, deadpan, suspicious, nervous, love, think). Staged change: brows first, mouth +2 f, eyes swap inside a blink; `quick:1` = 1-frame change on a word.
+  - `GM.kidLook`, `GM.kidLight(p,deg)` (face shade opposite the key light).
+- **Ghost `GM.ghostPro(p)`**: identical silhouette/eyes/glints/blush to `GM.ghost`, plus two noodle arms (`GM.ghostArm`), waving hem + float (`GM.ghostIdle`), brows, `GM.GFACE` (neutral, happy, smile, shock, gasp, sad, cry, angry, smug, love, sparkle, sleepy, spooky, nervous), `GM.ghostLight`. Soft body: stretch/squash it (`GM.squash`, or an attr-transform group about the head as in ghost-problems-ep1).
+- **Blinks**: `GM.kidBlink2/ghostBlink` only REQUEST blinks; call `GM.applyBlinks(tl)` once after all faces (before `animateUI`). It skips blinks within 0.3 s of a face change and reopens to that face's lid (a yoyo blink overlapping a face change froze eyes shut — found in QA).
+- **Lip-sync**: `tools/lipsync.py` (run by stage/build) writes `lipsync.js` (`window.LIP[key]` = per-frame mouth level 0–3 from the voice RMS). `GM.lipsync(tl,p,key,t0,{map,rest})`. Only lip-sync characters that are on screen and speaking; narration over other shots = no mouth movement.
+- **Sets**: `GM.setKitchen(p)` (fridge door, toaster, cookie jar, cabinets, lamp, clock, window, table, cake…) and `GM.setLivingRoom(p)` (bending floor lamp, sofa, cushions, bookshelf, rug, curtains, sock, remote, frames, clock). Interactive parts have ids `<p>-<part>`. Add new sets to `sets.js`, never inline in an episode.
+- **Light**: `GM.lightRig(p,'day'|'evening'|'night'|'spooky')` gives `#<p>-Lamb/-Lkey/-Lfill/-Lred/-Ldark` to change per beat. **Camera**: `GM.CAM.drift/push/hit/reveal/whip`. `GM.camTo` now rotates about the framed point (a Dutch angle no longer shifts the shot).
+- **Sound**: `audio.py` kinds added: boing, step, ding, squeak, slide_up/down, zip, tick, crunch, knock, hum, bubble, thump, vacuum, sneeze; `"bed": {"music": "comedy"|"mystery"}` = original procedural underscore (no samples). Comic sound words: `GM.word()` + `GM.burst()`.
+- **Silent format**: `"beats": [{"key","dur"}]` in episode.json times the story without VO (`timeline.py`), `"vo": []`.
+- Gotchas found in this build: inserted props need the `<p>-` prefix if code selects them that way; a `fromTo` on a persistent property applies its FROM value before it starts — use `tl.set(t)` + `tl.to(t+.001)`; time-0 camera must go through `GM.now`.
+
+## Acting & camera rules (measured, from cartoon-shorts-kit references; MIT, re-implemented)
+- Poses: in 2–6 f, hold 7–14 f, out 5–12 f. Never two big gestures at once; hands always busy; head tilt 3–6° on the stressed word. Listener stays still (breathing only).
+- Faces change in 1 frame on the word; big changes staged (brows f0–3, mouth f2–6, eyes inside a 4-frame blink).
+- Camera: continuous drift (still ≤ 8% of runtime); push +13–25% over 16–22 f; zoom hit +14–26% in 2–5 f only on contact; shake only on physical impact (never for emotion); whip pan 3–17 f within one place.
+- Hook: frame 0 = lead + object + verb, already moving; a scale change before f40; a close-up with a clear emotion in the first second; a sound hit on f0.
+- Median shot 2.5–3.4 s (QA floor 1.5 s); the world reacts within +3..+15 f; one big exaggeration per video; chain reactions +2–3 f apart; contact shadows on every character.
+- Director method (adopted from the AI film-maker repo, no paid tools): answer the 5 questions (who wants what, obstacle, turn, payoff, why follow) → beats → shots; keep the 180° line and screen direction, 30° rule between cuts of the same subject, eyeline match, match on action, J-cuts (sound leads the cut), lock the cast with the model sheet first.
+
+## Series bible (owner brief 2026-12-29: multiple recurring series, not only 3 AM ghosts)
+| Series | Format | Engine of the joke | Follow reason |
+|---|---|---|---|
+| **Ghost Roommate** | dialogue sitcom, 2 voices, lip-sync | the ghost breaks a house rule, lies badly, makes it up in a way that backfires | EP n+1 promise on the end card |
+| **Case Files** | mystery, first-person narration, night-vision trap | a whodunit where the culprit is the least expected (often the narrator); clues planted for rewatch | "Case #n+1 tomorrow" with the next mystery named |
+| **Ghost Problems** | silent slapstick (music + SFX + sound words), language-free | one escalating physical chain; the ghost's soft body is the gag; role-swap ending | "#n+1 tomorrow: what should he clean/cook/fix next?" (comment prompt) |
+| Rankings (existing) | countdown | "worst things to do when…" | tomorrow's ranking |
+Every video: frame-0 visual hook, a reason to keep watching (question/clue/escalation), meaningful actions (characters DO things to the set), 5+ distinct shots, an unexpected payoff, a follow reason. Titles: third-person, specific event ("HE VACUUMED UP THE GHOST"), not "My ghost roommate…" or "3 AM…" (see data/research.md).
+
+## QC checklist before delivering (Phase 5) — reject weak scenes
+1. Storyboard: beats list with shot type per beat; no two consecutive shots with the same composition.
+2. `--stills` at every beat + `--geo` PASS; look for off-model faces, frozen eyes, props with wrong ids, overlapping characters, dark/unreadable shots.
+3. Full build: all 8 checks PASS; open `out/<id>_sheet.jpg` and inspect every cut, the outro and the loop tail.
+4. Character consistency against `docs/model-sheet.png`; smoothness (no pops except deliberate hits); lighting/composition; captions readable; audio sync (hits on contact frames, lip-sync on speech).
+5. `ffprobe` → `1080,1920`. Then deliver (SendUserFile + Release). Never publish a demo before the owner approves it.

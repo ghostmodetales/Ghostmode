@@ -9,3 +9,29 @@
 
 ## 2026-12-29: Account Status
 - The owner checked Instagram Account Status: no restriction shown. So the ~140-200 view cap is not a penalty. The likely cause is the reels' signals: viewers watch (skip 31-42%, 8-15 s average) but nobody sends them, so Instagram stops widening the test pool. Focus: sends.
+
+## 2026-12-29 05:20 UTC: Phase 1 niche scan (140 animated ghost / horror-comedy Shorts)
+**Method.** Six YouTube Shorts search-result pages fetched from YouTube's public search page (queries: ghost animation funny, horror comedy animation, animated ghost roommate, cartoon ghost 3am, funny animation sleepwalking, ghost cartoon short animation 2026). For every Short the page shows title, view count (rounded) and age. Full list: `data/research_shorts_2026-12-29.tsv` (views, age, id, page, title). One row that may be our own Short was removed.
+**Not yet collected (API quota exhausted on 2026-12-29 until ~08:00 UTC; never worked around):** exact views, upload dates, likes/comments, durations, channel subscriber counts. Thumbnails/frames could not be fetched (host `i.ytimg.com` not allowed in this cloud environment), so **no visual analysis of competitors yet**. Everything below is from titles + public view counts only.
+
+### VERIFIED (counted from the public data)
+- 100 of the 140 are ≤ 31 days old. **Median views of those 100: 762.** Most niche Shorts get hundreds of views; a few break out. Same bimodal shape as our own IG data (see decline-analysis.md).
+- Title patterns among the 100 recent Shorts (median views; n is small, read as signals, not laws):
+  - "roommate" in the title: n=20, median **176** (crowded premise, weakest group).
+  - "3 AM/3AM": n=21, median **659** (below the niche median; matches our "3 AM. A ghost is X" fatigue).
+  - First-person "My…/I'm…": n=16, median **259**.
+  - Third-person action ("He…/She…/Dad…"): n=7, median **2,000**. "The Ghost/This Monster + verb": n=11, median **1,200**.
+  - Concrete oddity/number ("He Has 10 Toes. It Counted 11", "Rule #5: Never Fix the Light at Night"): n=2, median 46,300.
+- Fastest recent (views/day): rR9CCAYpFb8 *Chudail Ya Hair Dryer?* 252k in 1 day; H6UYILr1VL0 *The Tinny Ghost* 300k/4 d; I39cE_ypR8Y *He Has 10 Toes. It Counted 11* 91k/2 d; BDdpj-J59Rg *This Monster Picked the Wrong Kid to Copy* 28k/23 h; 5smyOj03HcU *When a Courier Chases a Ghost for 5 Stars* 54k/7 d; j9cJV7OLxOQ *Ghost Scares Deaf People* 41k/6 d; C3PMSmpwIx4 *The Ghost STOLE My Pizza!* 34k/11 d.
+- Premises already in the niche that overlap ours (we did not watch them; our scripts were written independently, but we must keep our execution distinct): ghost roommates (several), "My Ghost Can't Compete With My Phone", a ghost scared off by a vacuum (bBKw58YqZ9Q, 1k/18 h), a ghost stealing food (pizza), sleepwalking.
+
+### ASSUMPTIONS (to test, not facts)
+- The top performers share a **subversion**: the scary thing meets an ordinary counter (hair dryer, delivery rating, a deaf victim, the wrong kid). This fits our best twists (ghost wins / kid is the culprit).
+- Third-person, specific, slightly absurd titles ("He Kicked The Ghost Out") beat first-person "My ghost…" titles. Small n, and correlated with channel size we cannot see yet.
+- "Ghost roommate" as a **title** is saturated; as a series it can still work if the hook line names the specific absurd event instead of the premise.
+- Channel size is unknown, so none of the above controls for it. Re-check with subscriber counts after the API resets.
+
+### What this changes for us
+1. Hook titles: lead with the specific event in third person ("HE VACUUMED UP THE GHOST", "THE GHOST ATE HIS BIRTHDAY CAKE"), not "My ghost roommate…" or "3 AM…".
+2. Prefer subversion endings (threat flipped by something ordinary).
+3. Run the next IG/YT test on title wording only (one variable), using the 3 demos once the owner approves them.

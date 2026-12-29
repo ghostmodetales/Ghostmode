@@ -5,7 +5,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #05060
 #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "GMDisplay", Impact, sans-serif; }
 #stage { position: absolute; inset: 0; transform-origin: 540px 960px; }
 .scene { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
-.cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 svg { display: block; overflow: visible; }
 
 /* ---- cinematic finishing layers (between picture and UI) ---- */
