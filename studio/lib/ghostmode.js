@@ -296,6 +296,14 @@
     tl.to('#pill', { autoAlpha: 0, duration: .15 }, E);
     GM.animateCaptions(tl, EP);
     tl.set('#outro', { autoAlpha: 1 }, E);
+    if (EP.OUTRO <= 1.5) {   // compact end card (Case Files 2026-12-29): everything lands in 0.2 s, holds, then the loop tail
+      tl.fromTo('#outro .dim', { opacity: 0 }, { opacity: 1, duration: .12 }, E);
+      tl.fromTo('#outro .p2', { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .16, ease: 'back.out(2.5)' }, E);
+      tl.fromTo('#outro .q', { scale: .4, opacity: 0 }, { scale: 1, opacity: 1, duration: .16, ease: 'back.out(2)' }, E + .06);
+      tl.fromTo('#outro .follow', { scale: 1.4, opacity: 0 }, { scale: 1, opacity: 1, duration: .16, ease: 'power3.out' }, E + .12);
+      tl.fromTo('#stage', { scale: 1 }, { scale: 1.04, duration: EP.OUTRO, ease: 'none' }, E);
+      return;
+    }
     tl.fromTo('#outro .dim', { opacity: 0 }, { opacity: 1, duration: .2 }, E);
     tl.fromTo('#outro .p2', { scale: .4, opacity: 0 }, { scale: 1, opacity: 1, duration: .22, ease: 'back.out(2.5)' }, E);
     tl.fromTo('#outro .q', { scale: .3, opacity: 0 }, { scale: 1, opacity: 1, duration: .25, ease: 'back.out(2)' }, E + .45);

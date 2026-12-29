@@ -127,3 +127,15 @@ Every video: frame-0 visual hook, a reason to keep watching (question/clue/escal
 3. Full build: all 8 checks PASS; open `out/<id>_sheet.jpg` and inspect every cut, the outro and the loop tail.
 4. Character consistency against `docs/model-sheet.png`; smoothness (no pops except deliberate hits); lighting/composition; captions readable; audio sync (hits on contact frames, lip-sync on speech).
 5. `ffprobe` → `1080,1920`. Then deliver (SendUserFile + Release). Never publish a demo before the owner approves it.
+
+## Case Files = flagship series (owner approved 2026-12-29)
+Keep: first-person kid narrator, mascot ghost as Suspect #1, a clue planted for rewatches, hidden-camera night-vision clip, a twist that flips the suspicion, a funny final beat. Template: `studio/episodes/case-files-ep2` (copy it for new cases).
+- **Pace:** VO speed 1.12-1.18, gaps 0.15-0.5 s except deliberate action beats; one shot per line; QA floor 1.5 s per shot. Target 16-19 s total.
+- **End card:** `"outro": {"dur": 1.0}` → compact card (everything lands in 0.2 s, no outro voice line). Promise the next case on it; never a long promo screen.
+- **Hook:** `"hook_until": 1.9`; frame 0 is mid-action with something flying at the lens; the title asks the case question in third person.
+- **Premium look (`lib/premium.js`, add `<script src="lib/premium.js">` after sets.js):** `GM.premiumDefs(p)` + `GM.detailLiving(p,{tv})` (wallpaper motif, wood grain, rug weave, fabric, occlusion, haze, floor sheen, sun shafts `#p-rays`, TV with `#p-tvOn/-tvOn2/-tvStatic/-tvGhost` + light pool `#p-tvPool`); `GM.flicker` for dynamic TV/torch light; `GM.rimOn/rimOff` rim light; `GM.dofOn/dofOff` blur `#bg` in close-ups (characters live outside `#bg`); `GM.buildPremiumFX()` + `GM.drama(tl,t)` speed lines + colour pop on every surprise close-up; `GM.fg()` out-of-focus foreground (`fgPlant`, `fgShelf`, `fgSofa`; screen-space, so never during night vision, the grayscale filter doesn't reach it).
+- **Colour grade:** `"grade"` in episode.json is applied by finish.py before the loop tail (Case Files: `eq=saturation=1.16:contrast=1.045:gamma=0.985,unsharp=5:5:0.3:5:5:0`).
+- Use a wall shadow (`GM.ghostBody` path + `#p-shBlur`) when the ghost passes a low light: cheap, cinematic, on-brand for mysteries.
+
+## Delivery and the "512×910" report (2026-12-29)
+Every master is checked with ffprobe: 1080×1920, SAR 1:1, H.264 High. The same file downloaded back from the GitHub Release is also 1080×1920. A 512→1080 round trip loses detail (PSNR ≈31 dB), so the picture really carries full-HD detail. The 512×910 the owner saw happens after export, in whatever app shows or saves it (likely a compressed preview of the chat attachment). To get the original on the iPhone: open the Release link (`https://github.com/ghostmodetales/Ghostmode/releases/tag/video-<id>-<run>`) in Safari, tap the MP4, then Share → Save Video. Always give the owner that link alongside the chat file.

@@ -18,5 +18,6 @@ if [[ "${2:-}" != "--skip-render" ]]; then
   SS="portrait"   # native 1080x1920: Chrome rasterises the vectors at the final size (no scaling anywhere)
   npx hyperframes render "$B" -o "$B/picture.mp4" --fps 30 --quality delivery --crf 12 --resolution "$SS" --workers auto --quiet
 fi
-python3 tools/finish.py "$B/picture.mp4" "$SRC/audio/mix.wav" "$DUR" "$OUT/$EP.mp4"
+GRADE=$(python3 -c "import json;print(json.load(open('$SRC/episode.json')).get('grade',''))")
+python3 tools/finish.py "$B/picture.mp4" "$SRC/audio/mix.wav" "$DUR" "$OUT/$EP.mp4" "$GRADE"
 node tools/qa.mjs "$EP" --sheet "$OUT/$EP.mp4"

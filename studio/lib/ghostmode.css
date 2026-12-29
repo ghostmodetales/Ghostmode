@@ -72,3 +72,8 @@ svg { display: block; overflow: visible; }
 #board.big .bnum { font-size: 172px; line-height: 1; color: var(--c); paint-order: stroke fill; -webkit-text-stroke: 14px #000; text-shadow: 0 0 34px var(--c); flex: none; }
 #board.big .bico { width: 108px; height: 108px; flex: none; filter: drop-shadow(0 0 14px var(--c)); }
 #board.big .blab { font-size: 78px; line-height: .98; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 10px #000; flex: 1; }
+
+/* premium layer (lib/premium.js) */
+#pop { opacity: 0; mix-blend-mode: screen; }
+#speed { mix-blend-mode: screen; }
+svg { shape-rendering: geometricPrecision; text-rendering: geometricPrecision; }

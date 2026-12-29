@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <link rel="stylesheet" href="lib/ghostmode.css" />
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/DrawSVGPlugin.min.js"></script>
+  <script src="vendor/CustomEase.min.js"></script>
+  <script src="timeline.js"></script>
+  <script src="lipsync.js"></script>
+  <script src="lib/ghostmode.js"></script>
+  <script src="lib/actors.js"></script>
+  <script src="lib/sets.js"></script>
+  <script src="lib/premium.js"></script>
+<style>
+#nv{position:absolute;inset:0;visibility:hidden;pointer-events:none}
+#nv .nvt{position:absolute;inset:0;background:#3dff7a;mix-blend-mode:multiply}
+#nv .nvs{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 3px,rgba(0,0,0,0) 3px 7px)}
+#nv .rec{position:absolute;left:120px;top:250px;font:700 64px GMDisplay,sans-serif;color:#fff;letter-spacing:4px;text-shadow:0 0 12px #000}
+#nv .rec i{display:inline-block;width:40px;height:40px;border-radius:50%;background:#ff2d3a;margin-right:16px;vertical-align:-2px}
+#nv .ts{position:absolute;right:130px;top:250px;width:300px;height:80px;font:700 60px GMDisplay,sans-serif;color:#fff;text-shadow:0 0 12px #000}
+#nv .ts span{position:absolute;right:0;top:0;opacity:0}
+#nv .cn{position:absolute;width:110px;height:110px;border:10px solid #fff;opacity:.85}
+#nv .tl{left:80px;top:220px;border-right:0;border-bottom:0}#nv .tr{right:80px;top:220px;border-left:0;border-bottom:0}#nv .bl{left:80px;bottom:300px;border-right:0;border-top:0}#nv .br{right:80px;bottom:300px;border-left:0;border-top:0}
+</style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-start="0" data-duration="24" data-width="1080" data-height="1920">
+    <div id="stage">
+      <div class="scene" id="s-room"><div class="cam" id="cam-r"></div><div id="nv"><div class="nvt"></div><div class="nvs"></div><div class="rec"><i></i>REC</div><div class="ts"><span>03:00:00</span><span>03:00:01</span><span>03:00:02</span><span>03:00:03</span><span>03:00:04</span></div><div class="cn tl"></div><div class="cn tr"></div><div class="cn bl"></div><div class="cn br"></div></div></div>
+      <div id="fxlayer"></div>
+    </div>
+    <div id="ui"></div>
+  </div>
+  <script src="scenes.js"></script>
+</body>
+</html>
