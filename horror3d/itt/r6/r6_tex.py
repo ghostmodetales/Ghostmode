@@ -357,7 +357,7 @@ def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(2
         for k in range(2):
             d.arc([P(214, 112 + k * 15), P(298, 140 + k * 15)], 200, 340, fill=(140, 85, 70, 110), width=W(4))
     if style != 'classic' or e in ('happy', 'smile', 'scared', 'terrified', 'shock'):
-        if e not in ('horrified', 'panic', 'dread'):                   # blood drains: no blush when horrified
+        if e not in FEAR:                                              # blood drains: no blush when afraid
             ell(256 - 118, 306, 26, 13, fill=blush); ell(256 + 118, 306, 26, 13, fill=blush)
         else:
             ell(256 - 118, 300, 30, 16, fill=(150, 160, 200, 70)); ell(256 + 118, 300, 30, 16, fill=(150, 160, 200, 70))
@@ -395,16 +395,20 @@ def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(2
         d.chord([P(228, my - 12), P(284, my + 26)], 0, 180, fill=mo, outline=ink, width=W(6))
         d.rectangle([P(238, my - 6), P(274, my + 1)], fill=teeth)
     elif e in ('shock', 'terrified', 'scream', 'panic'):
-        rx_, ry_ = dict(shock=(28, 36), terrified=(34, 40), scream=(42, 54), panic=(40, 34))[e]
-        cy_ = my + 14 + (8 if e == 'scream' else 0)
-        if e == 'panic':     # open scream with the corners pulled down (dome), upper teeth
-            d.chord([P(256 - rx_, cy_ - ry_), P(256 + rx_, cy_ + ry_ * 1.6)], 180, 360, fill=mo, outline=ink, width=W(6))
-            d.chord([P(256 - rx_ + 10, cy_ - ry_ + 6), P(256 + rx_ - 10, cy_ - ry_ + 30)], 180, 360, fill=teeth)
-        else:
+        rx_, ry_ = dict(shock=(28, 36), terrified=(32, 44), scream=(40, 60), panic=(40, 40))[e]
+        cy_ = my + 16
+        if e == 'shock':
             ell(256, cy_, rx_, ry_, fill=mo, outline=ink, width=W(6))
-            if e in ('scream', 'terrified'):
-                d.chord([P(256 - rx_ + 6, cy_ - ry_ + 5), P(256 + rx_ - 6, cy_ - ry_ + 26)], 180, 360, fill=teeth)
-        ell(256, cy_ + ry_ * 0.55, rx_ * 0.55, ry_ * 0.28, fill=tongue)
+            ell(256, cy_ + ry_ * 0.55, rx_ * 0.55, ry_ * 0.28, fill=tongue)
+        else:   # fear: a tall open mouth with the corners pulled DOWN (no teeth band, it reads as a grin)
+            top_, bot_ = cy_ - ry_ * 0.55, cy_ + ry_
+            pts = [P(256 + rx_ * math.cos(a) * (0.62 + 0.38 * math.sin(a)), (top_ + bot_) / 2 + (bot_ - top_) / 2 * math.sin(a))
+                   for a in [math.pi + k * 2 * math.pi / 40 for k in range(41)]]
+            d.polygon(pts, fill=mo)
+            d.line(pts, fill=ink, width=W(6), joint='curve')
+            ell(256, bot_ - ry_ * 0.32, rx_ * 0.42, ry_ * 0.2, fill=tongue)
+            if e == 'panic':
+                d.chord([P(256 - rx_ * 0.55, top_ - 2), P(256 + rx_ * 0.55, top_ + 18)], 0, 180, fill=teeth)
     elif e == 'horrified':   # stretched grimace, gritted teeth
         d.rounded_rectangle([P(210, my - 6), P(302, my + 26)], radius=W(12), fill=teeth, outline=ink, width=W(6))
         for k in range(1, 6):

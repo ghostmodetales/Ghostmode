@@ -1,16 +1,17 @@
-"""EP01 'The Guest': renders the in-story photographs (stills) -> assets/ph_<key>_raw.png. Then photos_post.py ages them.
+"""EP01 'The Guest' (R6 cast, v2): renders the in-story photographs (stills) -> assets/ph_<key>_raw.png. Then photos_post.py ages them.
+(The v1 Folk-rig version is kept as photos_v1_folk.py.)
 Run: python photos.py -- --only bd8,bd9 --spp 48"""
 import sys, os, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'lib'))
-import bpy, hz, folk, ashwood as A
+import bpy, hz, r6, ashwood as A
 R = math.radians
 o = hz.cli()
 OUT = os.path.join(HERE, 'assets')
-ONLY = (o.get('only') or 'bd8,bd9,bd10,bd11,bd12,y1987,wed,school,sleep,final,final_cu').split(',')
+ONLY = (o.get('only') or 'bd8,bd9,bd10,bd11,bd12,y1987,wed,school,final,final_cu').split(',')   # 'sleep' = the approved demo polaroid
 SPP = o['spp'] or 48
 KID_AGE = {8: 0.8, 9: 0.85, 10: 0.9, 11: 0.95, 12: 1.0}
-GUEST_AT = {8: ((-5.6, 8.0, 0), R(195)), 9: ((-4.1, 3.2, 0), R(192)), 10: ((-1.75, 1.3, 0), R(186)), 11: ((-1.3, 4.05, 0.08), R(182))}
+GUEST_AT = {8: ((-5.6, 8.0, 0), R(195)), 9: ((-4.5, 6.6, 0), R(192)), 10: ((-2.0, 2.7, 0), R(186)), 11: ((-0.95, 4.2, 0.08), R(182))}
 
 
 def porch(day=True, wall=(0.28, 0.42, 0.4), door=(0.5, 0.06, 0.04), tag='h'):
@@ -37,48 +38,48 @@ def shoot(key, cam, look, lens=30, res=(1200, 900), flash=0.0):
 
 
 D = bpy.data
+V = 'R6C'
+def kid_with_boo(name, loc, scale=1.0, expr='smile', rz=0.0, **ov):
+    k = r6.Avatar(name, 'kid', loc, rz, variant=V, **ov)
+    k.arm.scale = (scale,) * 3
+    b = hz.ghost_mascot(name + '_boo', (0, 0, 0), 0.3)
+    k.hug(b, 1)
+    k.face(1, expr)
+    return k
+
 for key in ONLY:
     hz.new_scene(spp=SPP, look='AgX - Punchy', exposure=0.1)
     if key.startswith('bd'):
         age = int(key[2:])
         porch()
-        kid = folk.Folk('kid', 'kid', (0.0, 4.48, 0.25), 0)
-        kid.root.scale = [KID_AGE[age]] * 3
-        kid.face(0, 'smile' if age < 11 else ('worried' if age == 11 else 'smile'))
-        kid.pose(0, neck=(0, 0, 6 if age % 2 else -6))
-        bz = 0.25 + 0.95 * KID_AGE[age]
-        hz.ghost_mascot('boo', (0.0, 4.2, bz - 0.12 * KID_AGE[age]), 0.3 * KID_AGE[age])
-        kid.reach(0, 'L', (-0.12 * KID_AGE[age], 4.2, bz), bend=60)
-        kid.reach(0, 'R', (0.12 * KID_AGE[age], 4.2, bz), bend=60)
+        kid = kid_with_boo('kid', (0.0, 4.48, 0.25), KID_AGE[age] * 1.05, 'smile' if age != 11 else 'uneasy')
+        kid.pose(1, head=(0, 0, 6 if age % 2 else -6))
         if age in GUEST_AT:
             loc, rz = GUEST_AT[age]
-            g = folk.guest('guest', loc, rz)
-            g.pose(0, neck=(8, 0, 4 if age < 11 else 12))
-        shoot(key, (0.15, -3.2, 1.45), (-0.4, 4.0, 1.6), 26)
+            g = r6.Avatar('guest', 'guest', loc, rz, variant=V)
+            g.pose(1, head=(10, 0, 6 if age < 11 else 16), torso=(4, 0, 0))
+            g.face(1, 'neutral')
+        shoot(key, (0.15, -3.2, 1.45), (-0.4, 4.0, 1.5), 26)
     elif key in ('final', 'final_cu'):
         porch()
-        mom = folk.Folk('mom', 'mom', (-0.75, 4.55, 0.25), R(8))
-        dad = folk.Folk('dad', 'dad', (0.8, 4.6, 0.25), R(-8))
-        kid = folk.Folk('kid', 'kid', (0.0, 4.25, 0.25), 0)
-        bpy.data.objects['kid_faceshell'].hide_render = True       # SHE HAS NO FACE
-        mom.face(0, 'happy'); dad.face(0, 'smile')
-        hz.ghost_mascot('boo', (0.0, 3.97, 1.08), 0.3)
-        kid.reach(0, 'L', (-0.12, 3.97, 1.2), bend=60); kid.reach(0, 'R', (0.12, 3.97, 1.2), bend=60)
-        mom.reach(0, 'R', (-0.25, 4.3, 1.35), bend=40)
-        dad.reach(0, 'L', (0.25, 4.3, 1.4), bend=40)
+        mom = r6.Avatar('mom', 'mom', (-0.78, 4.6, 0.25), R(8), variant=V)
+        dad = r6.Avatar('dad', 'dad', (0.82, 4.62, 0.25), R(-8), variant=V)
+        kid = kid_with_boo('kid', (0.0, 4.3, 0.25), 1.0, 'blank')          # SHE HAS NO FACE
+        mom.face(1, 'happy'); dad.face(1, 'smile')
+        mom.reach(1, 'L', (-0.22, 4.3, 1.15)); dad.reach(1, 'R', (0.24, 4.32, 1.18))   # hands on her shoulders
         if key == 'final':
-            shoot(key, (0.1, -2.2, 1.5), (0.0, 4.3, 1.55), 32)
+            shoot(key, (0.1, -2.2, 1.5), (0.0, 4.3, 1.4), 32)
         else:   # portrait crop on her (faceless) head for the ECU
-            shoot(key, (0.1, -2.2, 1.5), (0.0, 4.25, 1.38), 230, res=(900, 1600))
+            shoot(key, (0.1, -2.2, 1.5), (0.0, 4.3, 1.38 + 0.0), 230, res=(900, 1600))
     elif key == 'y1987':
         porch(wall=(0.55, 0.45, 0.3), door=(0.1, 0.2, 0.12), tag='o')
-        mom = folk.Folk('mom', 'mom', (-0.8, 4.6, 0.25), R(6), top=(0.4, 0.2, 0.35), hair=('short', (0.12, 0.06, 0.02)))
-        dad = folk.Folk('dad', 'dad', (0.85, 4.6, 0.25), R(-6), top=(0.2, 0.25, 0.4), beard=None, hair=('tuft', (0.3, 0.2, 0.1)))
-        girl = folk.Folk('girl', 'kid', (0.0, 4.3, 0.25), 0, top=(0.06, 0.2, 0.62))       # the 1987 daughter wore a blue hoodie too
-        girl.root.scale = (0.92, 0.92, 0.92)
+        mom = r6.Avatar('mom', 'mom', (-0.8, 4.6, 0.25), R(6), variant=V, tex='mom87', hair=(0.12, 0.06, 0.02), style='short')
+        dad = r6.Avatar('dad', 'dad', (0.85, 4.6, 0.25), R(-6), variant=V, tex='dad87', hair=(0.3, 0.2, 0.1))
+        girl = r6.Avatar('girl', 'kid', (0.0, 4.3, 0.25), 0, variant=V, tex='girl87', hair=(0.08, 0.05, 0.03))   # the 1987 daughter wore a blue hoodie too
         for f, e in ((mom, 'smile'), (dad, 'smile'), (girl, 'smile')):
-            f.face(0, e)
-        shoot(key, (0.1, -2.6, 1.45), (0.0, 4.3, 1.5), 32)
+            f.face(1, e)
+        mom.reach(1, 'L', (-0.2, 4.3, 1.1)); dad.reach(1, 'R', (0.2, 4.3, 1.1))
+        shoot(key, (0.1, -2.6, 1.45), (0.0, 4.3, 1.35), 32)
     elif key == 'wed':
         A.sky_world((0.3, 0.5, 0.9), (0.95, 0.85, 0.7), 1.1)
         with A.Set('wed'):
@@ -93,10 +94,11 @@ for key in ONLY:
         for i in range(16):
             a = R(i * 180 / 15)
             hz.sphere('fl%d' % i, (math.cos(a) * 1.0, 3.12, 2.4 + math.sin(a) * 1.0), 0.09, flw)
-        bride = folk.Folk('bride', 'mom', (-0.35, 3.0, 0), R(10), top=(0.95, 0.95, 0.93), pants=(0.95, 0.95, 0.93))
-        groom = folk.Folk('groom', 'dad', (0.4, 3.0, 0), R(-10), top=(0.08, 0.08, 0.1), beard=None)
-        bride.face(0, 'happy'); groom.face(0, 'smile')
-        g = folk.guest('guest', (4.2, 13.5, 0), R(190))
+        bride = r6.Avatar('bride', 'mom', (-0.38, 3.0, 0), R(10), variant=V, tex='bride', hair=(0.25, 0.12, 0.04))
+        groom = r6.Avatar('groom', 'dad', (0.42, 3.0, 0), R(-10), variant=V, tex='groom')
+        bride.face(1, 'happy'); groom.face(1, 'smile')
+        bride.reach(1, 'L', (0.1, 2.9, 1.0)); groom.reach(1, 'R', (-0.05, 2.9, 1.0))
+        g = r6.Avatar('guest', 'guest', (4.2, 13.5, 0), R(190), variant=V); g.pose(1, head=(8, 0, 10))
         shoot(key, (0.2, -3.5, 1.5), (0.4, 4, 1.7), 32)
     elif key == 'school':
         A.sky_world((0.3, 0.5, 0.9), (0.8, 0.8, 0.8), 0.6)
@@ -110,24 +112,14 @@ for key in ONLY:
         for row, (y, z) in enumerate(((3.15, 0.35), (2.3, 0.0))):
             for j in range(4 if row == 0 else 5):
                 x = (j - (1.5 if row == 0 else 2)) * 0.75
-                f = folk.Folk('s%d%d' % (row, j), 'kid', (x, y, z), R((j - 2) * 3), top=cols[k % 6], hair=(hairs[k % 6], (0.1 + 0.08 * (k % 3), 0.06, 0.03)))
-                f.root.scale = (0.9, 0.9, 0.9)
-                f.face(0, ['smile', 'happy', 'neutral'][k % 3])
+                st = {'tuft': 'short', 'bob': 'bob', 'short': 'short', 'bun': 'bun'}[hairs[k % 6]]
+                f = r6.Avatar('s%d%d' % (row, j), 'kid', (x, y, z), R((j - 2) * 3), variant=V, tex='s%d' % (k % 6), style=st,
+                              hair=(0.1 + 0.08 * (k % 3), 0.06, 0.03), skin=((0.86, 0.56, 0.36), (0.62, 0.38, 0.22), (0.9, 0.66, 0.5))[k % 3])
+                f.arm.scale = (0.95, 0.95, 0.95)
+                f.face(1, ['smile', 'happy', 'neutral'][k % 3])
                 k += 1
-        g = folk.guest('guest', (3.35, 3.9, 0), R(185))      # half behind the backdrop edge
+        g = r6.Avatar('guest', 'guest', (3.3, 3.85, 0), R(185), variant=V); g.pose(1, head=(6, 0, 12))      # half behind the backdrop edge
         hz.light('AREA', 'key', (-1.5, -2.5, 3.0), 900, (1, 0.95, 0.9), 2.0, rot=(R(55), 0, R(-25)))
         hz.light('AREA', 'fill', (2.5, -2.0, 2.0), 300, (0.9, 0.95, 1.0), 2.0, rot=(R(60), 0, R(40)))
         shoot(key, (0.0, -4.2, 1.4), (0.2, 3, 1.25), 30)
-    elif key == 'sleep':
-        A.sky_world((0.02, 0.03, 0.08), (0.05, 0.06, 0.12), 0.4)
-        with A.Set('bed'):
-            b = A.bedroom('b')
-        hz.key_energy(b['lamp'], 1, 0)
-        hz._bsdf(b['shade']).inputs['Emission Strength'].default_value = 0.0
-        kid = folk.Folk('kid', 'kid', (-0.15, 3.1, 0.74), 0)
-        kid.root.rotation_euler = (R(-90), 0, R(90))   # lying on her back, head toward the headboard (x=-2)
-        kid.face(0, 'neutral'); kid.face(0, 'blink')
-        hz.ghost_mascot('boo', (-1.45, 2.8, 0.72), 0.26, rot_z=R(-60))
-        hz.light('AREA', 'pflash', (1.75, 4.3, 2.3), 120, (1, 1, 1), 0.2, rot=(R(45), 0, R(135)))
-        shoot(key, (1.8, 4.35, 2.45), (-1.0, 3.1, 0.6), 34, res=(900, 900))
     print('PHOTO', key, 'done')

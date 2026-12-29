@@ -10,9 +10,15 @@ on:
       script:
         description: "bpy scene script (repo path), e.g. horror3d/itt/ep01/scene.py"
         required: true
+      start:
+        description: "first frame (split a long episode into several runs)"
+        default: "1"
       end:
         description: "last frame"
         required: true
+      join:
+        description: "earlier part releases (comma list of tags) whose picture.mp4 go BEFORE this run's frames"
+        default: ""
       chunks:
         description: "parallel jobs (max 20)"
         default: "20"
@@ -63,8 +69,8 @@ jobs:
           pip install -q -r horror3d/requirements.txt
       - name: Render chunk ${{ matrix.idx }}
         run: |
-          N=${{ inputs.chunks }}; I=${{ matrix.idx }}; E=${{ inputs.end }}
-          PER=$(( (E + N - 1) / N )); S=$(( I * PER + 1 )); L=$(( S + PER - 1 )); [ $L -gt $E ] && L=$E
+          N=${{ inputs.chunks }}; I=${{ matrix.idx }}; E=${{ inputs.end }}; F0=${{ inputs.start }}
+          PER=$(( (E - F0 + N) / N )); S=$(( F0 + I * PER )); L=$(( S + PER - 1 )); [ $L -gt $E ] && L=$E
           # contiguous frame ranges: consecutive frames share the BVH/textures (persistent data) -> faster
           ARGS="--start $S --end $L --out frames --pct ${{ inputs.pct }}"
           [ "${{ inputs.spp }}" != "0" ] && ARGS="$ARGS --spp ${{ inputs.spp }}"
@@ -95,16 +101,25 @@ jobs:
           path: seg
           merge-multiple: true
       - name: Concatenate + post
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install -q numpy pillow soundfile
-          ls seg | sort > /dev/null; for f in $(ls seg | sort); do echo "file 'seg/$f'"; done > list.txt; cat list.txt
+          : > list.txt
+          if [ -n "${{ inputs.join }}" ]; then
+            for t in $(echo "${{ inputs.join }}" | tr ',' ' '); do
+              gh release download "$t" -p picture.mp4 -D "part_$t" && echo "file 'part_$t/picture.mp4'" >> list.txt
+            done
+          fi
+          for f in $(ls seg | sort); do echo "file 'seg/$f'"; done >> list.txt; cat list.txt
           ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy picture.mp4
           ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height -of csv=p=0 picture.mp4
           mkdir -p out
           if [ -n "${{ inputs.post }}" ]; then
             python3 "${{ inputs.post }}" picture.mp4 out
           else
+            cp picture.mp4 out/picture.mp4      # near-lossless part, for a later run's join
             ffmpeg -v error -y -i picture.mp4 -c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -movflags +faststart out/render.mp4
           fi
           for f in out/*.mp4; do echo "$f: $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "$f")"; done
@@ -113,4 +128,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ inputs.tag }}-${{ github.run_number }}"
-          gh release create "$TAG" out/* --title "$TAG" --notes "3D render of ${{ inputs.script }} (frames 1-${{ inputs.end }}, ${{ inputs.chunks }} chunks). Not published anywhere." --prerelease
+          gh release create "$TAG" out/* --title "$TAG" --notes "3D render of ${{ inputs.script }} (frames ${{ inputs.start }}-${{ inputs.end }}, joined after: ${{ inputs.join }}, ${{ inputs.chunks }} chunks). Not published anywhere." --prerelease

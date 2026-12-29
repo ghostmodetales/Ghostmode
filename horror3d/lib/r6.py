@@ -332,9 +332,9 @@ def style_specs(style, r, hb, hh):
 # ------------------------------------------------------------------ designs
 DESIGNS = {
     'kid':   dict(skin=(0.86, 0.56, 0.36), hair=(0.13, 0.055, 0.025), style='bob', clip=(0.8, 0.06, 0.08), iris_face='kid', scale=0.92),
-    'mom':   dict(skin=(0.8, 0.5, 0.32), hair=(0.2, 0.06, 0.018), style='bun', iris_face='mom', scale=1.04),
-    'dad':   dict(skin=(0.6, 0.36, 0.2), hair=(0.035, 0.022, 0.014), style='short', iris_face='dad', scale=1.08),
-    'pell':  dict(skin=(0.82, 0.56, 0.42), hair=(0.4, 0.4, 0.42), style='ring', iris_face='pell', scale=1.02),
+    'mom':   dict(skin=(0.8, 0.5, 0.32), hair=(0.2, 0.06, 0.018), style='bun', iris_face='mom', scale=1.12),
+    'dad':   dict(skin=(0.6, 0.36, 0.2), hair=(0.035, 0.022, 0.014), style='short', iris_face='dad', scale=1.16),
+    'pell':  dict(skin=(0.82, 0.56, 0.42), hair=(0.4, 0.4, 0.42), style='ring', iris_face='pell', scale=1.12),
     'guest': dict(skin=(0.8, 0.79, 0.8), hair=(0.02, 0.02, 0.025), style='hat', iris_face='guest', scale=1.38, arm_k=1.3, fingers=True, hunch=True),
 }
 
@@ -488,6 +488,8 @@ class Avatar:
             pb = self.arm.pose.bones[k]
             pb.rotation_euler = _J(k, v)
             pb.keyframe_insert('rotation_euler', frame=f)
+            if interp != 'BEZIER':
+                self._interp(self.arm, 'pose.bones["%s"].rotation_euler' % k, f, interp)
             for fc in self.arm.animation_data.action.fcurves if hasattr(self.arm.animation_data.action, 'fcurves') else []:
                 pass
         return f
@@ -514,12 +516,25 @@ class Avatar:
             self.face(f, (a, o, rest)[k % 3] if k % 3 != 2 else rest); f += 3 + (k % 2); k += 1
         self.face(f1, rest)
 
-    def place(self, t, loc=None, rot_z=None, interp='BEZIER'):
+    def _interp(self, ob, path, f, interp):
+        ad = ob.animation_data
+        if not (ad and ad.action):
+            return
+        for fc in hz._fcurves(ad.action):
+            if fc.data_path == path:
+                for kp in fc.keyframe_points:
+                    if abs(kp.co[0] - f) < 0.5:
+                        kp.interpolation = interp
+
+    def place(self, t, loc=None, rot_z=None, interp='CONSTANT'):
+        """teleport/hold (CONSTANT by default: a place never drifts toward the next key); gait() makes the moves"""
         f = hz.T(t) if isinstance(t, float) else t
         if loc is not None:
             self.arm.location = loc; self.arm.keyframe_insert('location', frame=f)
+            self._interp(self.arm, 'location', f, interp)
         if rot_z is not None:
             self.arm.rotation_euler = (0, 0, rot_z); self.arm.keyframe_insert('rotation_euler', frame=f)
+            self._interp(self.arm, 'rotation_euler', f, interp)
 
     def walk(self, t0, t1, p0, p1, swing=32, step_s=0.42, arms=True):
         f0, f1 = hz.T(t0), hz.T(t1)
@@ -582,16 +597,14 @@ def look(self, t, target, tilt=0.0, max_turn=75):
     turn = max(-max_turn, min(max_turn, turn)); nod = max(-40, min(45, nod))
     return self.pose(f, head=(nod, turn, tilt))
 
-def gait(self, t0, t1, p0, p1, run=False, arms=True, face=None):
+def gait(self, t0, t1, p0, p1, run=False, arms=True, face=None, face_dir=True):
     """walk (or run) with weight: leg/arm swing, a bob on every step, torso counter-twist, a lean when running"""
     swing, step = (58, 0.24) if run else (34, 0.4)
     f0, f1 = hz.T(t0), hz.T(t1)
-    self.place(f0, Vector(p0)); self.place(f1, Vector(p1))
-    for fc in hz._fcurves(self.arm.animation_data.action):
-        if fc.data_path == 'location':
-            for kp in fc.keyframe_points:
-                if kp.co[0] in (f0, f1):
-                    kp.interpolation = 'LINEAR'
+    self.place(f0 - 1, Vector(p0)); self.place(f0, Vector(p0), interp='LINEAR'); self.place(f1, Vector(p1))
+    dv = Vector(p1) - Vector(p0)
+    if face_dir and dv.length > 1e-3:          # face the way she walks (turn on the first frame)
+        self.place(f0, None, math.atan2(dv.x, -dv.y))
     n = max(2, int(round((t1 - t0) / step)))
     rt = self.arm.pose.bones['root']
     for k in range(n + 1):
