@@ -99,6 +99,7 @@
         <clipPath id="${p}-headclip"><circle cx="0" cy="${K.headY}" r="95"/></clipPath>
       </defs>
       <ellipse id="${p}-shadow" cx="0" cy="2" rx="96" ry="17" fill="#000" opacity=".32"/>
+      <g id="${p}-sec">
       <g id="${p}-hip" transform="translate(0 0)">
         ${leg('B', K.hipX, 1)}${leg('A', -K.hipX, -1)}
         <g id="${p}-lean" transform="rotate(0 0 ${K.hipY})">
@@ -134,6 +135,7 @@
           </g>
           ${arm('A', -K.shX)}
         </g>
+      </g>
       </g>
     </g>`;
   };
@@ -187,6 +189,7 @@
   GM.kidPose = function (tl, p, t, pose, dur, ease) {
     const P = typeof pose === 'string' ? GM.KPOSE[pose]() : Object.assign({}, pose);
     const dy = P.dy || 0;
+    if (GM.RIG[p]) GM.RIG[p].last = P;
     if (!P.legs) P.legs = { A: GM.kidLeg('A', -K.hipX - 6, 0, dy, -1), B: GM.kidLeg('B', K.hipX + 6, 0, dy, 1) };
     for (const [sel, tr] of kidJoints(p, P)) {
       if (!dur) tl.set(sel, { attr: { transform: tr } }, t); else tl.to(sel, { attr: { transform: tr }, duration: dur, ease: ease || 'power2.inOut' }, t);
@@ -244,8 +247,9 @@
     GM.kidPose(tl, p, t + .62, launch, .12, 'power1.in');
     GM.kidPose(tl, p, t + .80, crouch, .06, 'power3.out');
     GM.kidPose(tl, p, t + .92, o.end || 'stand', .3, 'back.out(1.6)');
-    tl.to(`#${p}-shadow`, { scale: .55, transformOrigin: '50% 50%', opacity: .14, duration: .3, ease: 'power2.out' }, t + .22);
-    tl.to(`#${p}-shadow`, { scale: 1, opacity: .32, duration: .26, ease: 'power2.in' }, t + .54);
+    const hs = h / (o.scale || 1.15);
+    tl.to(`#${p}-shadow`, { y: hs, scale: .55, transformOrigin: '50% 50%', opacity: .14, duration: .32, ease: 'power2.out' }, t + .22);
+    tl.to(`#${p}-shadow`, { y: 0, scale: 1, opacity: .32, duration: .26, ease: 'power2.in' }, t + .54);
     return t + .8;   // landing time (sound cue)
   };
 
@@ -361,6 +365,7 @@
         <clipPath id="${p}-clip"><path id="${p}-clipP" d="${ghostBody(0)}"/></clipPath>
       </defs>
       <ellipse id="${p}-shadow" cx="0" cy="${o.groundY || 330}" rx="170" ry="26" fill="#000" opacity="${o.shadow === undefined ? .22 : o.shadow}"/>
+      <g id="${p}-sec">
       <g id="${p}-float">
         <ellipse cx="0" cy="-40" rx="300" ry="340" fill="#7fd6ff" opacity=".2" filter="url(#${p}-soft)"/>
         <g id="${p}-armLg"><path id="${p}-armL" d="${armD(-1, aL[0], aL[1], -240, 0)}" stroke="#29406a" stroke-width="62" stroke-linecap="round" fill="none"/>
@@ -383,6 +388,7 @@
           <g id="${p}-tears" opacity="0"><path d="M-66,-80 C-74,-30 -62,10 -70,60" stroke="#6fd0ff" stroke-width="20" stroke-linecap="round" fill="none"/><path d="M66,-80 C74,-30 62,10 70,60" stroke="#6fd0ff" stroke-width="20" stroke-linecap="round" fill="none"/></g>
           <path id="${p}-sweat" opacity="0" d="M150,-190 q16,30 0,40 q-16,-10 0,-40Z" fill="#9fe6ff" stroke="#2b6fa0" stroke-width="4"/>
         </g>
+      </g>
       </g>
     </g>`;
   };

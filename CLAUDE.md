@@ -139,3 +139,41 @@ Keep: first-person kid narrator, mascot ghost as Suspect #1, a clue planted for 
 
 ## Delivery and the "512×910" report (2026-12-29)
 Every master is checked with ffprobe: 1080×1920, SAR 1:1, H.264 High. The same file downloaded back from the GitHub Release is also 1080×1920. A 512→1080 round trip loses detail (PSNR ≈31 dB), so the picture really carries full-HD detail. The 512×910 the owner saw happens after export, in whatever app shows or saves it (likely a compressed preview of the chat attachment). To get the original on the iPhone: open the Release link (`https://github.com/ghostmodetales/Ghostmode/releases/tag/video-<id>-<run>`) in Safari, tap the MP4, then Share → Save Video. Always give the owner that link alongside the chat file.
+
+## Animation engine v2 (owner, 2026-12-29) — permanent rules for every episode
+Case Files #2 is the production baseline. **Never redesign the mascot, the kid or the brand**; upgrade the engine only. Case Files stays 15–20 s, same recurring format, humorous ending. Cloud-only, free, iPhone-manageable. Reference episode: `studio/episodes/case-files-ep3`. Load `<script src="lib/motion.js">` after premium.js.
+**1. Articulation and secondary motion (`lib/motion.js`, own deterministic spring solver, no dependency)**
+- `GM.secKid(p)` / `GM.secGhost(p)` register spring channels: hair tuft, wrist drag, body lean and velocity stretch (volume kept: sx = 1/√sy) on the `#<p>-sec` wrapper both rigs now have. The ghost's arms trail its body.
+- `GM.bakeMotion(tl, DUR)` samples the finished timeline at 30 fps and writes the springs back as keyframes. It resets at cuts. Call it ONCE after all primary animation and BEFORE `applyBlinks`/`animateUI`.
+- `GM.take(tl,p,t,pose)`: anticipation (a wind-up opposite the move plus a crouch, 0.1 s), then an overshooting `back.out` and a settle. Returns the contact time. Use it for every big gesture.
+- `GM.gTake` (ghost squash/stretch/elastic), `GM.antic` (props: pull back, overshoot, settle).
+- `kidJump` shadow stays on the floor (it shrinks and fades).
+- **Physical interaction every episode:** characters touch each other and the set, e.g. a catch, a steer by the shoulders, a prop handed over.
+- **Principles:** anticipation before every big move; squash and stretch on impacts; follow-through and overlapping action come from springs (parts settle at different times); one exaggerated pose per beat, held 7–14 frames.
+**2. Lighting and compositing**
+- `GM.charLightDefs(p,name,{keySide,rim,bounce,wrap})` + `GM.charLight(tl,t,sel,p,name)` give character lighting passes in one SVG filter:
+  - light wrap
+  - warm/cool floor bounce
+  - offset-alpha rim on the side away from the key
+- Define one look per lighting state (night, day, mirror) and switch it at the cut.
+- `GM.contact()` two-ellipse contact shadow; `GM.reflect(id,src,axisY)` floor or mirror reflection (a mirrored `<use>` with a fade mask; re-aim the axis per shot to the character's floor line).
+- Mirror shots: a live `<use>` of the kid inside the mirror clip group.
+**3. Camera:** `GM.frame(tl,C,t,type,x,y,{z,dx,dy,rot,dur})`
+- Presets: ews, ws, ms, mcu, cu, ecu, low, high, dutch, ots, insert. Each has its own zoom, height, angle and 2 s push drift.
+- **Never the same shot type twice in a row** (`GM.checkShots()` warns). Each episode uses ≥6 types, including one low or high angle and one ECU/insert.
+- Frame from the face boxes: the 8% inset includes the dutch rotation and the lean of a pose.
+- `GM.parallax(sel,depth)` multiplane for foreground layers.
+**4. Opening:** frame 0 is an **unexpected visual ACTION**, already in motion with something flying at the lens (ep3: the curtain rips open, toilet paper streams across the lens, the duck flies at the camera), plus a sound hit on f0. **Never a question or title card alone.** The hook title sits over the action.
+**5. Sharpness and compositing**
+- Native 1080, no `will-change`.
+- Outlines ≥4 world px on props.
+- DOF blur on `#bg` only for ECU/CU; foreground blur for depth.
+- Grade + `unsharp` in episode.json. Probe every new prop's box (`--probe`) before the build.
+**Research behind v2:**
+- Disney's 12 principles (follow-through/overlap)
+- Willett et al. 2017, "Secondary Motion for Performed 2D Animation" (follow + collision rigs → our springs)
+- Klaus lighting passes (key/bounce/occlusion/rim)
+- the offset-alpha rim trick (Nuke "2D Rim Light Faker")
+- Petrović 2000 cel shadows (contact/cast shadow mattes)
+- light wrap
+Tools evaluated (all free): dynamics.js, sprung, wobble, rebound-js. Rejected as dependencies because a 60-line deterministic solver baked into keyframes is seek-safe for HyperFrames.

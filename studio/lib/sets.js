@@ -172,6 +172,89 @@
 
   /* ====================================================================== LIGHTING PRESETS (overlay, add after characters)
      returns an SVG group; ids <p>-L... so beats can change them. */
+  /* BATHROOM (2026-12-29, Case Files #3). World 2200x1920, wall 0-1330, floor 1400-1920 (glossy tiles: use GM.reflect).
+     Interactive ids: <p>-curtain (shower curtain, origin at the rod), <p>-duck, <p>-tp (toilet-paper roll) + <p>-tpTail,
+     <p>-mirror (x 880-1320, y 470-960) with clipPath <p>-mirrorC, <p>-mirrorFog, <p>-towel, <p>-nl (night light),
+     <p>-lampGlow, <p>-moon (window light), <p>-cup (toothbrush cup), <p>-door. */
+  GM.setBathroom = function (p, o) {
+    o = o || {};
+    let tiles = ''; for (let x = 0; x < 2200; x += 110) for (let y = 560; y < 1330; y += 110) tiles += `<rect x="${x + 4}" y="${y + 4}" width="102" height="102" rx="8" fill="${(x / 110 + y / 110) % 7 === 3 ? '#5ad8d0' : '#7fe8de'}"/><path d="M${x + 14},${y + 18} h40" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35"/>`;
+    let floor = ''; for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) { const d = (i + j) % 2; floor += `<rect x="${i * 200 - 100}" y="${1400 + j * 130}" width="200" height="130" fill="${d ? '#f2ecff' : '#3a3a6a'}"/>`; }
+    const fish = (x, y, c) => `<path d="M${x},${y} q22,-16 44,0 q-22,16 -44,0Z M${x + 44},${y} l14,-10 v20Z" fill="${c}" opacity=".7"/>`;
+    let curtainFish = ''; for (let i = 0; i < 9; i++) curtainFish += fish(150 + (i % 3) * 170, 560 + Math.floor(i / 3) * 200 + (i % 2) * 40, ['#ffd23f', '#3fb6ff', '#fff'][i % 3]);
+    return `
+    <defs>
+      <linearGradient id="${p}-wallTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.wall || '#8a6cff'}"/><stop offset="1" stop-color="${o.wall2 || '#6a4ad8'}"/></linearGradient>
+      <linearGradient id="${p}-tub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd6ff"/></linearGradient>
+      <linearGradient id="${p}-curt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7ab0"/><stop offset=".5" stop-color="#ff5a9a"/><stop offset="1" stop-color="#e03a7a"/></linearGradient>
+      <linearGradient id="${p}-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfefff"/><stop offset=".5" stop-color="#9ad8f0"/><stop offset="1" stop-color="#6ab0d8"/></linearGradient>
+      <linearGradient id="${p}-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2a6a"/><stop offset="1" stop-color="#4a3a9a"/></linearGradient>
+      <clipPath id="${p}-mirrorC"><rect x="896" y="486" width="408" height="458" rx="22"/></clipPath>
+      ${rg(p + '-glow', '#fff0a8', .9)}${rg(p + '-nlg', '#ffb04a', .9)}${rg(p + '-moonG', '#bfe6ff', .8)}
+      <radialGradient id="${p}-sh" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <pattern id="${p}-grout" width="110" height="110" patternUnits="userSpaceOnUse"><rect width="110" height="110" fill="none" stroke="#3a9a94" stroke-width="5"/></pattern>
+    </defs>
+    <rect width="2200" height="1410" fill="url(#${p}-wallTop)"/>
+    <rect y="556" width="2200" height="780" fill="#3a9a94"/>${tiles}
+    <rect y="548" width="2200" height="20" fill="#f4f6ff" stroke="#3a3a6a" stroke-width="4"/>
+    <rect y="1326" width="2200" height="80" fill="#f4f6ff" stroke="#3a3a6a" stroke-width="5"/>
+    <g id="${p}-floor">${floor}<rect y="1400" width="2200" height="520" fill="url(#${p}-sh)" opacity=".0"/>
+      <path d="M0,1404 H2200" stroke="#2a2a4a" stroke-width="6"/>
+      <ellipse cx="1100" cy="1560" rx="900" ry="60" fill="#fff" opacity=".1"/></g>
+    <!-- window + moon -->
+    <g id="${p}-window"><rect x="1640" y="150" width="380" height="330" rx="16" fill="url(#${p}-night)" stroke="#f4f6ff" stroke-width="18"/>
+      <circle id="${p}-moon" cx="1900" cy="250" r="52" fill="#fff6d6"/><circle cx="1880" cy="236" r="10" fill="#e8dcb0"/><circle cx="1920" cy="270" r="7" fill="#e8dcb0"/>
+      <path d="M1830,150 V480 M1640,315 H2020" stroke="#f4f6ff" stroke-width="12"/>
+      ${[[1700, 210], [1760, 400], [1990, 420], [1680, 300]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`).join('')}</g>
+    <!-- bathtub + shower curtain -->
+    <ellipse cx="420" cy="1408" rx="400" ry="30" fill="url(#${p}-sh)"/>
+    <rect x="60" y="380" width="760" height="22" rx="11" fill="#c0c6e0" stroke="#3a3a6a" stroke-width="5"/>
+    <path d="M110,380 Q150,300 220,300 Q290,300 300,380" stroke="#c0c6e0" stroke-width="16" fill="none"/><circle cx="300" cy="400" r="26" fill="#dfe4ff" stroke="#3a3a6a" stroke-width="5"/>
+    <g id="${p}-curtain"><path d="M70,396 Q120,800 90,1180 L560,1180 Q600,800 560,396Z" fill="url(#${p}-curt)" stroke="#8a1a4a" stroke-width="6"/>
+      <path d="M180,400 Q200,800 180,1180 M300,400 Q330,800 300,1180 M430,400 Q450,800 430,1180" stroke="#b02a6a" stroke-width="8" opacity=".45" fill="none"/>${curtainFish}
+      ${[100, 180, 260, 340, 420, 500].map((x) => `<circle cx="${x}" cy="398" r="12" fill="none" stroke="#c0c6e0" stroke-width="6"/>`).join('')}</g>
+    <g id="${p}-tub"><path d="M50,1120 L790,1120 L770,1330 Q760,1390 690,1390 L150,1390 Q80,1390 70,1330Z" fill="url(#${p}-tub)" stroke="#3a3a6a" stroke-width="7"/>
+      <rect x="36" y="1096" width="780" height="44" rx="22" fill="#fff" stroke="#3a3a6a" stroke-width="7"/>
+      <path d="M110,1180 Q400,1220 720,1180" stroke="#fff" stroke-width="12" opacity=".8" fill="none"/>
+      <rect x="120" y="1384" width="40" height="22" rx="6" fill="#ffd23f" stroke="#3a3a6a" stroke-width="4"/><rect x="680" y="1384" width="40" height="22" rx="6" fill="#ffd23f" stroke="#3a3a6a" stroke-width="4"/></g>
+    <g id="${p}-duck"><g transform="translate(700 1060)"><ellipse cx="0" cy="12" rx="52" ry="34" fill="#ffd23f" stroke="#a87a00" stroke-width="6"/><circle cx="28" cy="-24" r="28" fill="#ffd23f" stroke="#a87a00" stroke-width="6"/>
+      <path d="M50,-24 l26,6 l-26,8Z" fill="#ff8a2a" stroke="#a84a00" stroke-width="4"/><circle cx="36" cy="-30" r="5" fill="#141a36"/><path d="M-20,8 q14,-14 30,0" stroke="#a87a00" stroke-width="5" fill="none"/></g></g>
+    <!-- vanity, sink, mirror -->
+    <ellipse cx="1100" cy="1410" rx="270" ry="22" fill="url(#${p}-sh)"/>
+    <g id="${p}-vanity"><rect x="880" y="1150" width="440" height="250" rx="16" fill="#ff9a4a" stroke="#7a3a10" stroke-width="7"/>
+      <rect x="902" y="1180" width="190" height="196" rx="10" fill="#ffb06a" stroke="#7a3a10" stroke-width="5"/><rect x="1108" y="1180" width="190" height="196" rx="10" fill="#ffb06a" stroke="#7a3a10" stroke-width="5"/>
+      <circle cx="1076" cy="1278" r="9" fill="#ffd23f"/><circle cx="1124" cy="1278" r="9" fill="#ffd23f"/>
+      <path d="M850,1110 L1350,1110 L1330,1160 L870,1160Z" fill="#fff" stroke="#3a3a6a" stroke-width="7" stroke-linejoin="round"/>
+      <ellipse cx="1100" cy="1128" rx="150" ry="18" fill="#cfd6ff"/>
+      <path d="M1100,1110 V1050 Q1100,1030 1130,1030 L1160,1030" stroke="#c0c6e0" stroke-width="20" fill="none" stroke-linecap="round"/></g>
+    <g id="${p}-cup"><path d="M1240,1110 L1250,1030 L1300,1030 L1306,1110Z" fill="#3fb6ff" stroke="#123a6a" stroke-width="5"/>
+      <path d="M1262,1030 L1250,960 M1286,1030 L1300,966" stroke="#ff3d5a" stroke-width="10" stroke-linecap="round"/><path d="M1240,958 h22 M1290,962 h22" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g>
+    <g id="${p}-paste"><path d="M920,1104 L1010,1092 Q1030,1092 1030,1104 Q1030,1116 1010,1114Z" fill="#fff" stroke="#3a3a6a" stroke-width="5"/><rect x="1028" y="1094" width="18" height="18" rx="4" fill="#ff3d5a"/></g>
+    <rect x="870" y="460" width="460" height="510" rx="34" fill="#f4f6ff" stroke="#3a3a6a" stroke-width="8"/>
+    <g id="${p}-mirror"><rect x="896" y="486" width="408" height="458" rx="22" fill="url(#${p}-glass)"/>
+      <g clip-path="url(#${p}-mirrorC)"><g id="${p}-mirrorIn"></g>
+        <path d="M900,700 L1080,486 L1160,486 L940,760Z" fill="#fff" opacity=".28"/><path d="M1180,944 L1304,780 L1304,830 L1220,944Z" fill="#fff" opacity=".2"/>
+        <rect id="${p}-mirrorFog" x="896" y="486" width="408" height="458" fill="#eef6ff" opacity="0"/></g></g>
+    <!-- toilet + paper -->
+    <ellipse cx="1660" cy="1410" rx="210" ry="22" fill="url(#${p}-sh)"/>
+    <g id="${p}-toilet"><rect x="1560" y="860" width="230" height="200" rx="22" fill="#fff" stroke="#3a3a6a" stroke-width="7"/><rect x="1700" y="890" width="56" height="18" rx="8" fill="#c0c6e0"/>
+      <path d="M1520,1080 L1830,1080 Q1830,1240 1720,1270 L1700,1396 L1610,1396 L1600,1270 Q1520,1240 1520,1080Z" fill="url(#${p}-tub)" stroke="#3a3a6a" stroke-width="7" stroke-linejoin="round"/>
+      <rect x="1500" y="1052" width="350" height="46" rx="23" fill="#fff" stroke="#3a3a6a" stroke-width="7"/></g>
+    <g transform="translate(1930 1010)"><rect x="-10" y="-50" width="20" height="60" rx="6" fill="#c0c6e0" stroke="#3a3a6a" stroke-width="4"/></g>
+    <g id="${p}-tp"><g transform="translate(1930 1030)"><circle r="56" fill="#fff" stroke="#3a3a6a" stroke-width="6"/><circle r="20" fill="#cfd6ff" stroke="#3a3a6a" stroke-width="5"/></g></g>
+    <path id="${p}-tpTail" d="M1980,1040 L1986,1180 L1946,1196 L1940,1060Z" fill="#fff" stroke="#3a3a6a" stroke-width="5"/>
+    <!-- towel rack -->
+    <rect x="1360" y="640" width="250" height="16" rx="8" fill="#c0c6e0" stroke="#3a3a6a" stroke-width="4"/>
+    <g id="${p}-towel"><path d="M1380,648 L1590,648 L1580,900 Q1485,920 1390,900Z" fill="#7ad04a" stroke="#2a6a1a" stroke-width="6"/><path d="M1392,860 H1580 M1394,880 H1580" stroke="#fff" stroke-width="10" opacity=".7"/></g>
+    <!-- door (right edge) + night light -->
+    <g id="${p}-door"><rect x="2060" y="560" width="160" height="840" fill="#b4743e" stroke="#5a2a0c" stroke-width="7"/><circle cx="2090" cy="1000" r="14" fill="#ffd23f" stroke="#7a5a00" stroke-width="4"/></g>
+    <g id="${p}-nl"><rect x="1430" y="1160" width="40" height="56" rx="10" fill="#fff" stroke="#3a3a6a" stroke-width="4"/><circle cx="1450" cy="1180" r="12" fill="#ffb04a"/></g>
+    <ellipse id="${p}-nlGlow" cx="1450" cy="1200" rx="380" ry="300" fill="url(#${p}-nlg)" opacity="${o.night ? .55 : 0}" style="mix-blend-mode:screen"/>
+    <ellipse id="${p}-moonPool" cx="1500" cy="900" rx="900" ry="800" fill="url(#${p}-moonG)" opacity="${o.night ? .35 : 0}" style="mix-blend-mode:screen"/>
+    <g id="${p}-lamp"><rect x="1060" y="0" width="80" height="60" fill="#3a3a6a"/><path d="M1000,60 L1200,60 L1170,130 L1030,130Z" fill="#ffd23f" stroke="#7a5a00" stroke-width="6"/></g>
+    <ellipse id="${p}-lampGlow" cx="1100" cy="500" rx="1000" ry="800" fill="url(#${p}-glow)" opacity="${o.night ? 0 : .35}" style="mix-blend-mode:screen"/>`;
+  };
+
   GM.LIGHT = {
     day: { amb: ['#fff6d6', .10], key: ['#ffe9a8', .35, 1500, 500], fill: ['#7fd6ff', .12], vig: .25 },
     evening: { amb: ['#ff9a3c', .16], key: ['#ff7a3c', .4, 1600, 600], fill: ['#b06cff', .25], vig: .4 },
