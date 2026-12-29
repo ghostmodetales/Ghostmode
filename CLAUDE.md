@@ -5,6 +5,27 @@ Stack (all free/open source): **HyperFrames** (HTML → deterministic MP4, Apach
 + **FFmpeg** (master, loudness, loop tail) + **Python/numpy** (synth SFX + mix) + **Kokoro** TTS (Apache-2.0, model from GitHub Releases).
 Rejected: Remotion (company licence over 3 people), Motion Canvas (no headless render), three.js (only for future 3D shots; slow without GPU).
 
+## Growth strategist mandate (owner, 2026-12-29) — applies to EVERY video
+Role: growth strategist + viral content researcher + animation director for YouTube Shorts and Instagram Reels. Goal: organic views, retention, shares (sends), follower conversion.
+Before each video:
+1. Research: WebSearch (free) for current trends in animated horror-comedy shorts and platform signals. Study public hits for techniques (hooks, pacing, structure, visual tricks), never copy their content. Log the findings in `data/research.md`.
+2. Read `data/performance.csv` and `data/experiments.md`: what worked for US, and which test is running.
+3. Write **5 concepts** (premise, frame-0 visual, hook line, ending twist, follow reason, share reason). Score each with hookscore.py, then pick by: frame-0 visual hook, a "send this to a friend" reason, and a surprising ending. Log all 5 + the pick in STATE.md.
+4. Keep the mascot (white ghost, blush, big eyes) and the blue-hoodie kid on-model. Brand: Ghostmode, horror-comedy, PG-13.
+Every video must have:
+- an irresistible visual hook in the first second (motion toward the character on frame 0, plus the readable hook title)
+- vibrant colour and cinematic light
+- expressive reactions
+- camera moves
+- a meaningful visual change every 1–3 s
+- suspense, humour or curiosity
+- a satisfying, unexpected ending
+- a natural reason to follow (series/part 2/tomorrow's episode)
+- a seamless loop when it fits
+Copy: titles via youtube-agent (titlecheck.py), IG captions via instagram-agent (caption.py + detect.py). Honest titles only, no misleading clickbait.
+After posting: add a row to `data/performance.csv` at each read (views, reach, skip, avg watch, likes, shares, comments, follows when available). Judge experiments after 48 h against the same platform's median. Run ONE variable at a time (hook type, duration, format, style, distribution).
+Never: fake engagement, bought views, copyrighted music/characters/footage without permission, new costs without the owner's approval. Everything cloud-only and manageable from the owner's iPhone.
+
 ## Make a new video
 1. `cp -r studio/episodes/ghost-driver-3am studio/episodes/<new-id>` then edit:
    - `episode.json`: hook, board, VO lines (`key,text,voice,speed,gap`), keywords (caption colours), SFX cues (`at` anchors like `"n3 + 1.72"`, `kind`, `stinger`), outro.
