@@ -1,6 +1,6 @@
 """picture.mp4 (full DUR) + mix.wav -> final master.
 Adds the 0.25 s whip/glitch tail that lands exactly on Frame 1 (seamless loop), two-pass loudnorm to -14.5 LUFS / -1.5 dBTP,
-H.264 High (CRF 16, capped 14 Mb/s), yuv420p, faststart.  python3 tools/finish.py picture.mp4 mix.wav DUR out.mp4"""
+H.264 High (CRF 14, tune animation, capped 20 Mb/s; input may be supersampled, scaled to 1080x1920 with lanczos), yuv420p, faststart.  python3 tools/finish.py picture.mp4 mix.wav DUR out.mp4"""
 import sys, json, subprocess
 pic, wav, DUR, out = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
 W = 0.25; T0 = DUR - W
@@ -10,12 +10,12 @@ j = json.loads(m[m.rindex('{'):m.rindex('}') + 1])
 af = (f"loudnorm=I=-14.5:TP=-1.5:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
       f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
 # A = picture until T0; B = frame 1 held for W. xfade slideleft over W, then a horizontal smear + RGB split on all but the last 2 frames.
-fc = (f"[0:v]fps=30,trim=0:{DUR},setpts=PTS-STARTPTS,split[a0][b0];"
+fc = (f"[0:v]scale=1080:1920:flags=lanczos+accurate_rnd,fps=30,trim=0:{DUR},setpts=PTS-STARTPTS,split[a0][b0];"
       f"[b0]trim=start_frame=0:end_frame=1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={W + .2}[b];"
       f"[a0][b]xfade=transition=slideleft:duration={W - 2 / 30:.4f}:offset={T0:.4f}[x];"
       f"[x]trim=0:{DUR},gblur=sigma=26:sigmaV=0.01:enable='between(t,{T0:.3f},{DUR - .07:.3f})',"
       f"rgbashift=rh=14:bh=-14:enable='between(t,{T0:.3f},{DUR - .07:.3f})',format=yuv420p[v]")
 run(['ffmpeg', '-y', '-loglevel', 'error', '-i', pic, '-i', wav, '-filter_complex', fc, '-map', '[v]', '-map', '1:a',
-     '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', '16', '-maxrate', '14M', '-bufsize', '28M', '-r', '30',
+     '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', '14', '-tune', 'animation', '-maxrate', '20M', '-bufsize', '40M', '-r', '30',
      '-af', af, '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-t', str(DUR), '-movflags', '+faststart', out])
 print('master', out)

@@ -14,7 +14,8 @@ rm -rf "$B" && mkdir -p "$B" && cp -r "$SRC/." "$B/" && rm -rf "$B/audio/vo" && 
 sed -i -E "s/data-duration=\"[0-9.]+\"/data-duration=\"$(python3 -c "import json;print(json.load(open('$SRC/timeline.json'))['DUR'])")\"/" "$B/index.html"
 DUR=$(python3 -c "import json;print(json.load(open('$SRC/timeline.json'))['DUR'])")
 if [[ "${2:-}" != "--skip-render" ]]; then
-  npx hyperframes render "$B" -o "$B/picture.mp4" --fps 30 --quality delivery --crf 14 --workers auto --quiet
+  SS="${GM_SUPERSAMPLE:-portrait-1440p}"           # render 1.33x (Chrome DPR) and downscale: sharper lines, no stair-steps
+  npx hyperframes render "$B" -o "$B/picture.mp4" --fps 30 --quality delivery --crf 12 --resolution "$SS" --workers auto --quiet
 fi
 python3 tools/finish.py "$B/picture.mp4" "$SRC/audio/mix.wav" "$DUR" "$OUT/$EP.mp4"
 node tools/qa.mjs "$EP" --sheet "$OUT/$EP.mp4"

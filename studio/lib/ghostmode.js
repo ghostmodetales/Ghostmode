@@ -171,6 +171,14 @@
   };
 
   /* ------------------------------------------------------------------ HUD, captions, finishing, outro */
+  // countdown icons (viewBox -50..50)
+  GM.ICONS = {
+    chat: '<path d="M-38,-30 H38 Q46,-30 46,-22 V14 Q46,22 38,22 H-6 L-26,40 L-22,22 H-38 Q-46,22 -46,14 V-22 Q-46,-30 -38,-30Z" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="-20" cy="-4" r="6"/><circle cx="0" cy="-4" r="6"/><circle cx="20" cy="-4" r="6"/>',
+    block: '<circle r="40" fill="#fff" stroke="#000" stroke-width="6"/><circle r="28" fill="none" stroke="#ff2d4a" stroke-width="12"/><path d="M-20,20 L20,-20" stroke="#ff2d4a" stroke-width="12"/>',
+    power: '<circle r="40" fill="#fff" stroke="#000" stroke-width="6"/><path d="M-17,-15 A24,24 0 1 0 17,-15" fill="none" stroke="#ff8a1e" stroke-width="10" stroke-linecap="round"/><path d="M0,-30 V0" stroke="#ff8a1e" stroke-width="10" stroke-linecap="round"/>',
+    camera: '<rect x="-44" y="-26" width="88" height="62" rx="12" fill="#fff" stroke="#000" stroke-width="6"/><rect x="-18" y="-38" width="36" height="16" rx="5" fill="#fff" stroke="#000" stroke-width="5"/><circle cy="5" r="19" fill="#3fb6ff" stroke="#000" stroke-width="6"/>',
+    read: '<circle r="40" fill="#fff" stroke="#000" stroke-width="6"/><path d="M-30,2 L-16,16 L8,-12 M-6,6 L4,16 L28,-12" fill="none" stroke="#b06cff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
   GM.buildUI = function (EP) {
     const root = GM.$('#ui');
     if (EP.format === 'story') {               // 2-part horror story: hook -> part badge -> PART 2 TOMORROW card
@@ -184,6 +192,21 @@
         <div class="p2">${EP.outro.headline}</div>
         <div class="q">${EP.outro.question}</div>
         <div class="follow">FOLLOW <b>${EP.outro.handle}</b><div class="sub">${EP.outro.follow_sub}</div></div>
+      </div>`;
+      return;
+    }
+    if (EP.board_style === 'big') {            // one huge colour-coded badge per entry, its own icon; no small text, no pips
+      root.innerHTML = `
+      <div id="hook" class="hud" data-qa="hud"><div class="l1">${EP.hook_title[0]}</div><div class="l2">${EP.hook_title[1]}</div></div>
+      <div id="board" class="hud big" data-qa="hud">${EP.rows.map((r) => `<div class="now brow" id="now${r.n}" style="--c:${r.color || '#ffd23f'};visibility:hidden">
+        <div class="bnum">#${r.n}</div><svg class="bico" viewBox="-50 -50 100 100">${GM.ICONS[r.icon] || ''}</svg><div class="blab">${r.label}</div></div>`).join('')}</div>
+      <div id="captions">${EP.captions.map((c, i) => `<div class="cap" id="cap${i}" data-qa="caption">${c.words.map((w, j) => `<span class="w ${GM.COL[w.c]}" id="cap${i}w${j}" style="font-size:${c.size}px">${w.w}</span>`).join('')}</div>`).join('')}</div>
+      <div id="outro" class="${EP.outro.like_html ? 'send' : ''}">
+        <div class="dim"></div>
+        <div class="like">${EP.outro.like_html || "LIKE <b>IF YOU'D DO #1</b>"}</div>
+        <svg class="heart" viewBox="-60 -55 120 110">${EP.outro.like_html ? '<path d="M-52,-4 L50,-46 L22,46 L4,12Z" fill="#3fb6ff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M4,12 L50,-46" stroke="#fff" stroke-width="5"/>' : '<path d="M0,48 C-90,-6 -40,-70 0,-26 C40,-70 90,-6 0,48Z" fill="#ff2d4a" stroke="#fff" stroke-width="6"/>'}</svg>
+        <div class="card"><div class="t1">TOMORROW:</div><div class="t2">${EP.outro.tomorrow}</div></div>
+        <div class="follow">FOLLOW <b>${EP.outro.handle}</b></div>
       </div>`;
       return;
     }
@@ -211,7 +234,19 @@
     tl.fromTo('#hook .l2', { scale: 1.0 }, { scale: 1.06, duration: .45, yoyo: true, repeat: 3, ease: 'sine.inOut', transformOrigin: '50% 50%' }, 0);
     tl.to('#hook', { autoAlpha: 0, y: -40, duration: .25, ease: 'power2.in' }, B0 - .05);
     tl.fromTo('#board', { autoAlpha: 0, y: -280 }, { autoAlpha: 1, y: 0, duration: .4, ease: 'back.out(1.6)' }, B0);
-    EP.rows.forEach((r, i) => {
+    if (EP.board_style === 'big') {            // slam in big and tilted, settle, icon spins; previous badge flies out
+      tl.fromTo('#board', { autoAlpha: 0 }, { autoAlpha: 1, duration: .01 }, B0);
+      EP.rows.forEach((r, i) => {
+        const next = EP.rows[i + 1], el = `#now${r.n}`;
+        tl.set(el, { autoAlpha: 1 }, r.t);
+        tl.fromTo(el, { scale: 1.9, rotation: -9, y: 60, transformOrigin: '30% 50%' }, { scale: 1, rotation: -2, y: 0, duration: .32, ease: 'back.out(2.2)' }, r.t);
+        tl.to(el, { rotation: 0, duration: .5, ease: 'elastic.out(1,.4)' }, r.t + .32);
+        tl.fromTo(`${el} .bico`, { rotation: -200, scale: 0, transformOrigin: '50% 50%' }, { rotation: 0, scale: 1, duration: .45, ease: 'back.out(2)' }, r.t + .1);
+        tl.fromTo(`${el} .bnum`, { scale: 1 }, { scale: 1.12, duration: .12, yoyo: true, repeat: 1, ease: 'sine.inOut', transformOrigin: '50% 60%' }, r.t + .32);
+        if (next) tl.to(el, { autoAlpha: 0, x: -160, duration: .14, ease: 'power2.in' }, next.t - .14);
+      });
+      tl.to('#board', { autoAlpha: 0, duration: .2 }, EP.END);
+    } else EP.rows.forEach((r, i) => {
       const next = EP.rows[i + 1];
       tl.set(`#now${r.n}`, { autoAlpha: 1 }, r.t);
       tl.fromTo(`#now${r.n}`, { x: -60, scale: .85 }, { x: 0, scale: 1, duration: .3, ease: 'back.out(2)', transformOrigin: '0% 50%' }, r.t);

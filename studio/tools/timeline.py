@@ -67,7 +67,7 @@ def main(ep_dir):
     rows = [dict(r, t=anchor(r['at'], tl, END, DUR)) for r in ep.get('rows', [])]
     sfx = [dict(s, t=anchor(s['at'], tl, END, DUR)) for s in ep['sfx']]
     out = dict(id=ep['id'], TL=tl, VO_DUR=dur, END=END, DUR=DUR, OUTRO=OUT, captions=caps, rows=rows, sfx=sfx,
-               hook_title=ep['hook_title'], board_title=ep.get('board_title', ''), badge=ep['series_badge'], format=ep.get('format', 'ranking'), outro=ep['outro'], vo=ep['vo'], bed=ep['bed'])
+               hook_title=ep['hook_title'], board_title=ep.get('board_title', ''), badge=ep['series_badge'], format=ep.get('format', 'ranking'), board_style=ep.get('board_style', ''), outro=ep['outro'], vo=ep['vo'], bed=ep['bed'])
     json.dump(out, open(os.path.join(ep_dir, 'timeline.json'), 'w'), indent=1)
     open(os.path.join(ep_dir, 'timeline.js'), 'w').write('window.EP = ' + json.dumps(out) + ';\n')
     print(f'END {END}  DUR {DUR}  captions {len(caps)}  TL {tl}')

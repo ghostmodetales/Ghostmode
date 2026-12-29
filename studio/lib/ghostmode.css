@@ -63,3 +63,12 @@ svg { display: block; overflow: visible; }
 #outro.story .q { position: absolute; left: 70px; width: 940px; top: 720px; text-align: center; font-size: 92px; line-height: 1.05; color: #ff2d4a; paint-order: stroke fill; -webkit-text-stroke: 12px #000; text-shadow: 0 0 40px rgba(255,40,70,.7); }
 #outro.story .follow { top: 1010px; }
 #outro.story .follow .sub { margin-top: 8px; font-size: 50px; color: #ffd23f; }
+
+/* ---- big countdown badges (board_style "big"): inside the board box [50,110,1030,340] ---- */
+#board.big { background: none; box-shadow: none; border: 0; }
+#board.big .brow { position: absolute; left: 10px; top: 14px; height: 200px; width: 960px; white-space: normal; display: flex; align-items: center; gap: 18px;
+  padding: 0 26px 0 20px; box-sizing: border-box; border-radius: 40px; background: linear-gradient(100deg, rgba(10,8,24,.94) 0%, rgba(10,8,24,.86) 100%);
+  box-shadow: 0 0 0 7px var(--c), 0 0 46px var(--c), inset 0 0 40px rgba(255,255,255,.06); }
+#board.big .bnum { font-size: 172px; line-height: 1; color: var(--c); paint-order: stroke fill; -webkit-text-stroke: 14px #000; text-shadow: 0 0 34px var(--c); flex: none; }
+#board.big .bico { width: 108px; height: 108px; flex: none; filter: drop-shadow(0 0 14px var(--c)); }
+#board.big .blab { font-size: 78px; line-height: .98; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 10px #000; flex: 1; }
