@@ -1,0 +1,50 @@
+# Re-run only the post step (audio, captions, grade, encode) on the segments of an earlier Render 3D run,
+# using the latest post script. Free standard runner. Release = prerelease, never published anywhere.
+name: Post 3D
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Render 3D run id whose seg-* artifacts to use"
+        required: true
+      post:
+        description: "post script (python3 <post> <picture.mp4> <out_dir>)"
+        required: true
+      tag:
+        description: "release tag prefix"
+        default: "post3d"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: seg-*
+          path: seg
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Concatenate + post
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q numpy pillow soundfile
+          for f in $(ls seg | sort); do echo "file 'seg/$f'"; done > list.txt; cat list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy picture.mp4
+          ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height -of csv=p=0 picture.mp4
+          mkdir -p out
+          python3 "${{ inputs.post }}" picture.mp4 out
+          ls -la out
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag }}-${{ github.run_number }}"
+          gh release create "$TAG" out/*.mp4 out/captions.ass --title "$TAG" --notes "Post of render run ${{ inputs.run_id }} with ${{ inputs.post }}. Not published anywhere." --prerelease
