@@ -1,0 +1,37 @@
+{
+ "id": "tiny-horrors-ep1",
+ "format": "story",
+ "title": "Something is under his bed",
+ "series_badge": "TINY HORRORS · #1",
+ "hook_title": ["SOMETHING IS", "UNDER HIS BED"],
+ "hook_until": 1.55,
+ "display_subs": {},
+ "grade": "eq=saturation=1.12:contrast=1.06:gamma=0.98,unsharp=5:5:0.45:5:5:0",
+ "outro": {"dur": 1.0, "headline": "#2 TOMORROW", "question": "WHAT'S IN THE ATTIC?", "handle": "@GHOSTMODETALES", "follow_sub": "FOR MORE TINY HORRORS"},
+ "bed": {"rumble_gain": 0.035, "hiss_gain": 0.004, "passby_every_s": 5.0, "passby_gain": 0.0, "drone_gain": 0.02, "music": "mystery", "music_gain": 0.1},
+ "keywords": {"under": "red", "bed.": "red", "checking.": "yellow", "closet!": "red", "kitten.": "yellow", "don't": "red"},
+ "vo": [
+  {"key": "n1", "voice": "am_puck", "speed": 1.05, "gap": 0.35, "text": "Something is under my bed."},
+  {"key": "n2", "voice": "am_puck", "speed": 1.0, "gap": 0.9, "text": "Okay. I'm checking."},
+  {"key": "g1", "voice": "am_michael", "speed": 1.1, "gap": 0.3, "ghost": true, "text": "Shh! It's in the closet!"},
+  {"key": "n3", "voice": "am_puck", "speed": 1.0, "gap": 2.2, "text": "What is?"},
+  {"key": "n4", "voice": "am_puck", "speed": 1.05, "gap": 1.6, "text": "Oh. It's just a kitten."},
+  {"key": "n5", "voice": "am_puck", "speed": 1.0, "gap": 1.0, "text": "We don't have a kitten."}
+ ],
+ "sfx": [
+  {"id": "f0", "at": 0.0, "kind": "hit", "gain": 0.32},
+  {"id": "f0b", "at": 0.02, "kind": "whip", "len": 0.3, "gain": 0.28},
+  {"id": "land", "at": 0.36, "kind": "thump", "gain": 0.3},
+  {"id": "snap", "at": 0.45, "kind": "slide_down", "gain": 0.2},
+  {"id": "torch", "at": "n2 + 1.05", "kind": "tick", "gain": 0.3},
+  {"id": "rev", "at": "g1 - 0.05", "kind": "reverse", "gain": 0.25},
+  {"id": "creak", "at": "n3 + 0.55", "kind": "creak", "gain": 0.35},
+  {"id": "eyes", "at": "n3 + 1.6", "kind": "riser", "gain": 0.2},
+  {"id": "sting1", "at": "n3 + 2.1", "kind": "hit", "gain": 0.38, "stinger": true},
+  {"id": "mew", "at": "n4 - 0.3", "kind": "squeak", "gain": 0.25},
+  {"id": "float", "at": "n4 + 1.5", "kind": "reverse", "gain": 0.25},
+  {"id": "faint", "at": "n5 - 0.1", "kind": "slide_down", "gain": 0.25},
+  {"id": "flop", "at": "n5 + 0.35", "kind": "thump", "gain": 0.25},
+  {"id": "sting2", "at": "n5 + 1.25", "kind": "ping", "gain": 0.3}
+ ]
+}

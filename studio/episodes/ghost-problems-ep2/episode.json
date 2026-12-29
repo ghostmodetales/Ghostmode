@@ -1,0 +1,177 @@
+{
+ "id": "ghost-problems-ep2",
+ "format": "story",
+ "title": "Hide and seek with a ghost",
+ "series_badge": "GHOST PROBLEMS · #2",
+ "hook_title": [
+  "HIDE AND SEEK",
+  "WITH A GHOST"
+ ],
+ "hook_until": 1.8,
+ "display_subs": {},
+ "grade": "eq=saturation=1.12:contrast=1.04:gamma=0.99,unsharp=5:5:0.45:5:5:0",
+ "outro": {
+  "dur": 1.0,
+  "headline": "#3 TOMORROW",
+  "question": "WHAT GAME SHOULD THEY PLAY NEXT?",
+  "handle": "@GHOSTMODETALES",
+  "follow_sub": "FOR MORE GHOST PROBLEMS"
+ },
+ "bed": {
+  "rumble_gain": 0.0,
+  "hiss_gain": 0.003,
+  "passby_every_s": 5.0,
+  "passby_gain": 0.0,
+  "drone_gain": 0.0,
+  "music": "comedy",
+  "music_gain": 0.13
+ },
+ "keywords": {
+  "ten!": "yellow",
+  "found": "yellow",
+  "again.": "red",
+  "win?": "red",
+  "shh.": "yellow",
+  "him.": "red"
+ },
+ "vo": [
+  {
+   "key": "n1",
+   "voice": "am_puck",
+   "speed": 1.15,
+   "gap": 0.45,
+   "text": "Eight, nine, ten! Ready or not!"
+  },
+  {
+   "key": "n2",
+   "voice": "am_puck",
+   "speed": 1.05,
+   "gap": 1.25,
+   "text": "Found you."
+  },
+  {
+   "key": "n3",
+   "voice": "am_puck",
+   "speed": 1.05,
+   "gap": 2.5,
+   "text": "Found you. Again."
+  },
+  {
+   "key": "n4",
+   "voice": "am_puck",
+   "speed": 1.0,
+   "gap": 0.55,
+   "text": "Okay... you win?"
+  },
+  {
+   "key": "g1",
+   "voice": "am_michael",
+   "speed": 0.95,
+   "gap": 0.45,
+   "ghost": true,
+   "text": "Shh. Don't tell him."
+  },
+  {
+   "key": "n5",
+   "voice": "am_puck",
+   "speed": 1.05,
+   "gap": 1.0,
+   "text": "Found you."
+  }
+ ],
+ "sfx": [
+  {
+   "id": "f0",
+   "at": 0.0,
+   "kind": "slide_down",
+   "gain": 0.3
+  },
+  {
+   "id": "f0b",
+   "at": 0.02,
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.28
+  },
+  {
+   "id": "f0c",
+   "at": 0.5,
+   "kind": "squeak",
+   "gain": 0.22
+  },
+  {
+   "id": "spin",
+   "at": "n1 + 1.55",
+   "kind": "swoosh",
+   "gain": 0.2
+  },
+  {
+   "id": "lift",
+   "at": "n2 - 0.1",
+   "kind": "swoosh",
+   "gain": 0.2
+  },
+  {
+   "id": "peel",
+   "at": "n2 + 0.75",
+   "kind": "slide_up",
+   "gain": 0.25
+  },
+  {
+   "id": "boing",
+   "at": "n2 + 1.15",
+   "kind": "boing",
+   "gain": 0.3
+  },
+  {
+   "id": "click",
+   "at": "n3 + 1.25",
+   "kind": "tick",
+   "gain": 0.3
+  },
+  {
+   "id": "glow",
+   "at": "n3 + 1.4",
+   "kind": "ping",
+   "gain": 0.2
+  },
+  {
+   "id": "whipA",
+   "at": "n3 + 1.98",
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.25
+  },
+  {
+   "id": "cush",
+   "at": "n3 + 2.6",
+   "kind": "thump",
+   "gain": 0.22
+  },
+  {
+   "id": "curt",
+   "at": "n3 + 3.1",
+   "kind": "swoosh",
+   "gain": 0.2
+  },
+  {
+   "id": "glass",
+   "at": "g1 - 0.05",
+   "kind": "knock",
+   "gain": 0.3
+  },
+  {
+   "id": "slam",
+   "at": "n5 - 0.06",
+   "kind": "hit",
+   "gain": 0.45,
+   "stinger": true
+  },
+  {
+   "id": "squeak2",
+   "at": "n5 + 0.5",
+   "kind": "squeak",
+   "gain": 0.2
+  }
+ ]
+}

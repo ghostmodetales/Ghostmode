@@ -116,7 +116,7 @@ Files: `studio/lib/actors.js` (cast), `studio/lib/sets.js` (sets, light, camera,
 | Series | Format | Engine of the joke | Follow reason |
 |---|---|---|---|
 | **Ghost Roommate** | dialogue sitcom, 2 voices, lip-sync | the ghost breaks a house rule, lies badly, makes it up in a way that backfires | EP n+1 promise on the end card |
-| **Case Files** | mystery, first-person narration, night-vision trap | a whodunit where the culprit is the least expected (often the narrator); clues planted for rewatch | "Case #n+1 tomorrow" with the next mystery named |
+| **Case Files** | mystery, first-person narration, a trap or clue reveal (night vision optional, at most 1 case in 3) | a whodunit where the culprit is the least expected (often the narrator); clues planted for rewatch | "Case #n+1 tomorrow" with the next mystery named |
 | **Ghost Problems** | silent slapstick (music + SFX + sound words), language-free | one escalating physical chain; the ghost's soft body is the gag; role-swap ending | "#n+1 tomorrow: what should he clean/cook/fix next?" (comment prompt) |
 | Rankings (existing) | countdown | "worst things to do when…" | tomorrow's ranking |
 Every video: frame-0 visual hook, a reason to keep watching (question/clue/escalation), meaningful actions (characters DO things to the set), 5+ distinct shots, an unexpected payoff, a follow reason. Titles: third-person, specific event ("HE VACUUMED UP THE GHOST"), not "My ghost roommate…" or "3 AM…" (see data/research.md).
@@ -129,7 +129,7 @@ Every video: frame-0 visual hook, a reason to keep watching (question/clue/escal
 5. `ffprobe` → `1080,1920`. Then deliver (SendUserFile + Release). Never publish a demo before the owner approves it.
 
 ## Case Files = flagship series (owner approved 2026-12-29)
-Keep: first-person kid narrator, mascot ghost as Suspect #1, a clue planted for rewatches, hidden-camera night-vision clip, a twist that flips the suspicion, a funny final beat. Template: `studio/episodes/case-files-ep2` (copy it for new cases).
+Keep: first-person kid narrator, mascot ghost as Suspect #1, a clue planted for rewatches, a trap/evidence beat (hidden camera, powder, mirror, photo… night vision is only ONE option, never by default), a twist that flips the suspicion, a funny final beat. Template: `studio/episodes/case-files-ep2` (copy it for new cases).
 - **Pace:** VO speed 1.12-1.18, gaps 0.15-0.5 s except deliberate action beats; one shot per line; QA floor 1.5 s per shot. Target 16-19 s total.
 - **End card:** `"outro": {"dur": 1.0}` → compact card (everything lands in 0.2 s, no outro voice line). Promise the next case on it; never a long promo screen.
 - **Hook:** `"hook_until": 1.9`; frame 0 is mid-action with something flying at the lens; the title asks the case question in third person.
@@ -177,3 +177,28 @@ Case Files #2 is the production baseline. **Never redesign the mascot, the kid o
 - Petrović 2000 cel shadows (contact/cast shadow mattes)
 - light wrap
 Tools evaluated (all free): dynamics.js, sprung, wobble, rebound-js. Rejected as dependencies because a 60-line deterministic solver baked into keyframes is seek-safe for HyperFrames.
+
+## Five production formats (owner, 2026-12-29: "content is becoming formulaic") — Case Files is ONE series, not the only one
+Rotate them; never post the same format twice in a row. Each has its own structure, look and sound, so they don't blur together.
+| # | Format / series | Structure (the joke engine) | Look + sound | Template |
+|---|---|---|---|---|
+| 1 | **Case Files** (mystery) | case question -> suspect -> trap/evidence -> reversal -> funny final line | narrated by the kid, mystery music, one evidence device per case (rotate: camera, powder, mirror, photo, receipt…) | `case-files-ep3` |
+| 2 | **Ghost Roommate** (relatable everyday comedy) | a universal annoyance ("the toaster pops when you look away") played as a RULE OF THREE, the 3rd try flips it | sitcom dialogue, two voices, warm daylight/evening, comedy music; send reason = "the friend who does this" | `ghost-roommate-ep2` |
+| 3 | **Wait For It** (unexpected plot twist) | a normal setup for 70 % of the runtime, the last 2 s re-genre the whole thing (comedy -> horror, horror -> wholesome, or a fourth-wall break) | built to rewatch: plant the twist in frame 0 | (any set) |
+| 4 | **Ghost Problems** (absurd ghost/human interaction) | near-silent slapstick: the ghost's soft body is the gag (pancake, peel, stretch, lampshade), escalating rounds | sound words, comedy music, bright colour, minimal VO | `ghost-problems-ep2` |
+| 5 | **Tiny Horrors** (short cinematic horror-comedy) | suspense build (slow push, creak, eyes) -> reveal -> reversal -> second reversal that is the punchline | moonlight + practical lamp/torch, drone + mystery bed, low angles, tight close-ups | `tiny-horrors-ep1` |
+Anti-formula rules:
+- No premise prop or set two episodes in a row (EP1 fridge -> EP2 toaster, never the fridge again soon).
+- Rotate time of day and palette (warm evening / bright day / moonlit).
+- Rotate the opening action type: a flying object at the lens, a character mid-leap, a body gag, a reveal.
+- Rotate the ending type: a reversal, a second reversal, the fourth wall, a role swap, an absurd escalation.
+- **Night vision is NOT a default.** Use it at most once in 3 Case Files and never in the other formats.
+Engine v3 additions (`lib/motion.js`, `lib/sets.js`):
+- `GM.smear(tl,sel,t,dur,'x'|'y')`: directional smear frames on fast moves.
+- `GM.impact(tl,C,t)`: 2-frame inverted impact frame + flash on contact.
+- `GM.doubleTake(tl,p,t,{beat,pose,face})` / `GM.gDoubleTake`: look away, beat, snap back with a big take.
+- `GM.setBedroom(p,{night})`: a side-view bed with real space underneath, an opening closet with glowing eyes, moon window, lamp, posters, toys.
+- Backgrounds are sharper: `dof` blur 9 -> 3.5, foreground blur 16 -> 9. Prefer depth from lighting/occlusion over blur; DOF only on CU/ECU.
+- **Ghost scale bug:** never scale `#ghS` with transformOrigin '0px 0px' (GSAP measures from the bbox, so the ghost slides sideways). Give the inner group an id (`ghT`) and set its `transform` attribute: `translate(GX,GY) scale(s)`.
+- **Depth-order trick:** to bring a character in front for one shot, add `<use href="#kdM">` later in the SVG and hide a wrapper around the original. Use the same trick to put a "still glowing" copy of a character above a darkness layer (`#ghLit`).
+Testing: every new format goes through an audience test (data/experiments.md E5) and the next production slot goes to the winner, judged on real analytics only.

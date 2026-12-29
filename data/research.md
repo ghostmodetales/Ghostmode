@@ -45,3 +45,9 @@ VERIFIED (what is visible in frame 0):
 ASSUMPTIONS:
 - A 3D look may be part of why these spread, but these channels' size is unknown. We keep our 2D brand (owner rule) and compete on lighting, depth (foreground, vignette, rim light) and expressive acting instead.
 - Frame 0 with "threat + unaware victim in one picture" is a strong hook pattern; our Ghost Problems #1 frame 0 already does this (ghost being sucked in while the kid bops).
+
+## 2026-12-29 (owner: "content is becoming formulaic") — animated comedy + horror Shorts research
+- Viral Shorts use a format the viewer recognises in the first second and show the payoff (or the action) on frame 1; hooks of 5-10 words. Relatable comedy spreads because viewers send it to a friend who "is like that" (the share = the main signal). (zebracat, vidIQ, fluxnote, AIR Media-Tech, 2026)
+- Horror-comedy punchlines work as the third beat of a joke: framing -> telling -> punchline; the last beat must re-contextualise the setup; use the power of three (Pixar gag writing via Blender Studio); cut everything not needed (LitReactor "The horror punchline", No Film School 1-minute horror, Toon Boom / Andy Coyle: lighting sets the tone).
+- Cartoon timing tools seen on GitHub: denerfernandes animeStudio (deterministic SVG cartoon engine: smears on fast moves, characters on twos, line boil), Pose Animator, Stretchy Studio, Synfig, OpenToonz. We did NOT adopt a new engine (ours works); we re-implemented smears + impact frames + double takes in lib/motion.js.
+Applied: five distinct formats (CLAUDE.md), rule-of-three in Ghost Roommate EP2, body-gag escalation + fourth-wall ending in Ghost Problems #2, suspense -> double reversal in Tiny Horrors #1.

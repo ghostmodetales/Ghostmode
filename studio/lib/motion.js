@@ -209,7 +209,9 @@
       <ellipse rx="${w * .42}" ry="${w * .07}" fill="#05020c" opacity="${o.core || .5}"/></g>`;
   };
   GM.motionDefs = () => `<defs><filter id="mo-cblur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
-    <filter id="mo-rblur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>`;
+    <filter id="mo-rblur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <filter id="mo-smearX" x="-40%" y="-10%" width="180%" height="120%"><feGaussianBlur stdDeviation="22 0" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="mo-smearY" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="0 22" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   // live reflection: <use> of src mirrored about y = axisY (floor) or about x = axisX (o.axisX), faded by a mask
   GM.reflect = function (id, src, axisY, o) {
     o = o || {}; const op = o.opacity === undefined ? .22 : o.opacity, fade = o.fade || 320, W = o.w || 2400;
@@ -238,5 +240,38 @@
     for (let i = 1; i < L.length; i++) if (L[i].type === L[i - 1].type) bad.push(`${L[i - 1].t.toFixed(2)}/${L[i].t.toFixed(2)} ${L[i].type}`);
     if (bad.length) console.warn('[shots] same type twice in a row:', bad.join(', '));
     return bad;
+  };
+
+  /* ---- v3 cartoon timing + VFX (owner brief 12-29 "less formulaic") ---- */
+  // smear frame: a directional motion smear (blur along the move + the sharp drawing on top) for fast moves, 2-4 frames
+  GM.smear = function (tl, sel, t, dur, axis) {
+    tl.set(sel, { attr: { filter: `url(#mo-smear${axis === 'y' ? 'Y' : 'X'})` } }, t);
+    tl.set(sel, { attr: { filter: 'none' } }, t + (dur || .1));
+  };
+  // impact frame: 2 frames of an inverted, high-contrast picture on contact (anime/cartoon impact), then a white pop
+  GM.impact = function (tl, C, t, o) {
+    o = o || {};
+    tl.set(C, { filter: 'invert(1) grayscale(1) contrast(2.6)' }, t);
+    tl.set(C, { filter: 'grayscale(1) contrast(3) brightness(1.6)' }, t + 1 / 30);
+    tl.set(C, { filter: o.restore || 'none' }, t + 2 / 30);
+    if (GM.flash) GM.flash(tl, t + 2 / 30, o.flash || '#flash', o.peak || .45, .25);
+  };
+  // double take: look away calm -> beat -> snap back with a big take (eyes pop, squash, anticipation)
+  GM.doubleTake = function (tl, p, t, o) {
+    o = o || {}; const dir = o.dir || 1;
+    GM.kidLook(tl, p, t, .7 * dir, .12); GM.kidFace2(tl, p, t, o.calm || 'neutral', { quick: 1 });
+    const t2 = t + (o.beat || .4);
+    GM.kidLook(tl, p, t2, 0, .05);
+    const c = GM.take(tl, p, t2, o.pose || GM.KPOSE.shock(), { antic: .07, amt: .35 });
+    GM.kidFace2(tl, p, t2 + .02, o.face || { mouth: 'shout', eyes: 1.6, pupil: .42, browY: -18 }, { quick: 1 });
+    return c;
+  };
+  // ghost double take (eyes pop via the take squash)
+  GM.gDoubleTake = function (tl, p, t, o) {
+    o = o || {};
+    GM.ghostFace(tl, p, t, o.calm || 'smile', { quick: 1 });
+    const t2 = t + (o.beat || .4);
+    GM.ghostFace(tl, p, t2, o.face || 'shock', { quick: 1 }); GM.gTake(tl, p, t2, { up: 1 });
+    return t2;
   };
 })();

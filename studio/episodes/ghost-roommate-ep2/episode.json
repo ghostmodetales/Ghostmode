@@ -1,0 +1,206 @@
+{
+ "id": "ghost-roommate-ep2",
+ "format": "story",
+ "title": "The toaster only pops when you look away",
+ "series_badge": "GHOST ROOMMATE · EP 2",
+ "hook_title": [
+  "THE TOASTER WAITS",
+  "TILL YOU LOOK AWAY"
+ ],
+ "hook_until": 1.8,
+ "display_subs": {},
+ "grade": "eq=saturation=1.14:contrast=1.04:gamma=0.99,unsharp=5:5:0.45:5:5:0",
+ "outro": {
+  "dur": 1.0,
+  "headline": "EP 3 TOMORROW",
+  "question": "THE MICROWAVE IS NEXT",
+  "handle": "@GHOSTMODETALES",
+  "follow_sub": "FOR MORE GHOST ROOMMATE"
+ },
+ "bed": {
+  "rumble_gain": 0.0,
+  "hiss_gain": 0.003,
+  "passby_every_s": 5.0,
+  "passby_gain": 0.0,
+  "drone_gain": 0.0,
+  "music": "comedy",
+  "music_gain": 0.12
+ },
+ "keywords": {
+  "toaster": "yellow",
+  "away.": "red",
+  "today.": "red",
+  "eyes": "yellow",
+  "nobody": "yellow",
+  "looks.": "red",
+  "yes!": "yellow",
+  "me!": "red"
+ },
+ "vo": [
+  {
+   "key": "n1",
+   "voice": "am_puck",
+   "speed": 1.15,
+   "gap": 0.3,
+   "text": "The toaster only pops when you look away."
+  },
+  {
+   "key": "n2",
+   "voice": "am_puck",
+   "speed": 1.05,
+   "gap": 0.68,
+   "text": "Not today."
+  },
+  {
+   "key": "g1",
+   "voice": "am_michael",
+   "speed": 1.12,
+   "gap": 2.2,
+   "ghost": true,
+   "text": "I'll hold your eyes open."
+  },
+  {
+   "key": "n3",
+   "voice": "am_puck",
+   "speed": 1.15,
+   "gap": 1.4,
+   "text": "Okay. New plan. Nobody looks."
+  },
+  {
+   "key": "n4",
+   "voice": "am_puck",
+   "speed": 1.1,
+   "gap": 0.35,
+   "text": "Yes!"
+  },
+  {
+   "key": "g2",
+   "voice": "am_michael",
+   "speed": 1.05,
+   "gap": 1.7,
+   "ghost": true,
+   "text": "Aww, it's me!"
+  }
+ ],
+ "sfx": [
+  {
+   "id": "f0",
+   "at": 0.0,
+   "kind": "pop",
+   "gain": 0.4
+  },
+  {
+   "id": "f0b",
+   "at": 0.02,
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.3
+  },
+  {
+   "id": "land",
+   "at": 0.62,
+   "kind": "thump",
+   "gain": 0.25
+  },
+  {
+   "id": "take",
+   "at": 0.28,
+   "kind": "boing",
+   "gain": 0.2
+  },
+  {
+   "id": "zoom",
+   "at": "n2 - 0.04",
+   "kind": "whip",
+   "len": 0.25,
+   "gain": 0.22
+  },
+  {
+   "id": "gin",
+   "at": "g1 - 0.05",
+   "kind": "swoosh",
+   "gain": 0.2
+  },
+  {
+   "id": "stretch",
+   "at": "g1 + 0.35",
+   "kind": "slide_up",
+   "gain": 0.18
+  },
+  {
+   "id": "tk1",
+   "at": "g1 + 1.75",
+   "kind": "tick",
+   "gain": 0.22
+  },
+  {
+   "id": "tk2",
+   "at": "g1 + 2.0",
+   "kind": "tick",
+   "gain": 0.22
+  },
+  {
+   "id": "sneeze",
+   "at": "g1 + 2.2",
+   "kind": "sneeze",
+   "gain": 0.3
+  },
+  {
+   "id": "pop2",
+   "at": "g1 + 2.48",
+   "kind": "pop",
+   "gain": 0.4
+  },
+  {
+   "id": "bonk",
+   "at": "g1 + 2.66",
+   "kind": "hit",
+   "gain": 0.42,
+   "stinger": true
+  },
+  {
+   "id": "peel",
+   "at": "n3 + 0.1",
+   "kind": "squeak",
+   "gain": 0.15
+  },
+  {
+   "id": "pop3",
+   "at": "n3 + 2.0",
+   "kind": "pop",
+   "gain": 0.4
+  },
+  {
+   "id": "catch",
+   "at": "n4 - 0.08",
+   "kind": "ding",
+   "gain": 0.25
+  },
+  {
+   "id": "aww",
+   "at": "g2 - 0.05",
+   "kind": "bubble",
+   "gain": 0.15
+  },
+  {
+   "id": "wink",
+   "at": "g2 + 1.15",
+   "kind": "ping",
+   "gain": 0.3
+  },
+  {
+   "id": "aah",
+   "at": "g2 + 1.35",
+   "kind": "hit",
+   "gain": 0.42,
+   "stinger": true
+  },
+  {
+   "id": "throw",
+   "at": "g2 + 1.45",
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.25
+  }
+ ]
+}

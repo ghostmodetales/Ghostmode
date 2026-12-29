@@ -30,8 +30,8 @@
       <linearGradient id="${p}-ray" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff4c8" stop-opacity=".75"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
       <linearGradient id="${p}-scrOff" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3050"/><stop offset=".5" stop-color="#0c0f1e"/><stop offset="1" stop-color="#05060c"/></linearGradient>
       ${rgS(p + '-tvPool', '#7ff0ff', .85)}${rgS(p + '-sheen', '#fff6d6', .5)}${rgS(p + '-warmPool', '#ffb04a', .8)}
-      <filter id="${p}-dof" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="9"/></filter>
-      <filter id="${p}-fgBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+      <filter id="${p}-dof" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="3.5"/></filter>
+      <filter id="${p}-fgBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
       <filter id="${p}-shBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
       <filter id="${p}-rim" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
         <feOffset in="SourceAlpha" dx="10" dy="4" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="band"/>
