@@ -202,3 +202,70 @@ Engine v3 additions (`lib/motion.js`, `lib/sets.js`):
 - **Ghost scale bug:** never scale `#ghS` with transformOrigin '0px 0px' (GSAP measures from the bbox, so the ghost slides sideways). Give the inner group an id (`ghT`) and set its `transform` attribute: `translate(GX,GY) scale(s)`.
 - **Depth-order trick:** to bring a character in front for one shot, add `<use href="#kdM">` later in the SVG and hide a wrapper around the original. Use the same trick to put a "still glowing" copy of a character above a darkness layer (`#ghLit`).
 Testing: every new format goes through an audience test (data/experiments.md E5) and the next production slot goes to the winner, judged on real analytics only.
+
+## IN THIS TOWN: premium 3D horror series (owner brief 2026-12-29). This is now the flagship direction
+Goal: a recognisable animated horror storytelling brand set in one recurring fictional town, **Ashwood**. It is not a ghost comedy.
+Bible: `docs/ashwood-bible.md` (look, locations, cast, the 5 canon rules, 10 concepts). Research and method: `data/itt-research.md`, raw rows in `horror3d/itt/research/itt_videos.tsv`.
+Never copy other creators' stories, characters or footage. Never use game brand names, logos, fonts or UI. Characters are original chunky toy-like designs. The mascot Boo appears in every episode as the narrator's plush ghost.
+
+### Story formula (every episode)
+1. **Line 1 is the rule:** "In this town, …", one disturbing supernatural rule in the first 3 s. The same sentence is the title.
+2. **The town has adapted:** rules boards, rituals, a neighbour who knows (EP01: Mr. Pell burns photos).
+3. **Personal stake:** the first-person narrator (a girl in a blue hoodie) and her family.
+4. **Escalate through 3+ discoveries,** each one a new shot or set.
+5. **Twist ending** that recontextualises line 1. Close the loop: the last line repeats line 1 with a new meaning, and the last frame flows into frame 1.
+Stakes come from psychology, not gore (PG-13).
+Length test plan: 45–60 s / 90–120 s / 120–180 s. Research median for viral ITT Shorts is about 137 s. Never trim everything down to 20 s.
+
+### Pipeline (all free, cloud, iPhone-manageable)
+| Step | Tool | File |
+|---|---|---|
+| Script | `script.json` (key, speaker n/p/m, text, gap) | `horror3d/itt/<ep>/script.json` |
+| Voice | Kokoro (Apache-2.0); narrator af_heart, Mr. Pell bm_george, Mom af_bella. ElevenLabs free tier has NO commercial licence, so never use it for VO | `horror3d/itt/tts.py` → `vo/*.wav` + `vo/timing.json` (`lines[]`: start, dur, trim) |
+| In-story photos | Blender stills + PIL ageing (fade, cast, vignette, grain, orange date stamp, sepia + scratches for old prints) | `photos.py` → `photos_post.py` → `assets/ph_<k>.png` |
+| 3D scene | Blender 5.0.1 as `bpy` (GPL), Cycles CPU, AgX Punchy, 1080×1920 @30 fps, motion blur (START), DOF on the camera target | `horror3d/itt/<ep>/scene.py` |
+| Render farm | GitHub Actions matrix, 20 standard runners (public repo = free). Each job renders a contiguous frame range and encodes a CRF-8 segment | `.github/workflows/render-3d.yml` |
+| Post | numpy synth score/SFX (no samples), VO placement + ducking, ASS captions (Oswald OFL), grain/vignette, loudnorm −14 LUFS, H.264 High CRF 16 | `horror3d/itt/<ep>/post.py` |
+**Dispatch** (`gh workflow run` is blocked here; use REST):
+`gh api -X POST repos/ghostmodetales/Ghostmode/actions/workflows/render-3d.yml/dispatches -f ref=main -f 'inputs[script]=horror3d/itt/ep01/scene.py' -f 'inputs[end]=2911' -f 'inputs[chunks]=20' -f 'inputs[post]=horror3d/itt/ep01/post.py' -f 'inputs[tag]=itt-ep01'`
+The result is a prerelease `<tag>-<run>` with the MP4, `captions.ass` and `mix_raw.wav`. Download assets with `gh api -H "Accept: application/octet-stream" repos/.../releases/assets/<id>`; `gh release download` uses GraphQL, which is blocked.
+Measured: about 38 s/frame on a runner for a simple street. Scene build is about 10 s (after the bmesh fix). A 97 s episode is about 2,900 frames, about 145 frames per job.
+
+### Libraries (`horror3d/lib/`)
+- `hz.py`: core toolkit.
+  - `new_scene`, materials (`mat`, `mat_wood`, `mat_wallpaper`, `mat_plaster`, `mat_image`, `mat_emit`, `mat_glass`).
+  - **Geometry is data-API only:** `cube`, `cyl`, `sphere`, `icosphere`, `plane`, `grid` are built with bmesh. Never add `bpy.ops` primitives in loops: ops in a 2,000-object scene took the build from 10 s to 7 min.
+  - `light`, `key`, `key_hide`, `key_energy`, `key_emit`.
+  - `Cam` (`shot` = hard cut into a move, `hold`, `set_shake`).
+  - `ghost_mascot` (Boo), `uncanny_head`.
+- `folk.py`: the Ashwood rig.
+  - `Folk(name, design, loc, rot_z, **overrides)`. Designs: kid (bob hair, blue hoodie), mom, dad, pell.
+  - Face atlas, 16 expressions: `face(t, expr)`, `blink`, `talk`.
+  - Joints in degrees: `pose(t, **J)`.
+  - `reach(t, side, target)`: 2-bone arm IK. The target is in set space, evaluated from f-curves, with no frame_set.
+  - `walk`, `place`, `look`, `breathe`.
+  - `guest()`: the entity, with the same joint API.
+  - Faceless variant: hide `<name>_faceshell`.
+- `ashwood.py`: set kit.
+  - `Set(name, offset)` context: everything built inside is parented to a set root, so local coordinates and animation keys stay valid.
+  - Environments live 2 km apart. `show(frame, [names])` keys cast visibility (`c_*` sets); environments stay visible.
+  - Builders: `house`, `yard` (front and side fences, corner trees), `streetlight`, `radio_tower`, `sky_world`, `bedroom`, `kitchen`, `photo_shop` (photo wall + hero frame, rules board, burn bucket with flames, darkroom red), `print_card` (prints/polaroids), `lamp`, `window`, `text`.
+- **Visibility gotchas:**
+  - Collections' `hide_render` is NOT animatable.
+  - An empty's `hide_render` does not hide its children. Use `vis_tree(root, spans)` for props built from several objects.
+  - Objects with their own hide keys are skipped by `show()`.
+
+### Direction rules for 3D episodes
+- One shot per VO line or half-line; never the same composition twice in a row. Inserts (photos, the rules board, a polaroid) alternate with character shots.
+- Mix close-ups, low angles and point-of-view shots.
+- **Camera paths must not pass through a character.** Two black frames in EP01 QC were exactly that. Check every OTS/POV path against character positions (heads at about z 1.2–1.75).
+- Hide the entity in plain sight: out of focus behind the narrator, by a window, at the edge of a photo. Reveal him fully only rarely.
+- Light by location: dusk blue and sodium streetlight outside, warm tungsten and darkroom red in the shop, moonlight at night, golden day for memories, bright morning for the "normal" kitchen.
+- Flash pops (a camera-parented area light) are the series' visual signature, synced to the shutter SFX.
+- Captions: 1–3 words, Oswald Bold 108, white with a dark outline. Key words are coloured (rule words yellow, danger words red, night words blue). Pell/Mom lines are tinted italic. The top tag reads "IN THIS TOWN · ASHWOOD · EPISODE n" for the first 3.6 s.
+
+### QC (mandatory before delivery)
+1. Stills of every shot: `python scene.py -- --stills <60% of each shot> --pct 20 --spp 8`. Make a contact sheet, LOOK at it, and fix black frames, misses, occlusions and unreadable inserts. EP01 needed 4 cycles.
+2. Run `photos.py` and check the photo sheet: the entity must be visible and must progress clearly from photo to photo.
+3. Post: `ffprobe` must say `1080,1920`. Check the loudness, then pull frames at caption moments and inspect them.
+4. Deliver: send the MP4 via SendUserFile and give the Release link. **Never publish an ITT episode before the owner approves it.**
