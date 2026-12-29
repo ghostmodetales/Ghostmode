@@ -304,7 +304,7 @@ for l in TL:
     for a_, b_ in SUBS.items():
         text = text.replace(a_, b_)
     words = text.split()
-    w8 = [len(re.sub(r'[^A-Za-z0-9]', '', w)) + 1.5 + (4 if re.search(r'[.?!]$', w) else 0) + (6 if '...' in w else 0) + (2 if w.endswith(',') else 0) for w in words]
+    w8 = [len(re.sub(r'[^A-Za-z0-9]', '', w)) + 1.5 + (4 if re.search(r'[.?!]$', w) and w not in ('Mr.', 'Mrs.', 'Dr.') else 0) + (6 if '...' in w else 0) + (2 if w.endswith(',') else 0) for w in words]
     tot = sum(w8)
     t0, dur = l['start'], l['dur']
     times, acc = [], 0
@@ -314,7 +314,10 @@ for l in TL:
     groups, cur = [], []
     for i, w in enumerate(words):
         cur.append(i)
-        if re.search(r'[.?!,]$', w) or len(cur) == 3 or (len(cur) == 2 and len(w) > 7):
+        weak = w.lower().strip('.,?!') in ('a', 'an', 'the', 'of', 'to', 'in', 'my', 'his', 'her', 'on', 'at', 'and', 'every', 'one')
+        if w in ('Mr.', 'Mrs.', 'Dr.'):
+            continue
+        if re.search(r'[.?!,]$', w) or (len(cur) >= 3 and not weak) or len(cur) == 4 or (len(cur) == 2 and len(w) > 7 and not weak):
             groups.append(cur); cur = []
     if cur:
         groups.append(cur)
@@ -350,12 +353,20 @@ if '--audio-only' in sys.argv:
 
 # ------------------------------------------------------------------ encode
 SRC = ['-i', FR] if os.path.isfile(FR) else ['-framerate', '30', '-start_number', '1', '-i', os.path.join(FR, 'f_%04d.png')]
-vf = ("noise=alls=5:allf=t,vignette=angle=0.55,eq=saturation=1.06:contrast=1.03,"
+# two-pass loudness normalisation on the audio alone (fast), then mux
+meas = subprocess.run(['ffmpeg', '-hide_banner', '-i', os.path.join(OUT, 'mix_raw.wav'), '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json',
+                       '-f', 'null', '-'], capture_output=True, text=True).stderr
+m = json.loads(meas[meas.rindex('{'):meas.rindex('}') + 1])
+ln = ('loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true'
+      % (m['input_i'], m['input_tp'], m['input_lra'], m['input_thresh'], m['target_offset']))
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', os.path.join(OUT, 'mix_raw.wav'), '-af', ln + ',aresample=48000',
+                os.path.join(OUT, 'mix.wav')], check=True)
+vf = ("noise=alls=2:allf=t,vignette=angle=0.55,eq=saturation=1.06:contrast=1.03,"
       "ass=%s:fontsdir=%s,fade=t=out:st=%.2f:d=0.18:color=white" % (os.path.join(OUT, 'captions.ass'), FONTDIR, E['L32'] + 0.5))
 cmd = ['ffmpeg', '-v', 'error', '-y'] + SRC + [
-       '-i', os.path.join(OUT, 'mix_raw.wav'), '-filter_complex',
-       '[0:v]%s,format=yuv420p[v];[1:a]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]' % vf,
-       '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '16', '-tune', 'film',
+       '-i', os.path.join(OUT, 'mix.wav'), '-filter_complex', '[0:v]%s,format=yuv420p[v]' % vf,
+       '-map', '[v]', '-map', '1:a', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '18', '-tune', 'film',
+       '-maxrate', '24M', '-bufsize', '48M',
        '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', os.path.join(OUT, 'itt-ep01-the-guest.mp4')]
 subprocess.run(cmd, check=True)
 p = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0',
