@@ -1,0 +1,256 @@
+{
+ "id": "ghost-problems-ep1",
+ "format": "story",
+ "silent": true,
+ "title": "He vacuumed up the ghost",
+ "series_badge": "GHOST PROBLEMS \u00b7 #1",
+ "hook_title": [
+  "HE VACUUMED",
+  "UP THE GHOST"
+ ],
+ "vo": [],
+ "beats": [
+  {
+   "key": "b1",
+   "dur": 2.0
+  },
+  {
+   "key": "b2",
+   "dur": 1.6
+  },
+  {
+   "key": "b3",
+   "dur": 1.5
+  },
+  {
+   "key": "b4",
+   "dur": 1.5
+  },
+  {
+   "key": "b5",
+   "dur": 1.6
+  },
+  {
+   "key": "b6",
+   "dur": 1.6
+  },
+  {
+   "key": "b7",
+   "dur": 1.6
+  },
+  {
+   "key": "b8",
+   "dur": 1.5
+  },
+  {
+   "key": "b9",
+   "dur": 1.8
+  },
+  {
+   "key": "b10",
+   "dur": 1.8
+  },
+  {
+   "key": "b11",
+   "dur": 2.2
+  }
+ ],
+ "display_subs": {},
+ "keywords": {},
+ "outro": {
+  "dur": 2.5,
+  "headline": "#2 TOMORROW",
+  "question": "WHAT SHOULD HE CLEAN NEXT?",
+  "handle": "@GHOSTMODETALES",
+  "follow_sub": "FOR MORE GHOST PROBLEMS"
+ },
+ "sfx": [
+  {
+   "id": "vac1",
+   "at": 0.0,
+   "kind": "vacuum",
+   "len": 3.5,
+   "gain": 0.22
+  },
+  {
+   "id": "f0",
+   "at": 0.0,
+   "kind": "thump",
+   "gain": 0.35
+  },
+  {
+   "id": "squeak1",
+   "at": "b2 + 0.6",
+   "kind": "squeak",
+   "gain": 0.25
+  },
+  {
+   "id": "squeak2",
+   "at": "b2 + 1.2",
+   "kind": "squeak",
+   "gain": 0.25
+  },
+  {
+   "id": "vac2",
+   "at": "b3",
+   "kind": "vacuum",
+   "len": 1.5,
+   "gain": 0.22
+  },
+  {
+   "id": "slurp",
+   "at": "b3 + 0.3",
+   "kind": "slide_up",
+   "len": 0.35,
+   "gain": 0.3,
+   "stinger": true
+  },
+  {
+   "id": "pop1",
+   "at": "b3 + 0.66",
+   "kind": "pop",
+   "gain": 0.3
+  },
+  {
+   "id": "boing",
+   "at": "b3 + 0.7",
+   "kind": "boing",
+   "gain": 0.25
+  },
+  {
+   "id": "vac3",
+   "at": "b4",
+   "kind": "vacuum",
+   "len": 3.0,
+   "gain": 0.12
+  },
+  {
+   "id": "mmph",
+   "at": "b5 + 0.3",
+   "kind": "thump",
+   "gain": 0.3
+  },
+  {
+   "id": "mmph2",
+   "at": "b5 + 0.85",
+   "kind": "thump",
+   "gain": 0.3
+  },
+  {
+   "id": "sputter",
+   "at": "b6 + 0.1",
+   "kind": "glitch",
+   "len": 0.3,
+   "gain": 0.2
+  },
+  {
+   "id": "off",
+   "at": "b6 + 0.4",
+   "kind": "slide_down",
+   "len": 0.5,
+   "gain": 0.18
+  },
+  {
+   "id": "dbl",
+   "at": "b6 + 1.0",
+   "kind": "whip",
+   "len": 0.2,
+   "gain": 0.2
+  },
+  {
+   "id": "zip",
+   "at": "b7 + 0.6",
+   "kind": "zip",
+   "gain": 0.35
+  },
+  {
+   "id": "rumble",
+   "at": "b7 + 0.9",
+   "kind": "riser",
+   "len": 0.6,
+   "gain": 0.12
+  },
+  {
+   "id": "poof",
+   "at": "b8",
+   "kind": "boom",
+   "len": 0.8,
+   "freq": 90,
+   "gain": 0.45,
+   "stinger": true
+  },
+  {
+   "id": "poofhit",
+   "at": "b8",
+   "kind": "splash",
+   "gain": 0.3
+  },
+  {
+   "id": "ah1",
+   "at": "b9 + 0.35",
+   "kind": "reverse",
+   "len": 0.4,
+   "gain": 0.15
+  },
+  {
+   "id": "ah2",
+   "at": "b9 + 1.0",
+   "kind": "reverse",
+   "len": 0.5,
+   "gain": 0.18
+  },
+  {
+   "id": "achoo",
+   "at": "b10",
+   "kind": "sneeze",
+   "gain": 0.5
+  },
+  {
+   "id": "wind",
+   "at": "b10 + 0.05",
+   "kind": "swoosh",
+   "len": 0.6,
+   "gain": 0.3
+  },
+  {
+   "id": "hp",
+   "at": "b10 + 0.5",
+   "kind": "pop",
+   "gain": 0.2
+  },
+  {
+   "id": "blink",
+   "at": "b11 + 1.2",
+   "kind": "tick",
+   "gain": 0.3
+  },
+  {
+   "id": "bunny",
+   "at": "b11 + 1.7",
+   "kind": "bubble",
+   "gain": 0.2
+  },
+  {
+   "id": "outro_pop",
+   "at": "END + 0.05",
+   "kind": "pop",
+   "gain": 0.25
+  },
+  {
+   "id": "loop_whip",
+   "at": "DUR - 0.25",
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.25
+  }
+ ],
+ "bed": {
+  "rumble_gain": 0.0,
+  "hiss_gain": 0.003,
+  "passby_every_s": 5.0,
+  "passby_gain": 0.0,
+  "drone_gain": 0.0,
+  "music": "comedy",
+  "music_gain": 0.12
+ }
+}
