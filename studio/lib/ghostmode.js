@@ -193,10 +193,11 @@
       <div id="board" class="hud" data-qa="hud"><div class="title">${EP.board_title}</div><div class="badge">${EP.badge}</div>
         <div class="pips">${pips}</div>${EP.rows.map((r) => `<div class="now" id="now${r.n}" style="visibility:hidden"><span class="num">#${r.n}</span><span class="lab">${r.label}</span></div>`).join('')}</div>
       <div id="captions">${EP.captions.map((c, i) => `<div class="cap" id="cap${i}" data-qa="caption">${c.words.map((w, j) => `<span class="w ${GM.COL[w.c]}" id="cap${i}w${j}" style="font-size:${c.size}px">${w.w}</span>`).join('')}</div>`).join('')}</div>
-      <div id="outro">
+      <div id="outro" class="${EP.outro.like_html ? 'send' : ''}">
         <div class="dim"></div>
-        <div class="like">LIKE <b>IF YOU'D DO #1</b></div>
-        <svg class="heart" viewBox="-60 -55 120 110"><path d="M0,48 C-90,-6 -40,-70 0,-26 C40,-70 90,-6 0,48Z" fill="#ff2d4a" stroke="#fff" stroke-width="6"/></svg>
+        <div class="like">${EP.outro.like_html || "LIKE <b>IF YOU'D DO #1</b>"}</div>
+        ${EP.outro.like_html ? '<svg class="heart" viewBox="-60 -55 120 110"><path d="M-52,-4 L50,-46 L22,46 L4,12Z" fill="#3fb6ff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M4,12 L50,-46" stroke="#fff" stroke-width="5"/></svg>'
+          : '<svg class="heart" viewBox="-60 -55 120 110"><path d="M0,48 C-90,-6 -40,-70 0,-26 C40,-70 90,-6 0,48Z" fill="#ff2d4a" stroke="#fff" stroke-width="6"/></svg>'}
         <div class="card"><div class="t1">TOMORROW:</div><div class="t2">${EP.outro.tomorrow}</div></div>
         <div class="follow">FOLLOW <b>${EP.outro.handle}</b></div>
       </div>`;

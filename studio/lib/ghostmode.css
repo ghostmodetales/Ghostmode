@@ -46,6 +46,8 @@ svg { display: block; overflow: visible; }
 #outro .like { position: absolute; left: 90px; width: 900px; top: 470px; text-align: center; font-size: 92px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 12px #000; }
 #outro .like b { color: #ff2d4a; font-weight: 700; }
 #outro .heart { position: absolute; left: 480px; top: 600px; width: 120px; height: 110px; }
+#outro.send .like { top: 300px; font-size: 76px; line-height: 1.08; }
+#outro.send .heart { top: 620px; }
 #outro .card { position: absolute; left: 90px; width: 900px; top: 780px; height: 250px; border-radius: 36px; background: rgba(14,14,26,.92);
   box-shadow: 0 0 0 6px #ffd23f, 0 0 40px rgba(255,210,63,.45); text-align: center; }
 #outro .card .t1 { margin-top: 36px; font-size: 70px; color: #ffd23f; }
