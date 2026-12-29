@@ -1,0 +1,287 @@
+{
+ "id": "ghost-roommate-ep1",
+ "format": "story",
+ "title": "My ghost roommate ate my birthday cake",
+ "series_badge": "GHOST ROOMMATE \u00b7 EP 1",
+ "hook_title": [
+  "MY GHOST ROOMMATE",
+  "ATE MY CAKE"
+ ],
+ "vo": [
+  {
+   "key": "k1",
+   "voice": "am_puck",
+   "speed": 1.12,
+   "gap": 0.35,
+   "text": "Did you eat my birthday cake?!"
+  },
+  {
+   "key": "g1",
+   "voice": "am_michael",
+   "speed": 0.95,
+   "gap": 0.4,
+   "ghost": true,
+   "text": "Mm-mm. No."
+  },
+  {
+   "key": "k2",
+   "voice": "am_puck",
+   "speed": 1.1,
+   "gap": 0.35,
+   "text": "You have frosting on your face."
+  },
+  {
+   "key": "g2",
+   "voice": "am_michael",
+   "speed": 1.0,
+   "gap": 1.15,
+   "ghost": true,
+   "text": "I'm a ghost. Food goes right through me."
+  },
+  {
+   "key": "g3",
+   "voice": "am_michael",
+   "speed": 0.95,
+   "gap": 0.45,
+   "ghost": true,
+   "text": "Okay. It doesn't."
+  },
+  {
+   "key": "k3",
+   "voice": "am_puck",
+   "speed": 1.0,
+   "gap": 0.4,
+   "text": "It was my birthday cake."
+  },
+  {
+   "key": "g4",
+   "voice": "am_michael",
+   "speed": 1.05,
+   "gap": 1.3,
+   "ghost": true,
+   "text": "I know. So I made you a new one!"
+  },
+  {
+   "key": "k4",
+   "voice": "am_puck",
+   "speed": 1.05,
+   "gap": 2.2,
+   "text": "Aww. Okay, that's sweet."
+  },
+  {
+   "key": "g5",
+   "voice": "am_michael",
+   "speed": 0.9,
+   "gap": 0.5,
+   "ghost": true,
+   "text": "Worth it."
+  },
+  {
+   "key": "q",
+   "voice": "am_puck",
+   "speed": 1.1,
+   "gap": 0.0,
+   "outro": true,
+   "text": "Send this to the roommate who eats your food."
+  }
+ ],
+ "display_subs": {},
+ "keywords": {
+  "cake": "yellow",
+  "cake?!": "yellow",
+  "frosting": "yellow",
+  "ghost.": "red",
+  "through": "red",
+  "doesn't.": "red",
+  "birthday": "yellow",
+  "new": "yellow",
+  "sweet.": "yellow",
+  "worth": "red",
+  "it.": "red",
+  "roommate": "yellow",
+  "food.": "yellow"
+ },
+ "outro": {
+  "dur": 2.5,
+  "headline": "EP 2 TOMORROW",
+  "question": "WHO EATS YOUR FOOD?",
+  "handle": "@GHOSTMODETALES",
+  "follow_sub": "FOR GHOST ROOMMATE EP 2"
+ },
+ "sfx": [
+  {
+   "id": "f0_hit",
+   "at": 0.0,
+   "kind": "thump",
+   "gain": 0.55
+  },
+  {
+   "id": "door",
+   "at": 0.02,
+   "kind": "creak",
+   "len": 0.35,
+   "gain": 0.18
+  },
+  {
+   "id": "hum",
+   "at": 0.0,
+   "kind": "hum",
+   "len": 4.2,
+   "gain": 0.05
+  },
+  {
+   "id": "crumbs",
+   "at": "g1 + 0.1",
+   "kind": "crunch",
+   "gain": 0.25
+  },
+  {
+   "id": "shake",
+   "at": "g1 + 0.45",
+   "kind": "swoosh",
+   "len": 0.25,
+   "gain": 0.2
+  },
+  {
+   "id": "point",
+   "at": "k2 + 0.05",
+   "kind": "pop",
+   "gain": 0.2
+  },
+  {
+   "id": "slurp",
+   "at": "k2 + 1.45",
+   "kind": "slide_up",
+   "len": 0.3,
+   "gain": 0.18
+  },
+  {
+   "id": "float",
+   "at": "g2 + 0.1",
+   "kind": "swoosh",
+   "len": 0.4,
+   "gain": 0.18
+  },
+  {
+   "id": "xray",
+   "at": "g2 + 2.2",
+   "kind": "glitch",
+   "len": 0.35,
+   "gain": 0.22,
+   "stinger": true
+  },
+  {
+   "id": "xhum",
+   "at": "g2 + 2.25",
+   "kind": "hum",
+   "len": 1.0,
+   "gain": 0.08
+  },
+  {
+   "id": "sweat",
+   "at": "g3 - 0.3",
+   "kind": "bubble",
+   "gain": 0.2
+  },
+  {
+   "id": "shrink",
+   "at": "g3 + 0.15",
+   "kind": "slide_down",
+   "len": 0.45,
+   "gain": 0.16
+  },
+  {
+   "id": "sad",
+   "at": "k3",
+   "kind": "lull",
+   "len": 1.4,
+   "gain": 0.12
+  },
+  {
+   "id": "whoosh",
+   "at": "g4 + 0.5",
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.25
+  },
+  {
+   "id": "ta",
+   "at": "g4 + 0.8",
+   "kind": "pop",
+   "gain": 0.3
+  },
+  {
+   "id": "d1",
+   "at": "g4 + 1.75",
+   "kind": "ding",
+   "gain": 0.16
+  },
+  {
+   "id": "d2",
+   "at": "g4 + 1.95",
+   "kind": "ding",
+   "gain": 0.14
+  },
+  {
+   "id": "d3",
+   "at": "g4 + 2.15",
+   "kind": "ding",
+   "gain": 0.12
+  },
+  {
+   "id": "inhale",
+   "at": "k4 + 1.6",
+   "kind": "reverse",
+   "len": 0.5,
+   "gain": 0.18
+  },
+  {
+   "id": "blow",
+   "at": "k4 + 2.1",
+   "kind": "splash",
+   "gain": 0.35,
+   "stinger": true
+  },
+  {
+   "id": "fly",
+   "at": "k4 + 2.12",
+   "kind": "slide_up",
+   "len": 0.5,
+   "gain": 0.22
+  },
+  {
+   "id": "splat",
+   "at": "k4 + 2.52",
+   "kind": "thump",
+   "gain": 0.45
+  },
+  {
+   "id": "squeak",
+   "at": "k4 + 2.9",
+   "kind": "squeak",
+   "gain": 0.2
+  },
+  {
+   "id": "outro_pop",
+   "at": "END + 0.05",
+   "kind": "pop",
+   "gain": 0.25
+  },
+  {
+   "id": "loop_whip",
+   "at": "DUR - 0.25",
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.25
+  }
+ ],
+ "bed": {
+  "rumble_gain": 0.0,
+  "hiss_gain": 0.004,
+  "passby_every_s": 5.0,
+  "passby_gain": 0.0,
+  "drone_gain": 0.0,
+  "music": "comedy",
+  "music_gain": 0.1
+ }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <link rel="stylesheet" href="lib/ghostmode.css" />
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/DrawSVGPlugin.min.js"></script>
+  <script src="vendor/CustomEase.min.js"></script>
+  <script src="timeline.js"></script>
+  <script src="lipsync.js"></script>
+  <script src="lib/ghostmode.js"></script>
+  <script src="lib/actors.js"></script>
+  <script src="lib/sets.js"></script>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-start="0" data-duration="24" data-width="1080" data-height="1920">
+    <div id="stage">
+      <div class="scene" id="s-kitchen"><div class="cam" id="cam-k"></div></div>
+      <div id="fxlayer"></div>
+    </div>
+    <div id="ui"></div>
+  </div>
+  <script src="scenes.js"></script>
+</body>
+</html>
