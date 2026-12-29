@@ -35,3 +35,13 @@
 1. Hook titles: lead with the specific event in third person ("HE VACUUMED UP THE GHOST", "THE GHOST ATE HIS BIRTHDAY CAKE"), not "My ghost roommate…" or "3 AM…".
 2. Prefer subversion endings (threat flipped by something ordinary).
 3. Run the next IG/YT test on title wording only (one variable), using the 3 demos once the owner approves them.
+
+### Frame-0 look of the 12 fastest-growing recent Shorts (thumbnails viewed after i.ytimg.com was allowed, 05:30 UTC)
+VERIFIED (what is visible in frame 0):
+- 10 of 12 use a 3D / AI-render look (soft global light, depth of field); 1 is clay-style, 1 is a stick-figure meme. Flat 2D vector (our style) is absent from this top group.
+- Only 2 of 12 put text on frame 0 ("RULE #5 NEVER FIX THE LIGHT AT NIGHT", "POV: Ghost scares deaf people!"). The rest rely on the image alone.
+- 9 of 12 show a character's face large in the frame; in 3 the threat and the unaware victim are both in frame 0 (the monster behind the commuter, the ghost next to the kid in an elevator).
+- Cinematic lighting in almost all: one warm practical light (lamp, moon, neon) against a dark or cool background.
+ASSUMPTIONS:
+- A 3D look may be part of why these spread, but these channels' size is unknown. We keep our 2D brand (owner rule) and compete on lighting, depth (foreground, vignette, rim light) and expressive acting instead.
+- Frame 0 with "threat + unaware victim in one picture" is a strong hook pattern; our Ghost Problems #1 frame 0 already does this (ghost being sucked in while the kid bops).
