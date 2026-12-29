@@ -2,3 +2,4 @@ frames/
 **/__pycache__/
 *.blend1
 !**/assets/*.png
+**/assets/ph_*_raw.png

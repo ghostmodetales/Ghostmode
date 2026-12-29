@@ -5,7 +5,7 @@ Design language: cute, readable humans  vs  detailed, realistic, uncanny entitie
 Everything is keyframed (seek-safe for chunked cloud renders). Origin at the feet, faces -Y.
 """
 import bpy, math, os
-from mathutils import Vector
+from mathutils import Vector, Matrix, Euler
 import hz
 from hz import T, D
 
@@ -25,7 +25,7 @@ def rbox(name, size, m, round_=0.3, sub=2):
     s = o.modifiers.new('sub', 'SUBSURF')
     s.levels = 0
     s.render_levels = sub
-    bpy.ops.object.shade_smooth()
+    o.data.shade_smooth()
     return o
 
 
@@ -100,7 +100,7 @@ def face_mat(name, atlas):
 DESIGNS = {
     # proportions: leg, torso, head (m). colours linear-ish rgb
     'kid':  dict(leg=0.5, torso=0.46, head=0.42, w=0.48, skin=(0.82, 0.52, 0.36), top=(0.06, 0.2, 0.62), pants=(0.12, 0.14, 0.2),
-                 shoe=(0.85, 0.85, 0.82), hair=('tuft', (0.16, 0.075, 0.03)), atlas='face_kid.png', hoodie=True),
+                 shoe=(0.85, 0.85, 0.82), hair=('bob', (0.2, 0.08, 0.03)), atlas='face_kid.png', hoodie=True),
     'mom':  dict(leg=0.72, torso=0.58, head=0.42, w=0.5, skin=(0.86, 0.6, 0.45), top=(0.18, 0.34, 0.16), pants=(0.2, 0.15, 0.12),
                  shoe=(0.25, 0.12, 0.06), hair=('bun', (0.32, 0.12, 0.04)), atlas='face_mom.png', cardigan=True),
     'dad':  dict(leg=0.78, torso=0.64, head=0.44, w=0.6, skin=(0.78, 0.5, 0.34), top=(0.5, 0.06, 0.05), pants=(0.1, 0.12, 0.18),
@@ -108,6 +108,17 @@ DESIGNS = {
     'pell': dict(leg=0.7, torso=0.6, head=0.44, w=0.56, skin=(0.8, 0.58, 0.46), top=(0.72, 0.7, 0.62), pants=(0.16, 0.13, 0.1),
                  shoe=(0.12, 0.06, 0.03), hair=('bald_ring', (0.62, 0.62, 0.64)), atlas='face_pell.png', vest=(0.24, 0.13, 0.06), glasses=True, bowtie=(0.45, 0.04, 0.05)),
 }
+
+
+def _ev(o, path, f):
+    """value of a vector property at frame f from its f-curves (falls back to the static value)"""
+    v = list(getattr(o, path))
+    ad = o.animation_data
+    if ad and ad.action:
+        for fc in hz._fcurves(ad.action):
+            if fc.data_path == path:
+                v[fc.array_index] = fc.evaluate(f)
+    return Vector(v)
 
 
 class Folk:
@@ -141,6 +152,7 @@ class Folk:
         # arms
         self.sho, self.elb, self.hand = {}, {}, {}
         aw = W * 0.3
+        self.arm_l = (Tr * 0.44, Tr * 0.4 + aw * 0.42)
         for s, x in (('L', -(W / 2 + aw / 2 + 0.005)), ('R', W / 2 + aw / 2 + 0.005)):
             sh = empty(nm + '_sho' + s, self.pelvis, (x, 0, Tr - aw * 0.55)); self.sho[s] = sh
             put(rbox(nm + '_uarm' + s, (aw, aw, Tr * 0.5), top, 0.42), sh, (0, 0, -Tr * 0.2))
@@ -156,14 +168,9 @@ class Folk:
         self.headroot = self.head
         # face shell
         fm = face_mat(nm + '_face', os.path.join(ASSETS, d['atlas']))
-        bpy.ops.mesh.primitive_grid_add(x_subdivisions=40, y_subdivisions=40, size=1)
-        f = bpy.context.object
-        f.name = nm + '_faceshell'
-        f.scale = (Hd * 0.98, Hd * 0.98, 1)
-        f.rotation_euler = (R(90), 0, 0)
-        bpy.ops.object.transform_apply(scale=True, rotation=True)
-        f.data.materials.append(fm)
-        bpy.ops.object.shade_smooth()
+        f = hz.grid(nm + '_faceshell', (0, 0, 0), (Hd * 0.98, Hd * 0.98), 40, 40, fm)
+        f.data.transform(Matrix.Rotation(R(90), 4, 'X'))
+        f.data.shade_smooth()
         put(f, self.head, (0, -Hd * 0.6, 0.0))
         sw = f.modifiers.new('wrap', 'SHRINKWRAP')
         sw.target = self.head
@@ -240,6 +247,14 @@ class Folk:
                 put(rbox(nm + '_tuft%d' % i, (Hd * 0.34 * s, Hd * 0.3, Hd * 0.22 * s), hm, 0.48), h, (x * Hd, -Hd * 0.32, z * Hd), (R(-25), R(ry), 0))
             for sx in (-1, 1):
                 put(rbox(nm + '_side%d' % sx, (Hd * 0.12, Hd * 0.5, Hd * 0.4), hm, 0.45), h, (sx * Hd * 0.51, Hd * 0.08, Hd * 0.22))
+        elif style == 'bob':      # chin-length bob with a side-swept fringe (the narrator)
+            put(rbox(nm + '_hcap', (Hd * 1.1, Hd * 1.04, Hd * 0.34), hm, 0.45), h, (0, Hd * 0.02, Hd * 0.42))
+            put(rbox(nm + '_hback', (Hd * 1.1, Hd * 0.4, Hd * 0.95), hm, 0.45), h, (0, Hd * 0.34, Hd * 0.0))
+            for sx in (-1, 1):
+                put(rbox(nm + '_side%d' % sx, (Hd * 0.17, Hd * 0.78, Hd * 0.9), hm, 0.45), h, (sx * Hd * 0.53, Hd * 0.02, Hd * -0.02), (0, R(-sx * 4), 0))
+            put(rbox(nm + '_fringe', (Hd * 0.78, Hd * 0.2, Hd * 0.22), hm, 0.48), h, (-Hd * 0.12, -Hd * 0.42, Hd * 0.4), (R(-8), R(-14), 0))
+            put(rbox(nm + '_fringe2', (Hd * 0.34, Hd * 0.18, Hd * 0.2), hm, 0.48), h, (Hd * 0.3, -Hd * 0.42, Hd * 0.44), (R(-8), R(20), 0))
+            put(rbox(nm + '_clip', (Hd * 0.16, Hd * 0.05, Hd * 0.06), hz.mat(nm + '_clipm', (0.9, 0.15, 0.2), 0.3), 0.4), h, (Hd * 0.38, -Hd * 0.46, Hd * 0.3), (0, R(30), 0))
         elif style == 'bun':
             put(rbox(nm + '_hcap', (Hd * 1.08, Hd * 1.02, Hd * 0.34), hm, 0.45), h, (0, Hd * 0.02, Hd * 0.4))
             put(rbox(nm + '_hback', (Hd * 1.06, Hd * 0.34, Hd * 0.8), hm, 0.45), h, (0, Hd * 0.34, Hd * 0.05))
@@ -289,6 +304,30 @@ class Folk:
             return getattr(self, j)
         part, side = j[:-1], j[-1]
         return {'hip': self.hip, 'knee': self.knee, 'sho': self.sho, 'elb': self.elb, 'wrist': self.hand}[part][side]
+
+    def reach(self, t, side, target, bend=35, interp='BEZIER', wrist=(0, 0, 0)):
+        """2-bone arm IK: put the hand (palm centre) of arm <side> at world point <target> at time t.
+        bend = minimum elbow bend (deg); the chord compensation keeps the hand on target."""
+        f = T(t)
+        # pelvis matrix in the root's parent space, evaluated from the f-curves (no depsgraph update: fast)
+        Mr = Matrix.LocRotScale(_ev(self.root, 'location', f), Euler(_ev(self.root, 'rotation_euler', f)), _ev(self.root, 'scale', f))
+        Mp = Matrix.LocRotScale(_ev(self.pelvis, 'location', f), Euler(_ev(self.pelvis, 'rotation_euler', f)), _ev(self.pelvis, 'scale', f))
+        p = (Mr @ Mp).inverted() @ Vector(target)     # target is in the root's parent (set) space
+        sh = self.sho[side].location
+        v = p - sh
+        d = v.length
+        l1, l2 = self.arm_l
+        d = max(abs(l1 - l2) + 1e-3, min(d, (l1 + l2) * 0.999))
+        # elbow interior angle from the law of cosines -> bend beta (0 = straight)
+        cosE = (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)
+        beta = math.pi - math.acos(max(-1, min(1, cosE)))
+        beta = max(beta, R(bend)) if d < (l1 + l2) * 0.98 else beta
+        alpha = math.atan2(l2 * math.sin(beta), l1 + l2 * math.cos(beta))
+        u = v.normalized()
+        th = math.asin(max(-1, min(1, u.y)))
+        ph = math.atan2(-u.x, -u.z)
+        self.pose(t, interp, **{'sho' + side: (math.degrees(th + alpha), math.degrees(ph), 0),
+                                'elb' + side: (-math.degrees(beta), 0, 0), 'wrist' + side: wrist})
 
     def rest(self, t, interp='BEZIER'):
         self.pose(t, interp, neck=(0, 0, 0), pelvis=(0, 0, 0), hipL=(0, 0, 0), hipR=(0, 0, 0), kneeL=(0, 0, 0), kneeR=(0, 0, 0),
@@ -350,6 +389,7 @@ def guest(name, loc=(0, 0, 0), rot_z=0.0, height=2.6):
     hz._bsdf(skin).inputs['Subsurface Weight'].default_value = 0.3
     shoe = hz.mat(name + '_shoe', (0.01, 0.01, 0.01), 0.25, coat=0.8)
     g.mats = dict(top=suit, skin=skin)
+    g.face = lambda *a, **k: None
     g.pelvis = empty(name + '_pelvis', g.root, (0, 0, L))
     g.torso = put(rbox(name + '_torso', (W, W * 0.5, Tr), suit, 0.2), g.pelvis, (0, 0, Tr / 2))
     put(rbox(name + '_shirtv', (W * 0.22, 0.02, Tr * 0.4), shirt, 0.2), g.pelvis, (0, -W * 0.255, Tr * 0.78))
@@ -367,10 +407,11 @@ def guest(name, loc=(0, 0, 0), rot_z=0.0, height=2.6):
     aw = W * 0.2
     for sd, x in (('L', -(W / 2 + aw / 2)), ('R', W / 2 + aw / 2)):
         sh = empty(name + '_sho' + sd, g.pelvis, (x, 0, Tr - aw * 0.5)); g.sho[sd] = sh
-        put(rbox(name + '_uarm' + sd, (aw, aw, Tr * 0.62), suit, 0.3), sh, (0, 0, -Tr * 0.29))
-        e = empty(name + '_elb' + sd, sh, (0, 0, -Tr * 0.6)); g.elb[sd] = e
-        put(rbox(name + '_farm' + sd, (aw * 0.9, aw * 0.9, Tr * 0.6), suit, 0.3), e, (0, 0, -Tr * 0.28))
-        wr = empty(name + '_wrist' + sd, e, (0, 0, -Tr * 0.6)); g.hand[sd] = wr
+        put(rbox(name + '_uarm' + sd, (aw, aw, Tr * 0.72), suit, 0.3), sh, (0, 0, -Tr * 0.34))
+        e = empty(name + '_elb' + sd, sh, (0, 0, -Tr * 0.7)); g.elb[sd] = e
+        put(rbox(name + '_farm' + sd, (aw * 0.9, aw * 0.9, Tr * 0.68), suit, 0.3), e, (0, 0, -Tr * 0.32))
+        wr = empty(name + '_wrist' + sd, e, (0, 0, -Tr * 0.68)); g.hand[sd] = wr
+        g.arm_l = (Tr * 0.7, Tr * 0.68 + aw * 1.2)
         put(rbox(name + '_palm' + sd, (aw * 0.75, aw * 0.38, aw * 1.0), skin, 0.35), wr, (0, 0, -aw * 0.45))
         for fi in range(4):      # long fingers, slightly curled
             fx = (fi - 1.5) * aw * 0.17

@@ -59,22 +59,28 @@ jobs:
           cache-dependency-path: horror3d/requirements.txt
       - name: Install Blender as a Python module (bpy, GPL, free)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 > /dev/null
           pip install -q -r horror3d/requirements.txt
       - name: Render chunk ${{ matrix.idx }}
         run: |
-          N=${{ inputs.chunks }}; I=${{ matrix.idx }}
-          ARGS="--start $((I+1)) --end ${{ inputs.end }} --step $N --out frames --pct ${{ inputs.pct }}"
+          N=${{ inputs.chunks }}; I=${{ matrix.idx }}; E=${{ inputs.end }}
+          PER=$(( (E + N - 1) / N )); S=$(( I * PER + 1 )); L=$(( S + PER - 1 )); [ $L -gt $E ] && L=$E
+          # contiguous frame ranges: consecutive frames share the BVH/textures (persistent data) -> faster
+          ARGS="--start $S --end $L --out frames --pct ${{ inputs.pct }}"
           [ "${{ inputs.spp }}" != "0" ] && ARGS="$ARGS --spp ${{ inputs.spp }}"
           START=$(date +%s)
           python "${{ inputs.script }}" -- $ARGS 2>&1 | grep -E "Error|Traceback|Fra:.*Rendered|line [0-9]" | grep -v CUEW | tail -n 30 || true
-          N_OUT=$(ls frames | wc -l); echo "chunk $I: $N_OUT frames in $(( $(date +%s) - START )) s"
-          [ "$N_OUT" -gt 0 ]
+          N_OUT=$(ls frames | wc -l); echo "chunk $I: $N_OUT frames ($S-$L) in $(( $(date +%s) - START )) s"
+          [ "$N_OUT" -eq $(( L - S + 1 )) ]
+          # encode this chunk as a near-lossless segment (a few MB instead of ~500 MB of PNGs)
+          mkdir -p seg
+          ffmpeg -v error -y -framerate 30 -start_number $S -i frames/f_%04d.png -c:v libx264 -preset medium -crf 8 -pix_fmt yuv420p seg/seg_$(printf %02d $I).mp4
+          ls -la seg
       - uses: actions/upload-artifact@v4
         with:
-          name: frames-${{ matrix.idx }}
-          path: frames
-          retention-days: 3
+          name: seg-${{ matrix.idx }}
+          path: seg
+          retention-days: 5
           compression-level: 0
 
   assemble:
@@ -85,19 +91,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: frames-*
-          path: frames
+          pattern: seg-*
+          path: seg
           merge-multiple: true
-      - name: Encode + post
+      - name: Concatenate + post
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install -q numpy pillow soundfile
-          ls frames | wc -l
+          ls seg | sort > /dev/null; for f in $(ls seg | sort); do echo "file 'seg/$f'"; done > list.txt; cat list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy picture.mp4
+          ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height -of csv=p=0 picture.mp4
           mkdir -p out
           if [ -n "${{ inputs.post }}" ]; then
-            python3 "${{ inputs.post }}" frames out
+            python3 "${{ inputs.post }}" picture.mp4 out
           else
-            ffmpeg -v error -y -framerate 30 -start_number 1 -i frames/f_%04d.png -c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -movflags +faststart out/render.mp4
+            ffmpeg -v error -y -i picture.mp4 -c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -movflags +faststart out/render.mp4
           fi
           for f in out/*.mp4; do echo "$f: $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "$f")"; done
       - name: Publish Release

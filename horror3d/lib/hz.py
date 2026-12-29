@@ -261,7 +261,7 @@ def mat_image(name, path, rough=0.35, emit=0.0, coat=0.5):
     m = mat(name, (1, 1, 1), rough, coat=coat)
     n, l = _nodes(m)
     tx = n.new('ShaderNodeTexImage')
-    tx.image = D.images.load(path)
+    tx.image = D.images.load(path, check_existing=True)
     tx.interpolation = 'Cubic'
     tx.extension = 'CLIP'
     l.new(tx.outputs['Color'], _bsdf(m).inputs['Base Color'])
@@ -301,13 +301,37 @@ def link(o, coll=None):
     return o
 
 
+def _obj(name, bm, loc=(0, 0, 0), rot=(0, 0, 0), smooth=False):
+    """bmesh -> new object linked to the scene collection (data API only: no bpy.ops, no view-layer
+    updates, so building stays fast in big scenes)"""
+    me = D.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    if smooth:
+        me.shade_smooth()
+    o = D.objects.new(name, me)
+    link(o)
+    o.location = loc
+    o.rotation_euler = rot
+    return o
+
+
+def _bm(uv=True):
+    import bmesh
+    bm = bmesh.new()
+    if uv:
+        bm.loops.layers.uv.new('UVMap')
+    return bm
+
+
 def cube(name, loc, size, m=None, bevel=0.0, rot=(0, 0, 0)):
     """size = full dimensions (x, y, z) in metres"""
-    bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
-    o = bpy.context.object
-    o.name = name
-    o.scale = (size[0] / 2, size[1] / 2, size[2] / 2)
-    bpy.ops.object.transform_apply(scale=True)
+    import bmesh
+    bm = _bm()
+    bmesh.ops.create_cube(bm, size=1.0, calc_uvs=True)
+    for v in bm.verts:
+        v.co.x *= size[0]; v.co.y *= size[1]; v.co.z *= size[2]
+    o = _obj(name, bm, loc, rot)
     if bevel:
         b = o.modifiers.new('bev', 'BEVEL')
         b.width = bevel
@@ -319,33 +343,63 @@ def cube(name, loc, size, m=None, bevel=0.0, rot=(0, 0, 0)):
 
 
 def cyl(name, loc, r, h, m=None, verts=32, rot=(0, 0, 0), smooth=True):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=h, location=loc, rotation=rot)
-    o = bpy.context.object
-    o.name = name
-    if smooth:
-        bpy.ops.object.shade_smooth()
+    import bmesh
+    bm = _bm()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=verts, radius1=r, radius2=r, depth=h, calc_uvs=True)
+    o = _obj(name, bm, loc, rot, smooth)
+    if smooth:   # keep the caps flat-looking: auto smooth by angle is not needed for small props
+        pass
     if m:
         o.data.materials.append(m)
     return o
 
 
 def sphere(name, loc, r, m=None, scale=(1, 1, 1), seg=32):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=seg // 2, radius=r, location=loc)
-    o = bpy.context.object
-    o.name = name
+    import bmesh
+    bm = _bm()
+    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(3, seg // 2), radius=r, calc_uvs=True)
+    o = _obj(name, bm, loc, (0, 0, 0), True)
     o.scale = scale
-    bpy.ops.object.shade_smooth()
+    if m:
+        o.data.materials.append(m)
+    return o
+
+
+def icosphere(name, loc, r, m=None, sub=3):
+    import bmesh
+    bm = _bm()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r, calc_uvs=True)
+    o = _obj(name, bm, loc, (0, 0, 0), True)
     if m:
         o.data.materials.append(m)
     return o
 
 
 def plane(name, loc, size, m=None, rot=(0, 0, 0)):
-    bpy.ops.mesh.primitive_plane_add(location=loc, rotation=rot)
-    o = bpy.context.object
-    o.name = name
-    o.scale = (size[0] / 2, size[1] / 2, 1)
-    bpy.ops.object.transform_apply(scale=True)
+    bm = _bm()
+    uvl = bm.loops.layers.uv.active
+    w, h = size[0] / 2, size[1] / 2
+    vs = [bm.verts.new(c) for c in ((-w, -h, 0), (w, -h, 0), (w, h, 0), (-w, h, 0))]
+    f = bm.faces.new(vs)
+    for lp, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        lp[uvl].uv = uv
+    o = _obj(name, bm, loc, rot)
+    if m:
+        o.data.materials.append(m)
+    return o
+
+
+def grid(name, loc, size, xs, ys, m=None, rot=(0, 0, 0)):
+    """a subdivided plane (size = full width/height) with 0..1 UVs"""
+    bm = _bm()
+    uvl = bm.loops.layers.uv.active
+    V = [[bm.verts.new(((i / xs - 0.5) * size[0], (j / ys - 0.5) * size[1], 0)) for i in range(xs + 1)] for j in range(ys + 1)]
+    for j in range(ys):
+        for i in range(xs):
+            f = bm.faces.new((V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i]))
+            for lp, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                lp[uvl].uv = (a / xs, b / ys)
+    o = _obj(name, bm, loc, rot)
     if m:
         o.data.materials.append(m)
     return o

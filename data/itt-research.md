@@ -4,7 +4,7 @@ after 2026-06-01, sorted by views + channel search for the six named creators; p
 the public watch pages (2026-12-29 ~14:15 UTC). Transcripts were NOT available for free (YouTube bot-check; the only
 transcript API found is paid, so not used). Visuals studied from public thumbnails + YouTube's auto-frames (25/50/75 %).
 I cannot watch or listen to videos, so narration/pacing notes below are inferred from titles, frames and durations.
-Raw data: `horror3d/itt/research/itt_videos.json` (86 videos: views, seconds, channel, title, date, id).
+Raw data (key rows of the 86 read): `horror3d/itt/research/itt_videos.tsv`.
 
 ## Numbers (real public counts, n = 75 Shorts ≤ 180 s from the top results)
 | Length | n | Median views |
