@@ -269,3 +269,17 @@ Measured: about 38 s/frame on a runner for a simple street. Scene build is about
 2. Run `photos.py` and check the photo sheet: the entity must be visible and must progress clearly from photo to photo.
 3. Post: `ffprobe` must say `1080,1920`. Check the loudness, then pull frames at caption moments and inspect them.
 4. Deliver: send the MP4 via SendUserFile and give the Release link. **Never publish an ITT episode before the owner approves it.**
+
+## R6 premium production system (owner approved 2026-12-29). This is the permanent ITT visual foundation
+- The full how-to is in the skill `.claude/skills/ghostmode-horror/SKILL.md`. Read it before any ITT work.
+- **Never replace** the Blender/Cycles engine, the r6 rig or the cast. Refine them only.
+- **Rig:** `horror3d/lib/r6.py`.
+  - Layered bezier hair locks over a short cap, with downward strand noise (horizontal bands read as a helmet).
+  - Face atlas v2: 25 expressions, 5×5 at 4096. The fear set has small irises with white all round and down-turned open mouths; a wide toothy mouth reads as a grin.
+  - The Guest: scale 1.38, long arms, fingers, stitched grin, black-hole scream.
+  - Helpers: `gait` (walk/run, faces the travel direction), `reach`, `look`, `tremble`, `recoil`, `hold`, `hug`. `place()` is CONSTANT by default.
+- **Look:** spp 14 + adaptive 0.03 (same quality as spp 24, ~35 % faster), exposure +0.3, brighter dusk/inside/morning looks.
+  - f-stop floor 2.8 (negative value = deliberate shallow focus).
+  - The demo bedroom shots (A–E) are the reference for close coverage.
+- **Render farm:** `render-3d.yml` now takes `start` and `join`, so a 2,900-frame episode runs as two 20-job parts that each fit the 340-min job limit.
+- **Research:** pacing study (public metadata only, nothing watched) in `data/itt-research.md`; Blocko raw rows in `horror3d/itt/research/blocko_shorts_2026-12-29.tsv`.

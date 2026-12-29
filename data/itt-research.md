@@ -42,3 +42,23 @@ Copyright/brand: we never use any game's name, logo, avatars, fonts or UI; our c
 Everyone has an off switch · missing posters predict disappearances · a giant only moves in darkness · touching the ground
 is forbidden · never tell an entity your name · a game of tag becomes deadly. Shared engine: a concrete everyday action
 becomes lethal (stepping, naming, playing, turning off a light), so every viewer imagines breaking the rule themselves.
+
+## Pacing study: Blocko / OddlyBlox / Kip Stories (2026-12-29 ~22:30 UTC, public metadata only)
+**Method and honest limits:**
+- The YouTube Data API daily quota was exhausted (HTTP 429/403), so no new API rows were taken.
+- Public watch pages answered with a bot or consent page, so durations could not be read.
+- I read the public Shorts tab of Blocko (channel UCpcoJ-TZg-dY14nfB8KPZYw): 48 titles with their view counts. Raw rows are in `horror3d/itt/research/blocko_shorts_2026-12-29.tsv`.
+- The handles `@KipStories` and `@OddlyBlox` resolve to OTHER, small channels (the first is about 1–5 K views on "In This Town" / "Operation Glow Up" shorts), so they are not the creators studied. For those two, only the rows logged above are used: OddlyBlox "GIANT Only Moves in the DARK" 11.3 M / 144 s; Kip Stories "Never Tell It Your Name" 10.2 M / 164 s.
+- **No video was watched or listened to.** Everything below comes from titles, view counts, durations and the 25/50/75 % auto-frames noted earlier.
+
+**Blocko, 48 newest Shorts:**
+- Median 4.8 M views.
+- Top titles: Slowpoke 41 M, Off Switch 28 M, Fastpoke 24 M, Early Bird 22 M, Skip 16 M, Heads Up 15 M, Ten No's 15 M.
+- Median of the newest 10 is only 0.57 M, against 6.9 M for the older 38. The rule-world format decays when it repeats a similar premise.
+
+**Lessons we adopt (principles, never their stories):**
+1. **The rule must be a single everyday verb or noun** (Off Switch, Skip, Early Bird, Ten No's). Our rules qualify: "photo after dark", "look for him", "reach the front". Titles stay ≤ 6 words in the "In this town, …" frame.
+2. **A rule-world episode = rule (≤3 s) → demonstration on someone else → the price for the narrator → a loophole that backfires.** This is the same arc as rule → consequence → escalation → twist in the owner's brief.
+3. **Freshness beats formula.** The newest Blocko shorts underperform its back catalogue. Every ITT episode needs a new entity and a new rule type: visual, verbal or counting. Never reuse a premise's mechanism twice in a row.
+4. **Length:** the long-Short medians (137–164 s for the hits) support our 90–120 s EP01. Keep a visual change every 1.5–3 s across that whole length.
+5. **No childish comedy.** The hits that do best in our niche (Kip / OddlyBlox / Gneef) are played straight: dread and an unresolved last image. Humour is kept to Boo's comfort, never jokes.
