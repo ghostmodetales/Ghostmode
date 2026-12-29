@@ -140,11 +140,114 @@ def jeans(char, col=(66, 92, 138), shoe=(244, 244, 240), stripe=(214, 52, 52), s
     l.fill('bottom', sole)
     l.save(f'{OUT}/{char}_leg.png', 6, 4)
 
+
+def sleeves(char, col, hand, cuff=None, roll=False, folds=True):
+    a = Painter('arm')
+    for s in SIDES + ('top',):
+        a.fill(s, col, grad=0.14 if s in SIDES else 0)
+    for s in SIDES:
+        end = 0.62 if roll else 0.8
+        if roll:
+            a.rect(s, 0, 0.55, 1, 0.64, shade(col, 0.85)); a.line(s, [(0, 0.595), (1, 0.595)], shade(col, 0.65), 3)
+            a.rect(s, 0, 0.64, 1, 1, hand)
+        else:
+            if cuff: a.rect(s, 0, 0.72, 1, 0.8, cuff)
+            a.rect(s, 0, 0.8, 1, 1, hand)
+        a.line(s, [(0, end if roll else 0.8), (1, end if roll else 0.8)], shade(hand, 0.8), 3)
+    if folds:
+        for v in (0.25, 0.45):
+            a.line('front', [(0.1, v), (0.5, v + 0.03), (0.9, v - 0.01)], shade(col, 0.86), 4)
+    a.fill('bottom', hand)
+    return a
+
+def plaid(p, s, c1, c2, n=6):
+    x, y, w, h = p.reg(s)
+    for k in range(n * 2):
+        u = k / (n * 2)
+        p.rect(s, u, 0, u + 0.5 / (n * 2) * 1.2, 1, c2 + (90,) if len(c2) == 3 else c2)
+    for k in range(n * 2):
+        v = k / (n * 2)
+        p.rect(s, 0, v, 1, v + 0.5 / (n * 2) * 1.2, shade(c2, 0.9)[:3] + (90,))
+    for k in range(n * 2):
+        u = (k + 0.5) / (n * 2)
+        p.line(s, [(u, 0), (u, 1)], (240, 220, 200), 1)
+
+def top_generic(char, kind, col, hand, **o):
+    t = Painter('torso')
+    for s in SIDES + ('top', 'bottom'):
+        t.fill(s, col, grad=0.14 if s in SIDES else 0)
+    if kind == 'cardigan':
+        under = o['under']
+        t.poly('front', [(0.38, 0), (0.62, 0), (0.58, 1), (0.42, 1)], under)
+        t.poly('front', [(0.36, 0.0), (0.5, 0.22), (0.64, 0.0)], shade(under, 0.9))
+        for e in (0.4, 0.6):
+            t.line('front', [(e, 0), (e - (0.02 if e < 0.5 else -0.02), 1)], shade(col, 0.7), 5)
+        for k in range(4):
+            t.ell('front', 0.385, 0.3 + k * 0.17, 0.018, 0.018, (232, 220, 196))
+        for s in SIDES:
+            t.ribs(s, 0.9, 1.0, shade(col, 0.88), n=16)
+        t.rect('front', 0.13, 0.62, 0.3, 0.64, shade(col, 0.75)); t.rect('front', 0.7, 0.62, 0.87, 0.64, shade(col, 0.75))
+        a = sleeves(char, col, hand, cuff=shade(col, 0.85))
+    elif kind == 'flannel':
+        c2 = o['c2']
+        for s in SIDES + ('top',):
+            plaid(t, s, col, c2)
+        t.poly('front', [(0.34, 0), (0.5, 0.16), (0.66, 0)], o.get('tee', (40, 40, 44)))
+        t.poly('front', [(0.3, 0), (0.42, 0.14), (0.5, 0.06)], shade(col, 0.8)); t.poly('front', [(0.7, 0), (0.58, 0.14), (0.5, 0.06)], shade(col, 0.8))
+        t.line('front', [(0.5, 0.16), (0.5, 1)], shade(col, 0.6), 3)
+        for k in range(5):
+            t.ell('front', 0.52, 0.24 + k * 0.16, 0.012, 0.012, (230, 230, 220))
+        t.rect('front', 0.16, 0.24, 0.36, 0.36, shade(col, 0.85)); t.line('front', [(0.16, 0.24), (0.36, 0.24)], shade(col, 0.6), 3)
+        a = sleeves(char, col, hand, roll=True)
+        for s in SIDES:
+            plaid(a, s, col, c2, n=3)
+            a.rect(s, 0, 0.55, 1, 0.64, shade(col, 0.85)); a.rect(s, 0, 0.64, 1, 1, hand)
+    elif kind == 'vest':
+        shirt, vest, tie = o['shirt'], col, o['tie']
+        for s in SIDES + ('top',):
+            t.fill(s, shirt, grad=0.08)
+        t.poly('front', [(0, 0.05), (0.34, 0.05), (0.5, 0.42), (0.66, 0.05), (1, 0.05), (1, 0.95), (0.6, 1), (0.5, 0.95), (0.4, 1), (0, 0.95)], vest)
+        for s in ('back', 'left', 'right'):
+            t.rect(s, 0, 0.05, 1, 0.95, shade(vest, 0.95))
+        for k in range(4):
+            t.ell('front', 0.5, 0.5 + k * 0.11, 0.016, 0.016, (200, 170, 90))
+        t.rect('front', 0.14, 0.36, 0.3, 0.38, shade(vest, 0.7))
+        t.line('front', [(0.2, 0.36), (0.18, 0.44)], (210, 180, 90), 2)              # watch chain
+        t.poly('front', [(0.42, 0.02), (0.5, 0.07), (0.58, 0.02), (0.58, 0.12), (0.5, 0.07), (0.42, 0.12)], tie)
+        a = sleeves(char, shirt, hand, cuff=(235, 235, 230))
+    elif kind == 'suit':
+        shirt, tie = o['shirt'], o['tie']
+        t.poly('front', [(0.36, 0), (0.64, 0), (0.5, 0.5)], shirt)
+        t.poly('front', [(0.47, 0.03), (0.53, 0.03), (0.55, 0.36), (0.5, 0.45), (0.45, 0.36)], tie)
+        t.line('front', [(0.36, 0), (0.5, 0.5), (0.64, 0)], shade(col, 1.6), 3)
+        t.poly('front', [(0.3, 0), (0.36, 0), (0.5, 0.5), (0.42, 0.34)], shade(col, 1.25))
+        t.poly('front', [(0.7, 0), (0.64, 0), (0.5, 0.5), (0.58, 0.34)], shade(col, 1.25))
+        for k in range(2):
+            t.ell('front', 0.52, 0.62 + k * 0.14, 0.014, 0.014, shade(col, 1.8))
+        t.rect('front', 0.12, 0.7, 0.32, 0.72, shade(col, 1.4)); t.rect('front', 0.68, 0.7, 0.88, 0.72, shade(col, 1.4))
+        a = sleeves(char, col, hand, cuff=shirt)
+    t.save(f'{OUT}/{char}_torso.png', 5, 2)
+    a.save(f'{OUT}/{char}_arm.png', 4, 3)
+
+def trousers(char, col, shoe=(60, 40, 28), sole=(30, 26, 24), crease=True):
+    l = Painter('leg')
+    for s in SIDES + ('top',):
+        l.fill(s, col, grad=0.1 if s in SIDES else 0)
+    for s in SIDES:
+        l.rect(s, 0, 0.84, 1, 0.96, shoe); l.rect(s, 0, 0.955, 1, 1, sole)
+        l.line(s, [(0, 0.84), (1, 0.84)], shade(col, 0.55), 6)
+        l.ell(s, 0.5, 0.86, 0.3, 0.02, shade(shoe, 1.5))
+    if crease:
+        l.line('front', [(0.5, 0.02), (0.5, 0.82)], shade(col, 1.15), 2); l.line('back', [(0.5, 0.02), (0.5, 0.82)], shade(col, 0.85), 2)
+    l.line('left', [(0.5, 0), (0.5, 0.82)], shade(col, 0.8), 2); l.line('right', [(0.5, 0), (0.5, 0.82)], shade(col, 0.8), 2)
+    l.fill('bottom', sole)
+    l.save(f'{OUT}/{char}_leg.png', 5, 4)
+
 # ------------------------------------------------------------------ faces (decal style, original)
 EXPR = ['neutral', 'smile', 'happy', 'worried', 'scared', 'shock', 'sad', 'angry',
         'suspicious', 'blink', 'talk_a', 'talk_o', 'look_l', 'look_r', 'terrified', 'relief']
 
-def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(240, 130, 140, 120)):
+def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(240, 130, 140, 120), extra=()):
     S = SS * 2
     def P(x, y): return (ox + x * S, oy + y * S)
     def ell(cx, cy, rx, ry, **kw): d.ellipse([P(cx - rx, cy - ry), P(cx + rx, cy + ry)], **kw)
@@ -191,6 +294,21 @@ def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(2
             d.ellipse([p[0] - 6 * S, p[1] - 6 * S, p[0] + 6 * S, p[1] + 6 * S], fill=brow_c + (255,))
     if style != 'classic' or e in ('happy', 'smile', 'scared', 'terrified', 'shock'):
         ell(256 - 118, 306, 26, 13, fill=blush); ell(256 + 118, 306, 26, 13, fill=blush)
+    if 'glasses' in extra:
+        for sx in (-1, 1):
+            cx = 256 + sx * 66
+            d.ellipse([P(cx - 50, ey - 46), P(cx + 50, ey + 46)], outline=(40, 30, 24, 255), width=7 * S)
+        d.line([P(256 - 16, ey - 10), P(256 + 16, ey - 10)], fill=(40, 30, 24, 255), width=7 * S)
+    if 'stubble' in extra:
+        d.chord([P(150, 280), P(362, 470)], 0, 180, fill=(60, 40, 30, 70))
+    if 'lashes' in extra and E[1]:
+        for sx in (-1, 1):
+            cx = 256 + sx * 66
+            for k in (0, 1):
+                d.line([P(cx + sx * (E[0] * 0.5 + k * 8), ey - E[1] * 0.85 + k * 6), P(cx + sx * (E[0] * 0.5 + 14 + k * 8), ey - E[1] - 12 + k * 6)], fill=ink, width=5 * S)
+    if 'wrinkles' in extra:
+        for k in range(2):
+            d.arc([P(196, 150 + k * 14), P(316, 190 + k * 14)], 200, 340, fill=(120, 80, 60, 120), width=4 * S)
     # mouth
     my = 340
     mo = (110, 30, 40, 255); tongue = (220, 100, 110, 255)
@@ -216,18 +334,25 @@ def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(2
         d.line([P(352, 150), P(352, 190)], fill=(120, 190, 240, 230), width=8 * S)
         ell(352, 196, 9, 11, fill=(120, 190, 240, 230))
 
-def face_atlas(char, style, iris=(70, 120, 200), brow=(70, 42, 26)):
+def face_atlas(char, style, iris=(70, 120, 200), brow=(70, 42, 26), extra=()):
     C = 512 * SS * 2
     im = Image.new('RGBA', (C * 4 // (SS * 2) * SS * 2, C * 4 // (SS * 2) * SS * 2), (0, 0, 0, 0))
     im = Image.new('RGBA', (512 * 4 * SS * 2, 512 * 4 * SS * 2), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     for i, e in enumerate(EXPR):
-        face_cell(d, (i % 4) * 512 * SS * 2, (i // 4) * 512 * SS * 2, e, style, iris, brow)
+        face_cell(d, (i % 4) * 512 * SS * 2, (i // 4) * 512 * SS * 2, e, style, iris, brow, extra=extra)
     im.resize((2048, 2048), Image.LANCZOS).save(f'{OUT}/{char}_face_{style}.png')
 
 CHARS = {
     # narrator: navy-blue hoodie with the Boo print, jeans, white sneakers with a red stripe
-    'kid': lambda: (hoodie('kid', (52, 88, 176)), jeans('kid'), face_atlas('kid', 'classic'), face_atlas('kid', 'expressive')),
+    'kid': lambda: (hoodie('kid', (52, 88, 176)), jeans('kid'), face_atlas('kid', 'classic', extra=('lashes',)), face_atlas('kid', 'expressive', extra=('lashes',))),
+    'mom': lambda: (top_generic('mom', 'cardigan', (64, 120, 92), (236, 196, 160), under=(238, 228, 206)), trousers('mom', (52, 48, 70), shoe=(120, 50, 40)),
+                    face_atlas('mom', 'expressive', iris=(90, 130, 80), brow=(96, 50, 24), extra=('lashes',))),
+    'dad': lambda: (top_generic('dad', 'flannel', (170, 40, 36), (226, 196, 172), c2=(40, 30, 36), tee=(52, 52, 58)), jeans('dad', (54, 74, 108), shoe=(110, 74, 44), stripe=(90, 60, 36), sole=(60, 44, 30)),
+                    face_atlas('dad', 'expressive', iris=(110, 80, 50), brow=(40, 26, 16), extra=('stubble',))),
+    'pell': lambda: (top_generic('pell', 'vest', (110, 64, 34), (230, 200, 176), shirt=(236, 232, 222), tie=(170, 30, 40)), trousers('pell', (88, 84, 80), shoe=(50, 30, 20)),
+                     face_atlas('pell', 'expressive', iris=(90, 110, 120), brow=(200, 200, 204), extra=('glasses', 'wrinkles'))),
+    'guest': lambda: (top_generic('guest', 'suit', (22, 22, 28), (214, 214, 220), shirt=(200, 200, 206), tie=(14, 14, 18)), trousers('guest', (20, 20, 26), shoe=(12, 12, 14), sole=(8, 8, 8))),
 }
 
 if __name__ == '__main__':

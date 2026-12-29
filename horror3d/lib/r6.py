@@ -188,10 +188,10 @@ def blob(name, loc, size, rot, m, seg=20):
     return o
 
 
-def bob_shell(name, hb, r, hh, S, m, nu=96, nv=30):
+def bob_shell(name, hb, r, hh, S, m, nu=96, nv=30, length=0.02, brow_f=0.86, flare_k=0.13, ridge_k=0.11, sweep_k=0.1, cut_top=None, keep_front=True):
     """chin-length bob as a parametric shell around the R6 head (theta 0 = front)"""
     top = hb + hh
-    brow = hb + hh * 0.86
+    brow = hb + hh * brow_f
     bm = bmesh.new()
     grid = []
     for j in range(nv + 1):
@@ -200,8 +200,8 @@ def bob_shell(name, hb, r, hh, S, m, nu=96, nv=30):
         for i in range(nu):
             th = -math.pi + 2 * math.pi * i / nu
             fr = max(0.0, math.cos(th)) ** 1.6 if abs(th) < R(85) else 0.0      # 1 at the front
-            sweep = (th / R(70)) * 0.1 * hh                                       # fringe edge rises to her left
-            z_end = (hb + 0.02 * S - 0.05 * S * abs(math.sin(th * 9))) * (1 - fr) + \
+            sweep = (th / R(70)) * sweep_k * hh                                       # fringe edge rises to her left
+            z_end = (hb + length * hh - 0.05 * S * abs(math.sin(th * 9))) * (1 - fr) + \
                     (brow + sweep - 0.045 * hh * abs(math.sin(th * 5.5))) * fr
             if s_ < 0.3:
                 a = s_ / 0.3 * math.pi / 2
@@ -210,8 +210,8 @@ def bob_shell(name, hb, r, hh, S, m, nu=96, nv=30):
             else:
                 k = (s_ - 0.3) / 0.7
                 z = (top - hh * 0.28) + (z_end - (top - hh * 0.28)) * k
-                ridge = 0.11 * abs(math.sin(th * 6.5)) ** 0.5 * k ** 0.7
-                flare = 0.13 * k ** 1.6 - (0.07 * ((k - 0.88) / 0.12) if k > 0.88 else 0.0)
+                ridge = ridge_k * abs(math.sin(th * 6.5)) ** 0.5 * k ** 0.7
+                flare = flare_k * k ** 1.6 - (0.07 * ((k - 0.88) / 0.12) if k > 0.88 else 0.0)
                 rho = r * (1.08 + (flare + ridge) * (1 - fr) - 0.03 * fr + 0.03 * fr * k)
             row.append(bm.verts.new((rho * math.sin(th), -rho * math.cos(th), z)))
         grid.append(row)
@@ -219,6 +219,15 @@ def bob_shell(name, hb, r, hh, S, m, nu=96, nv=30):
         for i in range(nu):
             bm.faces.new((grid[j][i], grid[j][(i + 1) % nu], grid[j + 1][(i + 1) % nu], grid[j + 1][i]))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    if cut_top is not None or not keep_front:
+        kill = []
+        for v in bm.verts:
+            th = math.atan2(v.co.x, -v.co.y)
+            if cut_top is not None and v.co.z > hb + hh * cut_top:
+                kill.append(v)
+            elif not keep_front and abs(th) < R(62) and v.co.z > hb + hh * 0.3:
+                kill.append(v)
+        bmesh.ops.delete(bm, geom=kill, context='VERTS')
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     o = hz._obj(name, bm, smooth=True)
     o.data.materials.append(m)
@@ -228,7 +237,11 @@ def bob_shell(name, hb, r, hh, S, m, nu=96, nv=30):
 
 # ------------------------------------------------------------------ designs
 DESIGNS = {
-    'kid': dict(skin=(0.86, 0.56, 0.36), hair=(0.13, 0.055, 0.025), style='bob', clip=(0.8, 0.06, 0.08), iris_face='kid'),
+    'kid':   dict(skin=(0.86, 0.56, 0.36), hair=(0.13, 0.055, 0.025), style='bob', clip=(0.8, 0.06, 0.08), iris_face='kid', scale=0.92),
+    'mom':   dict(skin=(0.8, 0.5, 0.32), hair=(0.2, 0.06, 0.018), style='bun', iris_face='mom', scale=1.04),
+    'dad':   dict(skin=(0.6, 0.36, 0.2), hair=(0.035, 0.022, 0.014), style='short', iris_face='dad', scale=1.08),
+    'pell':  dict(skin=(0.82, 0.56, 0.42), hair=(0.62, 0.62, 0.64), style='ring', iris_face='pell', scale=1.02),
+    'guest': dict(skin=(0.5, 0.51, 0.53), hair=(0.02, 0.02, 0.025), style='hat', iris_face=None, scale=1.38),
 }
 
 # joint semantics -> bone local euler. Bones point UP (+Z) with roll 0: local X = world X,
@@ -254,7 +267,7 @@ class Avatar:
     def __init__(self, name, design='kid', loc=(0, 0, 0), rot_z=0.0, variant='R6', scale=1.0, face_style=None, holds=None):
         self.name, self.variant = name, variant
         d = DESIGNS[design]
-        S = STUD * scale; self.S = S
+        S = STUD * scale * d.get('scale', 1.0); self.S = S
         bev = {'R6': 0.035, 'R6C': 0.09, 'R15': 0.14}[variant]
         style = face_style or ('classic' if variant == 'R6' else 'expressive')
         # armature
@@ -275,7 +288,10 @@ class Avatar:
             pb.rotation_mode = 'XYZ'
         tex = lambda p: os.path.join(ASSETS, '%s_%s.png' % (design, p))
         mt = cloth_mat(name + '_torso', tex('torso')); ma = cloth_mat(name + '_arm', tex('arm')); ml = cloth_mat(name + '_leg', tex('leg'), sheen=0.1)
-        self.mhead = head_mat(name + '_head', d['skin'], os.path.join(ASSETS, '%s_face_%s.png' % (d['iris_face'], style)))
+        if d['iris_face']:
+            self.mhead = head_mat(name + '_head', d['skin'], os.path.join(ASSETS, '%s_face_%s.png' % (d['iris_face'], style)))
+        else:
+            self.mhead = hz.mat(name + '_head', d['skin'], 0.35, coat=0.3)
         self.parts = {}
         def add(o, bone):
             o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = bone
@@ -308,8 +324,9 @@ class Avatar:
         self._hair(d, variant)
         if holds:
             holds.parent = arm; holds.parent_type = 'BONE'; holds.parent_bone = 'torso'
-        self._face_cell = self.mhead.node_tree.nodes['cell']
-        self.face(1, 'neutral')
+        self._face_cell = self.mhead.node_tree.nodes.get('cell')
+        if self._face_cell:
+            self.face(1, 'neutral')
 
     def _hair(self, d, variant):
         S, hb, r, hh = self.S, self.hb, self.hrad, self.hh
@@ -326,11 +343,24 @@ class Avatar:
             o = hz._obj(self.name + '_hair', bm, (0, 0, hb + hh * 0.62), smooth=True); o.data.materials.append(hm)
             so = o.modifiers.new('sol', 'SOLIDIFY'); so.thickness = 0.06 * S
             objs.append(o)
-        else:                       # sculpted bob: one shell with lock ridges, scalloped ends, side-swept fringe
+        elif d['style'] == 'bob':   # sculpted bob: one shell with lock ridges, scalloped ends, side-swept fringe
             objs.append(bob_shell(self.name + '_hair', hb, r, hh, S, hm))
-            clip = hz.cube(self.name + '_clip', (r * 0.8, -r * 0.66, hb + hh * 0.86), (0.32 * S, 0.1 * S, 0.11 * S),
-                           hz.mat(self.name + '_clipm', d['clip'], 0.3, coat=0.6), bevel=0.02 * S, rot=(0, R(-22), R(40)))
-            objs.append(clip)
+            objs.append(hz.cube(self.name + '_clip', (r * 0.8, -r * 0.66, hb + hh * 0.86), (0.32 * S, 0.1 * S, 0.11 * S),
+                                hz.mat(self.name + '_clipm', d['clip'], 0.3, coat=0.6), bevel=0.02 * S, rot=(0, R(-22), R(40))))
+        elif d['style'] == 'bun':   # pulled back, side-swept fringe, bun at the crown
+            objs.append(bob_shell(self.name + '_hair', hb, r, hh, S, hm, length=0.42, flare_k=0.02, ridge_k=0.04, brow_f=0.9, sweep_k=0.06))
+            objs.append(blob(self.name + '_bun', (0, r * 0.72, hb + hh * 1.0), (0.36 * S, 0.34 * S, 0.32 * S), (R(-20), 0, 0), hm, seg=24))
+            objs.append(hz.cyl(self.name + '_tie', (0, r * 0.55, hb + hh * 0.95), 0.2 * S, 0.06 * S,
+                               hz.mat(self.name + '_tiem', (0.5, 0.08, 0.1), 0.4), rot=(R(70), 0, 0)))
+        elif d['style'] == 'short':
+            objs.append(bob_shell(self.name + '_hair', hb, r, hh, S, hm, length=0.58, flare_k=0.0, ridge_k=0.05, brow_f=0.93, sweep_k=0.03))
+        elif d['style'] == 'ring':  # bald on top, grey ring over the ears and the back
+            objs.append(bob_shell(self.name + '_hair', hb, r, hh, S, hm, length=0.4, flare_k=0.03, ridge_k=0.06, brow_f=0.93, cut_top=0.74, keep_front=False))
+        elif d['style'] == 'hat':   # dark brimmed hat, no hair
+            hmat = hz.mat(self.name + '_hatm', d['hair'], 0.55, sheen=0.4) if 'sheen' in hz.mat.__code__.co_varnames else hz.mat(self.name + '_hatm', d['hair'], 0.55)
+            objs.append(hz.cyl(self.name + '_crown', (0, 0, top + 0.26 * S), r * 0.98, 0.56 * S, hmat, verts=40))
+            objs.append(hz.cyl(self.name + '_brim', (0, 0, top + 0.01 * S), r * 1.65, 0.05 * S, hmat, verts=48))
+            objs.append(hz.cyl(self.name + '_band', (0, 0, top + 0.08 * S), r * 1.0, 0.1 * S, hz.mat(self.name + '_bandm', (0.06, 0.01, 0.01), 0.5), verts=40))
         bb = self.arm.data.bones['head']
         P = self.arm.matrix_world @ bb.matrix_local @ Matrix.Translation((0, bb.length, 0))
         for o in objs:
@@ -352,6 +382,8 @@ class Avatar:
         return f
 
     def face(self, t, expr):
+        if not self._face_cell:
+            return
         f = hz.T(t) if isinstance(t, float) else t
         i = EXPR.index(expr)
         self._face_cell.inputs['Location'].default_value = ((i % 4) * 0.25, (3 - i // 4) * 0.25, 0)
