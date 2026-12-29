@@ -1,0 +1,108 @@
+# GHOSTMODE 3D RENDER FARM (free): a Blender/Cycles scene is split into N interleaved frame chunks that render in
+# parallel on standard GitHub-hosted runners (public repo = free minutes, up to 20 concurrent jobs, 4 vCPU each),
+# then one job assembles the frames, runs the episode's post script (audio, captions, grade) and publishes a Release
+# that opens on the iPhone. Never uses larger (paid) runners.
+name: Render 3D
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "bpy scene script (repo path), e.g. horror3d/itt/ep01/scene.py"
+        required: true
+      end:
+        description: "last frame"
+        required: true
+      chunks:
+        description: "parallel jobs (max 20)"
+        default: "20"
+      spp:
+        description: "samples (0 = script default)"
+        default: "0"
+      pct:
+        description: "resolution percent (100 = 1080x1920)"
+        default: "100"
+      post:
+        description: "post script (python3 <post> <frames_dir> <out_dir>), empty = plain encode"
+        default: ""
+      tag:
+        description: "release tag prefix"
+        default: "render3d"
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      idx: ${{ steps.m.outputs.idx }}
+    steps:
+      - id: m
+        run: echo "idx=$(python3 -c "print(list(range(int('${{ inputs.chunks }}'))))")" >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        idx: ${{ fromJson(needs.plan.outputs.idx) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: horror3d/requirements.txt
+      - name: Install Blender as a Python module (bpy, GPL, free)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 > /dev/null
+          pip install -q -r horror3d/requirements.txt
+      - name: Render chunk ${{ matrix.idx }}
+        run: |
+          N=${{ inputs.chunks }}; I=${{ matrix.idx }}
+          ARGS="--start $((I+1)) --end ${{ inputs.end }} --step $N --out frames --pct ${{ inputs.pct }}"
+          [ "${{ inputs.spp }}" != "0" ] && ARGS="$ARGS --spp ${{ inputs.spp }}"
+          START=$(date +%s)
+          python "${{ inputs.script }}" -- $ARGS 2>&1 | grep -E "Error|Traceback|Fra:.*Rendered|line [0-9]" | grep -v CUEW | tail -n 30 || true
+          N_OUT=$(ls frames | wc -l); echo "chunk $I: $N_OUT frames in $(( $(date +%s) - START )) s"
+          [ "$N_OUT" -gt 0 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.idx }}
+          path: frames
+          retention-days: 3
+          compression-level: 0
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+      - name: Encode + post
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q numpy pillow soundfile
+          ls frames | wc -l
+          mkdir -p out
+          if [ -n "${{ inputs.post }}" ]; then
+            python3 "${{ inputs.post }}" frames out
+          else
+            ffmpeg -v error -y -framerate 30 -start_number 1 -i frames/f_%04d.png -c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -movflags +faststart out/render.mp4
+          fi
+          for f in out/*.mp4; do echo "$f: $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "$f")"; done
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag }}-${{ github.run_number }}"
+          gh release create "$TAG" out/* --title "$TAG" --notes "3D render of ${{ inputs.script }} (frames 1-${{ inputs.end }}, ${{ inputs.chunks }} chunks). Not published anywhere." --prerelease
