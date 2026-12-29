@@ -1,0 +1,293 @@
+{
+ "id": "case-files-ep1",
+ "format": "story",
+ "title": "Someone keeps stealing my cookies at 3 AM",
+ "series_badge": "CASE FILES \u00b7 CASE #1",
+ "hook_title": [
+  "WHO KEEPS STEALING",
+  "MY COOKIES?"
+ ],
+ "vo": [
+  {
+   "key": "n1",
+   "voice": "am_puck",
+   "speed": 1.12,
+   "gap": 0.3,
+   "text": "Someone keeps stealing my cookies. Every night. Three AM.",
+   "subs": {
+    "three": "3",
+    "am.": "AM."
+   }
+  },
+  {
+   "key": "n2",
+   "voice": "am_puck",
+   "speed": 1.05,
+   "gap": 0.25,
+   "text": "Suspect number one. Obviously."
+  },
+  {
+   "key": "g1",
+   "voice": "am_michael",
+   "speed": 1.15,
+   "gap": 0.55,
+   "ghost": true,
+   "text": "It wasn't me!"
+  },
+  {
+   "key": "n3",
+   "voice": "am_puck",
+   "speed": 1.1,
+   "gap": 1.0,
+   "text": "That's what they all say. So I set a trap."
+  },
+  {
+   "key": "n4",
+   "voice": "am_puck",
+   "speed": 1.0,
+   "gap": 1.9,
+   "text": "Three AM. Something walked in.",
+   "subs": {
+    "three": "3",
+    "am.": "AM."
+   }
+  },
+  {
+   "key": "n5",
+   "voice": "am_puck",
+   "speed": 0.95,
+   "gap": 1.0,
+   "text": "Wait."
+  },
+  {
+   "key": "n6",
+   "voice": "am_puck",
+   "speed": 0.95,
+   "gap": 0.65,
+   "text": "That's me."
+  },
+  {
+   "key": "g2",
+   "voice": "am_michael",
+   "speed": 0.95,
+   "gap": 0.9,
+   "ghost": true,
+   "text": "Told you."
+  },
+  {
+   "key": "q",
+   "voice": "am_puck",
+   "speed": 1.1,
+   "gap": 0.0,
+   "outro": true,
+   "text": "Case two. Who stole the TV remote?"
+  }
+ ],
+ "display_subs": {},
+ "keywords": {
+  "stealing": "red",
+  "cookies.": "yellow",
+  "3": "red",
+  "am.": "red",
+  "suspect": "yellow",
+  "obviously.": "yellow",
+  "wasn't": "red",
+  "trap.": "yellow",
+  "something": "red",
+  "walked": "red",
+  "wait.": "yellow",
+  "me.": "red",
+  "told": "yellow",
+  "you.": "yellow",
+  "remote?": "yellow"
+ },
+ "outro": {
+  "dur": 2.5,
+  "headline": "CASE #2 TOMORROW",
+  "question": "WHO STOLE THE TV REMOTE?",
+  "handle": "@GHOSTMODETALES",
+  "follow_sub": "TO SOLVE CASE #2"
+ },
+ "sfx": [
+  {
+   "id": "click",
+   "at": 0.0,
+   "kind": "clunk",
+   "gain": 0.4
+  },
+  {
+   "id": "f0",
+   "at": 0.0,
+   "kind": "thump",
+   "gain": 0.4
+  },
+  {
+   "id": "tick1",
+   "at": "n1 + 2.2",
+   "kind": "tick",
+   "gain": 0.3
+  },
+  {
+   "id": "tick2",
+   "at": "n1 + 2.7",
+   "kind": "tick",
+   "gain": 0.3
+  },
+  {
+   "id": "whip1",
+   "at": "n2 - 0.05",
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.25
+  },
+  {
+   "id": "creak",
+   "at": "n2 + 0.4",
+   "kind": "creak",
+   "len": 0.8,
+   "gain": 0.25
+  },
+  {
+   "id": "sting1",
+   "at": "n2 + 1.05",
+   "kind": "hit",
+   "gain": 0.4,
+   "stinger": true
+  },
+  {
+   "id": "squeak",
+   "at": "g1 + 0.05",
+   "kind": "squeak",
+   "gain": 0.2
+  },
+  {
+   "id": "pop",
+   "at": "n3 + 1.55",
+   "kind": "pop",
+   "gain": 0.25
+  },
+  {
+   "id": "plate",
+   "at": "n3 + 1.85",
+   "kind": "ding",
+   "gain": 0.12
+  },
+  {
+   "id": "off",
+   "at": "n4 - 0.14",
+   "kind": "clunk",
+   "gain": 0.35
+  },
+  {
+   "id": "rec",
+   "at": "n4 - 0.05",
+   "kind": "ping",
+   "gain": 0.15
+  },
+  {
+   "id": "hum",
+   "at": "n4",
+   "kind": "hum",
+   "len": 4.2,
+   "gain": 0.06
+  },
+  {
+   "id": "st1",
+   "at": "n4 + 1.3",
+   "kind": "step",
+   "gain": 0.35
+  },
+  {
+   "id": "st2",
+   "at": "n4 + 1.7",
+   "kind": "step",
+   "gain": 0.35
+  },
+  {
+   "id": "st3",
+   "at": "n4 + 2.1",
+   "kind": "step",
+   "gain": 0.35
+  },
+  {
+   "id": "st4",
+   "at": "n4 + 2.5",
+   "kind": "step",
+   "gain": 0.35
+  },
+  {
+   "id": "crunch",
+   "at": "n4 + 3.4",
+   "kind": "crunch",
+   "gain": 0.4
+  },
+  {
+   "id": "riser",
+   "at": "n5 - 0.6",
+   "kind": "riser",
+   "len": 0.6,
+   "gain": 0.15
+  },
+  {
+   "id": "glitch",
+   "at": "n5 - 0.1",
+   "kind": "glitch",
+   "len": 0.25,
+   "gain": 0.25
+  },
+  {
+   "id": "sting2",
+   "at": "n6 + 0.05",
+   "kind": "hit",
+   "gain": 0.45,
+   "stinger": true
+  },
+  {
+   "id": "zoom",
+   "at": "n6 + 0.05",
+   "kind": "whip",
+   "len": 0.2,
+   "gain": 0.22
+  },
+  {
+   "id": "crumb",
+   "at": "n6 + 0.8",
+   "kind": "crunch",
+   "gain": 0.2
+  },
+  {
+   "id": "boing",
+   "at": "g2 - 0.15",
+   "kind": "boing",
+   "gain": 0.25
+  },
+  {
+   "id": "slap",
+   "at": "g2 + 0.85",
+   "kind": "thud",
+   "gain": 0.35
+  },
+  {
+   "id": "outro_pop",
+   "at": "END + 0.05",
+   "kind": "pop",
+   "gain": 0.25
+  },
+  {
+   "id": "loop_whip",
+   "at": "DUR - 0.25",
+   "kind": "whip",
+   "len": 0.3,
+   "gain": 0.25
+  }
+ ],
+ "bed": {
+  "rumble_gain": 0.03,
+  "hiss_gain": 0.004,
+  "passby_every_s": 5.0,
+  "passby_gain": 0.0,
+  "drone_gain": 0.0,
+  "music": "mystery",
+  "music_gain": 0.11
+ }
+}
