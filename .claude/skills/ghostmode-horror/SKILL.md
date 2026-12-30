@@ -76,3 +76,44 @@ Cloud-only, free, iPhone-managed. Never publish before the owner approves. Never
 - Download with `gh api -H "Accept: application/octet-stream" repos/ghostmodetales/Ghostmode/releases/assets/<id>`.
 - Verify: `ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 <mp4>` → `1080,1920`. Then SendUserFile + the Release link. **Wait for the owner's approval before publishing.**
 - PNG textures need `git add -f` (there is a global `*.png` ignore).
+
+## Premium v3 visual upgrades (owner brief 2026-12-30). Apply to EVERY future episode
+Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashwood.py`. The reference is `horror3d/itt/showcase/scene.py`.
+**Hair (v3):**
+- `scalp_cover()` lays 20–22 wide overlapping clumps from the crown out to a per-direction hairline (`_hairline(front, side, back)`), so no bare cap ever shows. Style layers sit on top: bob = 2 side/back layers + a swept fringe; bun = swept-back locks + face-framing strands; short = layered sides + a forward quiff; ring = grey tufts.
+- The cap underneath is smaller (r×0.92) and darker (0.72× hair colour, no shine). It reads as depth between clumps. It always ends ABOVE the clump tips.
+- `hair_mat`: 3 soft grooves per lock (not 7, which looks like straw), bump 0.16, a root→tip ramp, a shine band and AO crevices.
+- One edge-only `fine_layer`. No flyaways (they look messy).
+- QC: `itt/r6/headshot.py -- --cast kid,mom,dad,pell --out <dir>` (3/4, side and back). LOOK before using.
+**Faces:** every atlas is 6144² (about 1230 px per expression) with the same construction for the cast and extras. Never mix atlas sizes in one episode.
+**Clothing:**
+- Textures are painted at 512 px/stud.
+- `weave_over` bakes fabric micro-structure into the map: knit for hoodies and cardigans, twill for denim, plain for the rest. Skin areas stay smooth.
+- `plaid()` is a real blended tartan (dark bands, darker crossings, cream over-check lines). Never use alpha rects.
+- `cloth_mat`: bump from the map's own luminance (seams and stitches catch light), fibre noise, AO crevice multiply (AO 0.62→1).
+**3D accessories (`Avatar._accessories`):**
+- The colours come from `assets/r6/accent.json`, written by `r6_tex.py`.
+- Hoodies get a rolled hood collar, a hood pouch on the back, and drawstrings with metal aglets (`r6.tube`).
+- Every jeans or trousers design gets sneaker or shoe soles and toe caps.
+- `watch=True` adds a wristwatch (Dad). `earrings=True` adds earrings (Mom).
+- `accessories=False` turns them all off.
+**Lighting:**
+- `av.face_light(key=4, rim=24, side=1)` adds a soft area key in front of the face and a cool rim behind. Both are parented to the head and LIGHT-LINKED to that character only, so sets stay moody while faces read at night.
+  - Use key 3–6 W on the narrator, 2–3 on the Guest (his grin must read), and 0 when a silhouette is the point.
+  - Test it with `itt/r6/nightlight.py`, which renders the same shot off and on.
+- `av.contact_shadow()` adds a soft radial disc under the feet that follows gait and is invisible to bounces.
+- AO is in every cloth/hair shader. Exteriors use `AgX - Medium High Contrast` at exposure 0.45 with a moon sun of 0.55, a sky fill area light of 120 W and warm practicals (porch, windows, streetlights). Night skies are lavender-blue (`sky_world` top 0.02/0.03/0.09, horizon 0.12/0.1/0.22), never black.
+- **f-stop floor is now 4.0** (it was 2.8). Use a negative value only for a deliberate shallow-focus reveal.
+**Outdoor kit (`ashwood.py`):**
+- `street(tag, length, y)`: asphalt, dashed yellow centre line, white edge lines, curbs, sidewalk slabs with joints, grass verges.
+  - After `yard()`, hide `<tag>street` and `<tag>curb`, and use `fence_on=False` so they don't overlap.
+- `hedge`, `bush(flowers=…)`, `flower_bed`, `hydrant`, `sign('STOP')`, `utility_poles(xs)` (crossarms, insulators, sagging wires).
+- `house_details` adds gutters and downspouts, a foundation band, a brass house number, a porch-light fixture, a door mat and flower pots.
+- A neighbour house goes in `with A.Set('n1', (12.5, 0.5, 0)):`.
+**Motion and framing:**
+- `av.idle(t0, t1, amp, seed, arms)` gives a living hold: breathing, a weight shift hip to hip, head drift. Put it under every hold longer than 1 s, then layer face, look and pose on top.
+- `ease_reach` is a reach with anticipation, overshoot and settle.
+- A body turn is eased: `place(t, None, rz)` then `place(t + 0.5, None, rz2, interp='BEZIER')`, with the head leading.
+- `r6.frame_check(cam, [avatars], frames)` projects every head and flags edge crops, heads under the HUD/caption bands, and tiny heads. Run it with `--qc 1` before any stills (it takes seconds and renders nothing). Only a deliberate OTS edge may remain.
+  - This re-implements the idea of snx mod_camqa (MIT).
+- MCU in portrait: the camera is ≥ 2.2 m from a kid at 30–34 mm. Closer than that crops the head (the sensor fits the 1920 side).

@@ -283,3 +283,18 @@ Measured: about 38 s/frame on a runner for a simple street. Scene build is about
   - The demo bedroom shots (A–E) are the reference for close coverage.
 - **Render farm:** `render-3d.yml` now takes `start` and `join`, so a 2,900-frame episode runs as two 20-job parts that each fit the 340-min job limit.
 - **Research:** pacing study (public metadata only, nothing watched) in `data/itt-research.md`; Blocko raw rows in `horror3d/itt/research/blocko_shorts_2026-12-29.tsv`.
+
+## Premium v3 look (owner brief 2026-12-30). Permanent for all future ITT episodes
+- The goal is premium blocky-avatar horror quality. **Keep** the engine, skills, R6 rigs, the storytelling format, the blue GhostModeTales hoodie and the protagonist. The niche is strictly scary supernatural In This Town stories: disturbing rules, psychological suspense, escalating danger, unpredictable endings. No comedy.
+- Every v3 upgrade is listed in `.claude/skills/ghostmode-horror/SKILL.md` → "Premium v3 visual upgrades":
+  - scalp-covering layered hair
+  - 6144 face atlases for everyone
+  - 512 px/stud woven fabric and a real tartan
+  - 3D hood, cords, soles, watch and earrings
+  - light-linked face key + rim per character, and contact shadows
+  - f-stop floor 4
+  - the street kit and house details
+  - `idle`/`ease_reach`
+  - the `frame_check` framing QC
+- Reference scene: `horror3d/itt/showcase/scene.py` (a 7 s night street, release `itt-r6v3-showcase-<run>`).
+- Workflow per episode: `--qc 1` (framing) → stills sheet → fix → farm render → ffprobe `1080,1920` → deliver for approval. **Never publish without the owner's approval.**
