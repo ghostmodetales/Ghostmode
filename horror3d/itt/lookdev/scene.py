@@ -70,6 +70,8 @@ else:                                               # game night: cool moon + br
     hz.light('AREA', 'skyfill', (0, -8, 8), 160, (0.45, 0.55, 1.0), size=12, rot=(R(30), 0, 0))
     A.sky_world(top=(0.05, 0.08, 0.22), horizon=(0.16, 0.22, 0.45), strength=1.0)
 
+if os.environ.get('LOOKDEV_ENV_ONLY'):          # reuse the approved environment + lighting (character turnarounds)
+    raise SystemExit(0)
 # ---------------------------------------------------------------- the same action in every look
 kw = dict(variant='R6C', look='game') if GAME else dict(variant='R6C')
 lily = r6.Avatar('lily', 'kid', (-1.2, -0.4, 0.14), 0.0, **kw)

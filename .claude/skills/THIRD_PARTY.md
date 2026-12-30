@@ -11,6 +11,7 @@ install.sh pipes a remote script and was NOT executed). Only text/code files wer
 
 Excluded on purpose:
 - roblox-reels audio (numbers-bgm.mp3, in-this-town-huss.mp3, huss-huss-huss.mp3): no licence statement, so not cleared for commercial use.
-- snx-style's SoftGB starter rig and Sketchfab downloads: not used; Ghostmode uses its own original R6 models (horror3d/lib/r6.py).
+- Sketchfab downloads: not used.
+- SoftGB "Roblox Starter Rigs" v1.2 (owner's $0 checkout, 2026-12-30): `Starter_Blocky_Rig.blend` IS used as the R6 body (personal + commercial use allowed). Redistribution is prohibited, so it lives outside the repo (`SOFTGB_DIR`) and is never committed or uploaded. Its add-on was not run. Its "Roblox HD Faces" are not used (platform-owned face designs); our own decals are used instead. See horror3d/itt/softgb/README.md.
 - animate-roblox-characters needs an interactive desktop Blender + MCP server: kept as reference only.
 - roblox-reels / roblox-style-video catalog-search and Roblox Studio steps: not used (no game assets, no game branding).

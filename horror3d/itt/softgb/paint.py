@@ -1,0 +1,349 @@
+"""Original GhostModeTales clothing + classic-style face decals for the SoftGB Blocky R6 rig.
+
+The SoftGB rig (personal + commercial use, NO redistribution) is NOT in this repo. This script only reads a geometry
+dump of it (uvw.json from dump_uv.py: rest-pose world coords + 'Faceless' UVs) and paints OUR OWN art into that layout:
+each body face is drawn as a flat 2D tile (classic shirt/pants look), then baked into the rig's UV atlas by 3D position.
+
+  python3 paint.py <uvw.json> <outdir> [char ...]     -> <outdir>/<char>_body.png (2048) + <char>_face_<expr>.png (2000)
+
+Rig space: faces +Y, right arm at +X, legs z 0-2, torso z 2-4 (x -1..1, y -0.5..0.5), arms x +-1..2, head z 3.9-5.1.
+"""
+import sys, os, json, math
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+PX = 256                     # tile pixels per stud
+ATLAS = 2048
+
+
+def rgb(h):
+    h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def shade(c, k):
+    return tuple(max(0, min(255, int(v * k))) for v in c)
+
+
+# ------------------------------------------------------------------ characters (original designs)
+CAST = {
+    # narrator: the GhostModeTales hoodie (royal blue, white cords, kangaroo pocket, small Boo print), jeans, white sneakers
+    'kid': dict(skin='#E8B48C', top='hoodie', top_c='#2F62C8', trim='#F2F2F2', pants='jeans', pants_c='#3B5D8F',
+                shoe='#F4F4F4', stripe='#D23A3A', face=dict(lash=True, brow='#4A2A18', mouth='#3A1A14'), print_boo=True),
+    # mom: sage cardigan over a cream tee, charcoal trousers, brown flats
+    'mom': dict(skin='#D9A27A', top='cardigan', top_c='#5E8F6E', trim='#EFE6D2', pants='trousers', pants_c='#3A3846',
+                shoe='#6E3A28', stripe=None, face=dict(lash=True, brow='#3A2014', mouth='#4A1A16', lips='#B0504A')),
+    # Mr. Pell, the photo-shop owner: white shirt, brown waistcoat, red tie, grey trousers, dark shoes, glasses
+    'pell': dict(skin='#E2B496', top='vest', top_c='#7A4A2A', trim='#F2EFE8', tie='#B02A30', pants='trousers', pants_c='#6E6C6A',
+                 shoe='#2A1C14', stripe=None, face=dict(glasses=True, brow='#8A8A8A', mouth='#3A1A14', stache='#9A9A9A')),
+}
+
+
+# ------------------------------------------------------------------ tiles: one flat image per body face
+def tile(w, h, col):
+    return Image.new('RGB', (max(1, int(w * PX)), max(1, int(h * PX))), col)
+
+
+def soft_noise(im, amt=6, seed=1):
+    """very light, even cloth grain (game texture, not photo fabric)"""
+    a = np.asarray(im).astype(np.float32)
+    rng = np.random.default_rng(seed)
+    n = rng.normal(0, 1, (a.shape[0] // 4 + 1, a.shape[1] // 4 + 1)).astype(np.float32)
+    n = np.kron(n, np.ones((4, 4), np.float32))[:a.shape[0], :a.shape[1]]
+    a += n[..., None] * amt
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def seam(d, pts, col, w=3):
+    d.line(pts, fill=col, width=w)
+
+
+def boo_print(d, cx, cy, s):
+    """small Boo chest print: domed white ghost with a wavy hem, nub arms, oval eyes, blush (s = height in px)"""
+    w = s * 0.8; ol = (150, 170, 205); wh = (250, 250, 252)
+    top, bot = cy - s / 2, cy + s * 0.32
+    for col, g in ((ol, 5), (wh, 0)):
+        d.ellipse([cx - w / 2 - g, top - g, cx + w / 2 + g, top + w + g], fill=col)
+        d.rectangle([cx - w / 2 - g, top + w / 2, cx + w / 2 + g, bot], fill=col)
+        for sx in (-1, 1):
+            d.ellipse([cx + sx * w * 0.5 - s * 0.1 - g, cy - s * 0.02 - g, cx + sx * w * 0.5 + s * 0.1 + g, cy + s * 0.14 + g], fill=col)
+        for k in range(3):
+            x0 = cx - w / 2 + k * w / 3
+            d.ellipse([x0 - g, bot - w / 6 - g, x0 + w / 3 + g, bot + w / 6 + g], fill=col)
+    for sx in (-1, 1):
+        ex = cx + sx * w * 0.19
+        d.ellipse([ex - s * 0.075, cy - s * 0.2, ex + s * 0.075, cy + s * 0.04], fill=(24, 24, 30))
+        d.ellipse([ex - s * 0.045, cy - s * 0.17, ex, cy - s * 0.1], fill=(255, 255, 255))
+        d.ellipse([cx + sx * w * 0.33 - s * 0.06, cy + s * 0.05, cx + sx * w * 0.33 + s * 0.06, cy + s * 0.11], fill=(244, 160, 180))
+
+
+def torso_tiles(c):
+    top = rgb(c['top_c']); trim = rgb(c['trim']); dark = shade(top, 0.78)
+    T = {}
+    f = tile(2, 2, top); d = ImageDraw.Draw(f); W, H = f.size
+    if c['top'] == 'hoodie':
+        d.rectangle([0, H - 0.18 * PX, W, H], fill=dark)                                     # ribbed waistband
+        for x in range(0, W, 10):
+            d.line([x, H - 0.18 * PX, x, H], fill=shade(top, 0.7), width=2)
+        d.rounded_rectangle([0.42 * PX, H - 0.86 * PX, W - 0.42 * PX, H - 0.24 * PX], radius=18, fill=shade(top, 0.92), outline=dark, width=5)   # kangaroo pocket
+        d.line([0.42 * PX, H - 0.62 * PX, 0.42 * PX, H - 0.3 * PX], fill=shade(top, 0.6), width=6)
+        d.line([W - 0.42 * PX, H - 0.62 * PX, W - 0.42 * PX, H - 0.3 * PX], fill=shade(top, 0.6), width=6)
+        d.polygon([(0.62 * PX, 0), (W - 0.62 * PX, 0), (W / 2, 0.36 * PX)], fill=dark)        # hood neckline V
+        d.polygon([(0.7 * PX, 0), (W - 0.7 * PX, 0), (W / 2, 0.26 * PX)], fill=shade(top, 0.55))
+        for sx in (-1, 1):                                                                     # drawstrings
+            x = W / 2 + sx * 0.2 * PX
+            d.line([x, 0.2 * PX, x + sx * 6, 0.82 * PX], fill=trim, width=9)
+            d.rounded_rectangle([x + sx * 6 - 7, 0.82 * PX, x + sx * 6 + 7, 0.92 * PX], radius=4, fill=(190, 190, 196))
+        if c.get('print_boo'):
+            boo_print(d, W / 2 - 0.52 * PX, 0.7 * PX, 0.44 * PX)                               # small print on the wearer's left chest
+    elif c['top'] == 'cardigan':
+        tee = trim
+        d.polygon([(0.64 * PX, 0), (W - 0.64 * PX, 0), (W - 0.74 * PX, H), (0.74 * PX, H)], fill=tee)           # open front
+        d.arc([0.7 * PX, -0.3 * PX, W - 0.7 * PX, 0.3 * PX], 0, 180, fill=shade(tee, 0.8), width=6)          # tee neckline
+        for sx in (0, 1):
+            x0 = 0.64 * PX if sx == 0 else W - 0.74 * PX
+            d.rectangle([x0, 0, x0 + 0.1 * PX, H], fill=shade(top, 0.84))                                  # button band
+            for k in range(4):
+                bx = x0 + 0.05 * PX + (0.04 * PX if sx == 0 else -0.04 * PX)
+                if sx == 0:
+                    d.ellipse([bx - 9, (0.4 + k * 0.42) * PX - 9, bx + 9, (0.4 + k * 0.42) * PX + 9], fill=(232, 222, 200))
+        d.rectangle([0, H - 0.14 * PX, W, H], fill=shade(top, 0.84))
+        for x in range(0, W, 9):
+            d.line([x, H - 0.14 * PX, x, H], fill=shade(top, 0.74), width=2)
+    elif c['top'] == 'vest':
+        shirt = trim
+        d.rectangle([0, 0, W, H], fill=shirt)
+        d.polygon([(0.0, 0.0), (0.6 * PX, 0.0), (W / 2, 1.0 * PX), (W / 2, H), (0, H)], fill=top)            # waistcoat panels
+        d.polygon([(W, 0.0), (W - 0.6 * PX, 0.0), (W / 2, 1.0 * PX), (W / 2, H), (W, H)], fill=top)
+        d.line([(W / 2, 1.0 * PX), (W / 2, H)], fill=shade(top, 0.6), width=5)
+        for k in range(3):
+            d.ellipse([W / 2 + 14 - 8, (1.15 + k * 0.26) * PX - 8, W / 2 + 14 + 8, (1.15 + k * 0.26) * PX + 8], fill=(214, 186, 120))
+        d.polygon([(W / 2 - 0.1 * PX, 0.1 * PX), (W / 2 + 0.1 * PX, 0.1 * PX), (W / 2 + 0.06 * PX, 0.2 * PX), (W / 2 - 0.06 * PX, 0.2 * PX)], fill=rgb(c['tie']))
+        d.polygon([(W / 2 - 0.07 * PX, 0.2 * PX), (W / 2 + 0.07 * PX, 0.2 * PX), (W / 2 + 0.11 * PX, 0.95 * PX), (W / 2, 1.05 * PX), (W / 2 - 0.11 * PX, 0.95 * PX)], fill=rgb(c['tie']))
+        d.polygon([(0.62 * PX, 0), (W / 2 - 0.1 * PX, 0.1 * PX), (W / 2 - 0.2 * PX, 0.2 * PX)], fill=shade(shirt, 0.84))   # collar
+        d.polygon([(W - 0.62 * PX, 0), (W / 2 + 0.1 * PX, 0.1 * PX), (W / 2 + 0.2 * PX, 0.2 * PX)], fill=shade(shirt, 0.84))
+        d.rectangle([0.22 * PX, 1.22 * PX, 0.62 * PX, 1.28 * PX], fill=shade(top, 0.6))                         # welt pockets
+        d.rectangle([W - 0.62 * PX, 1.22 * PX, W - 0.22 * PX, 1.28 * PX], fill=shade(top, 0.6))
+    T['front'] = f
+    b = tile(2, 2, top); d = ImageDraw.Draw(b); W, H = b.size
+    if c['top'] == 'hoodie':
+        d.rectangle([0, H - 0.18 * PX, W, H], fill=dark)
+        d.rounded_rectangle([0.34 * PX, -0.2 * PX, W - 0.34 * PX, 0.62 * PX], radius=40, fill=shade(top, 0.9), outline=dark, width=5)  # hood lying on the back
+        d.line([W / 2, 0, W / 2, 0.55 * PX], fill=dark, width=4)
+    elif c['top'] == 'vest':
+        d.rectangle([0, 0, W, H], fill=shade(top, 0.86))
+        d.rectangle([0.5 * PX, 1.3 * PX, W - 0.5 * PX, 1.4 * PX], fill=shade(top, 0.6))                         # back belt
+        d.rectangle([0.7 * PX, 0, W - 0.7 * PX, 0.12 * PX], fill=trim)
+    else:
+        d.rectangle([0, H - 0.14 * PX, W, H], fill=shade(top, 0.84))
+    T['back'] = b
+    for k in ('left', 'right'):
+        s = tile(1, 2, top if c['top'] != 'vest' else top); d = ImageDraw.Draw(s); W, H = s.size
+        if c['top'] == 'hoodie':
+            d.rectangle([0, H - 0.18 * PX, W, H], fill=dark)
+        seam(d, [(W / 2, 0), (W / 2, H)], shade(top, 0.82), 4)
+        T[k] = s
+    T['top'] = tile(2, 1, shade(top, 0.95)); T['bottom'] = tile(2, 1, shade(rgb(c['pants_c']), 0.9))
+    return T
+
+
+def arm_tiles(c, side):
+    top = rgb(c['top_c']); skin = rgb(c['skin'])
+    sleeve = rgb(c['trim']) if c['top'] == 'vest' else top          # Mr. Pell: white shirt sleeves under the waistcoat
+    T = {}
+    for k in ('front', 'back', 'left', 'right'):
+        t = tile(1, 2, sleeve); d = ImageDraw.Draw(t); W, H = t.size
+        d.rectangle([0, H - 0.3 * PX, W, H], fill=skin)                                  # the hand = bottom of the block
+        cuff = shade(sleeve, 0.8) if c['top'] != 'vest' else shade(sleeve, 0.9)
+        d.rectangle([0, H - 0.46 * PX, W, H - 0.3 * PX], fill=cuff)
+        if c['top'] in ('hoodie', 'cardigan'):
+            for x in range(0, W, 10):
+                d.line([x, H - 0.46 * PX, x, H - 0.3 * PX], fill=shade(sleeve, 0.7), width=2)
+        if k in ('front', 'back'):
+            seam(d, [(W / 2, 0.1 * PX), (W / 2, H - 0.5 * PX)], shade(sleeve, 0.86), 3)
+        T[k] = t
+    T['top'] = tile(1, 1, sleeve); T['bottom'] = tile(1, 1, skin)
+    return T
+
+
+def leg_tiles(c, side):
+    pc = rgb(c['pants_c']); sh = rgb(c['shoe'])
+    T = {}
+    for k in ('front', 'back', 'left', 'right'):
+        t = tile(1, 2, pc); d = ImageDraw.Draw(t); W, H = t.size
+        if c['pants'] == 'jeans':
+            seam(d, [(W * (0.9 if side == 'r' else 0.1), 0), (W * (0.9 if side == 'r' else 0.1), H)], (214, 168, 70), 3)   # outer seam stitching
+            if k == 'front':
+                d.line([(W * 0.12, 0.08 * PX), (W * 0.5, 0.3 * PX)], fill=shade(pc, 0.7), width=5)                         # front pocket
+            d.rectangle([0, H - 0.4 * PX, W, H - 0.32 * PX], fill=shade(pc, 0.8))                                          # turned-up hem
+        else:
+            seam(d, [(W / 2, 0), (W / 2, H - 0.3 * PX)], shade(pc, 0.8), 4)                                               # trouser crease
+        ht = 0.3 if c['pants'] == 'jeans' else 0.22
+        d.rectangle([0, H - ht * PX, W, H], fill=sh)                                                                      # shoes
+        d.rectangle([0, H - 0.07 * PX, W, H], fill=shade(sh, 0.78) if sum(sh) > 600 else shade(sh, 0.6))                  # sole line
+        if c.get('stripe') and k in ('left', 'right'):
+            d.line([(W * 0.15, H - 0.12 * PX), (W * 0.85, H - 0.22 * PX)], fill=rgb(c['stripe']), width=10)
+        if k == 'front' and c['pants'] == 'jeans':
+            d.line([(W * 0.2, H - 0.24 * PX), (W * 0.8, H - 0.24 * PX)], fill=(200, 200, 205), width=4)                     # lace line
+        T[k] = t
+    T['top'] = tile(1, 1, pc); T['bottom'] = tile(1, 1, shade(sh, 0.6))
+    return T
+
+
+def head_tiles(c):
+    sk = rgb(c['skin'])
+    return {k: tile(1.2, 1.2, sk) for k in ('front', 'back', 'left', 'right', 'top', 'bottom')}
+
+
+# ------------------------------------------------------------------ face decals (classic style, original drawings)
+EXPR = ('neutral', 'smile', 'uneasy', 'scared', 'terrified', 'blink')
+
+
+def face(c, expr):
+    """2000 px transparent decal. Classic style: solid black vertical oval eyes with one hard catchlight, short thick
+    brows, a thin line mouth. No iris colour, no blush, no lid shading."""
+    F = c['face']; S = 2000
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    ink = (18, 16, 18, 255); cx, ey = 981, 860
+    ew, eh, gap = 62, 118, 150
+    if expr in ('scared', 'terrified'):
+        ew, eh = (74, 138) if expr == 'scared' else (84, 156)
+    for sx in (-1, 1):
+        x = cx + sx * gap
+        if expr == 'blink':
+            d.line([x - 60, ey + 20, x + 60, ey + 20], fill=ink, width=22)
+            continue
+        if expr == 'terrified':                                     # white ring of panic around a small pupil
+            d.ellipse([x - ew - 22, ey - eh - 22, x + ew + 22, ey + eh + 22], fill=ink)
+            d.ellipse([x - ew, ey - eh, x + ew, ey + eh], fill=(255, 255, 255, 255))
+            d.ellipse([x - 30, ey - 34, x + 30, ey + 34], fill=ink)
+        else:
+            d.ellipse([x - ew, ey - eh, x + ew, ey + eh], fill=ink)
+            d.ellipse([x - ew * 0.55, ey - eh * 0.62, x - ew * 0.05, ey - eh * 0.2], fill=(255, 255, 255, 255))
+        if F.get('lash') and expr != 'blink':
+            d.line([x + sx * ew * 0.6, ey - eh * 0.78, x + sx * (ew + 34), ey - eh - 24], fill=ink, width=16)
+        # brows
+        by = ey - eh - 70
+        bc = rgb(F['brow']) + (255,)
+        if expr in ('uneasy', 'scared', 'terrified'):              # worried: inner ends up
+            d.line([x - sx * 70, by - 26, x + sx * 70, by + 14], fill=bc, width=30)
+        else:
+            d.line([x - 70, by, x + 70, by], fill=bc, width=28)
+    if F.get('glasses'):
+        gc = (34, 26, 22, 255)
+        for sx in (-1, 1):
+            x = cx + sx * gap
+            d.rounded_rectangle([x - 118, ey - 120, x + 118, ey + 112], radius=40, outline=gc, width=22)
+        d.line([cx - 32, ey - 30, cx + 32, ey - 30], fill=gc, width=20)
+    my = 1245
+    mc = rgb(F.get('lips') or F['mouth']) + (255,)
+    if F.get('stache'):
+        st = rgb(F['stache']) + (255,)
+        d.chord([cx - 150, my - 120, cx + 150, my + 10], 180, 360, fill=st)
+        my += 40
+    if expr == 'smile':
+        d.arc([cx - 150, my - 140, cx + 150, my + 60], 20, 160, fill=mc, width=26)
+    elif expr == 'neutral' or expr == 'blink':
+        d.arc([cx - 110, my - 90, cx + 110, my + 30], 40, 140, fill=mc, width=24)
+    elif expr == 'uneasy':
+        d.line([cx - 80, my, cx + 70, my - 14], fill=mc, width=24)
+    elif expr == 'scared':
+        d.ellipse([cx - 52, my - 50, cx + 52, my + 80], fill=mc)
+    elif expr == 'terrified':
+        d.chord([cx - 120, my - 70, cx + 120, my + 170], 180, 360, fill=mc)
+        d.rectangle([cx - 120, my + 40, cx + 120, my + 50], fill=(0, 0, 0, 0))
+        d.ellipse([cx - 120, my - 40, cx + 120, my + 150], fill=mc)
+        d.rectangle([cx - 80, my - 40, cx + 80, my - 8], fill=(250, 250, 250, 255))
+    k = 1.6; c0 = (981, 1010)                   # enlarge about the face centre: features fill the front like classic decals
+    return im.transform((S, S), Image.AFFINE, (1 / k, 0, c0[0] - c0[0] / k, 0, 1 / k, c0[1] - c0[1] / k), resample=Image.BICUBIC)
+
+
+# ------------------------------------------------------------------ bake tiles into the rig UV atlas by 3D position
+PART = {'Torso': ('torso', (-1, 1), (-0.5, 0.5), (2, 4)), 'Right Arm': ('arm_r', (1, 2), (-0.5, 0.5), (2, 4)),
+        'Left Arm': ('arm_l', (-2, -1), (-0.5, 0.5), (2, 4)), 'Right Leg': ('leg_r', (0, 1), (-0.5, 0.5), (0, 2)),
+        'Left Leg': ('leg_l', (-1, 0), (-0.5, 0.5), (0, 2)), 'Head': ('head', (-0.6, 0.6), (-0.6, 0.6), (3.9, 5.1))}
+
+
+def face_st(n, p, bx, by, bz):
+    """dominant face + (s, t) in [0,1] as seen from outside that face (s left->right, t bottom->top)"""
+    ax = int(np.argmax(np.abs(n))); sg = n[ax] > 0
+    x, y, z = p
+    X = (x - bx[0]) / (bx[1] - bx[0]); Y = (y - by[0]) / (by[1] - by[0]); Z = (z - bz[0]) / (bz[1] - bz[0])
+    if ax == 1:
+        return ('front', 1 - X, Z) if sg else ('back', X, Z)
+    if ax == 0:
+        return ('right', Y, Z) if sg else ('left', 1 - Y, Z)       # 'right' = the wearer's right side (+X)
+    return ('top', 1 - X, Y) if sg else ('bottom', 1 - X, 1 - Y)
+
+
+def bake(uvw, tiles_for, out_path, skin):
+    A = np.zeros((ATLAS, ATLAS, 3), np.float32); M = np.zeros((ATLAS, ATLAS), bool)
+    A[:] = rgb(skin)
+    for obj, rec in uvw.items():
+        if obj not in PART or rec.get('hide'):
+            continue
+        key, bx, by, bz = PART[obj]
+        T = tiles_for(key)
+        arrs = {k: np.asarray(v).astype(np.float32) for k, v in T.items()}
+        for f in rec['uvs']['Faceless']:
+            uv = np.array(f['uv']); co = np.array(f['co']); n = np.array(f['n'])
+            for i in range(1, len(uv) - 1):
+                tri = [0, i, i + 1]
+                P = uv[tri] * [ATLAS, ATLAS]; P[:, 1] = ATLAS - P[:, 1]
+                x0, y0 = np.floor(P.min(0)).astype(int) - 1; x1, y1 = np.ceil(P.max(0)).astype(int) + 1
+                x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, ATLAS - 1), min(y1, ATLAS - 1)
+                if x1 < x0 or y1 < y0:
+                    continue
+                gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+                (ax_, ay_), (bx_, by_), (cx_, cy_) = P
+                den = (by_ - cy_) * (ax_ - cx_) + (cx_ - bx_) * (ay_ - cy_)
+                if abs(den) < 1e-9:
+                    continue
+                l1 = ((by_ - cy_) * (gx - cx_) + (cx_ - bx_) * (gy - cy_)) / den
+                l2 = ((cy_ - ay_) * (gx - cx_) + (ax_ - cx_) * (gy - cy_)) / den
+                l3 = 1 - l1 - l2
+                ins = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+                if not ins.any():
+                    continue
+                W3 = co[tri]
+                px = l1[ins] * W3[0, 0] + l2[ins] * W3[1, 0] + l3[ins] * W3[2, 0]
+                py = l1[ins] * W3[0, 1] + l2[ins] * W3[1, 1] + l3[ins] * W3[2, 1]
+                pz = l1[ins] * W3[0, 2] + l2[ins] * W3[1, 2] + l3[ins] * W3[2, 2]
+                fname, s, t = face_st(n, (px, py, pz), bx, by, bz)
+                im = arrs[fname]; h, w = im.shape[:2]
+                sx = np.clip((s * w).astype(int), 0, w - 1); ty = np.clip(((1 - t) * h).astype(int), 0, h - 1)
+                yy, xx = gy[ins].astype(int), gx[ins].astype(int)
+                A[yy, xx] = im[ty, sx]; M[yy, xx] = True
+    # dilate painted texels into the gaps so UV seams never show the fill colour (normalised box blur of painted texels only)
+    cur = A.copy(); cm = M.copy()
+    for _ in range(8):
+        w = cm.astype(np.float32)
+        num = np.asarray(Image.fromarray(np.clip(cur * w[..., None], 0, 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(2))).astype(np.float32)
+        den = np.asarray(Image.fromarray((w * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(2))).astype(np.float32)[..., None] / 255
+        grow = (den[..., 0] > 0.04) & ~cm
+        cur[grow] = (num / np.maximum(den, 1e-3))[grow]
+        cm = cm | grow
+    img = Image.fromarray(np.clip(cur, 0, 255).astype(np.uint8))
+    img.save(out_path)
+
+
+def build(uvw_path, out, chars):
+    uvw = json.load(open(uvw_path))
+    os.makedirs(out, exist_ok=True)
+    for ch in chars:
+        c = CAST[ch]
+        cache = {}
+
+        def tiles_for(key):
+            if key not in cache:
+                cache[key] = {'torso': lambda: torso_tiles(c), 'arm_l': lambda: arm_tiles(c, 'l'), 'arm_r': lambda: arm_tiles(c, 'r'),
+                              'leg_l': lambda: leg_tiles(c, 'l'), 'leg_r': lambda: leg_tiles(c, 'r'), 'head': lambda: head_tiles(c)}[key]()
+                cache[key] = {k: soft_noise(v, 4, seed=hash(key) % 97) for k, v in cache[key].items()}
+            return cache[key]
+        bake(uvw, tiles_for, f'{out}/{ch}_body.png', c['skin'])
+        for e in EXPR:
+            face(c, e).save(f'{out}/{ch}_face_{e}.png')
+        print('painted', ch)
+
+
+if __name__ == '__main__':
+    build(sys.argv[1], sys.argv[2], sys.argv[3:] or list(CAST))
