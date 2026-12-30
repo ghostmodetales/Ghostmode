@@ -352,6 +352,21 @@ def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(2
             ell(cx + px * 0.4, ey + py * 0.4, rxe * 0.62, rye * 0.8, fill=ink)
             ell(cx + px * 0.4 - rxe * 0.18, ey + py * 0.4 - rye * 0.32, rxe * 0.2, rye * 0.18, fill=(255, 255, 255, 255))
             continue
+        if style == 'game':
+            # v4 GAME decal (owner brief 2026-12-30: classic blocky-avatar face, not anime): thick ink rim,
+            # flat white sclera, one big black pupil, one hard catchlight. No iris colour, no lid shading, no blush.
+            ell(cx, ey, rxe + 11, rye + 11, fill=ink)
+            ell(cx, ey, rxe, rye, fill=(255, 255, 255, 255))
+            pr = min(rxe, rye) * 0.66 * ((0.55 + 0.45 * ps) if e in FEAR else 1.0)
+            ell(cx + px, ey + py + 4, pr, pr * 1.12, fill=ink)
+            ell(cx + px - pr * 0.32, ey + py + 4 - pr * 0.4, pr * 0.3, pr * 0.3, fill=(255, 255, 255, 255))
+            if e in ('suspicious', 'angry') or (e == 'uneasy'):
+                lid = rye * (0.5 if e == 'suspicious' else (0.32 if e == 'angry' else 0.42))
+                d.rectangle([P(cx - rxe - 12, ey - rye - 14), P(cx + rxe + 12, ey - rye + lid)], fill=(0, 0, 0, 0))
+                d.line([P(cx - rxe - 9, ey - rye + lid), P(cx + rxe + 9, ey - rye + lid)], fill=ink, width=W(12))
+            if 'lashes' in extra:
+                d.line([P(cx + sx * rxe * 0.55, ey - rye * 0.8), P(cx + sx * (rxe * 0.55 + 20), ey - rye - 18)], fill=ink, width=W(9))
+            continue
         # expressive HD eye: ink rim, sclera with upper-lid shadow, layered iris, pupil, two catchlights
         ell(cx, ey, rxe + 6, rye + 6, fill=ink)
         ell(cx, ey, rxe, rye, fill=(252, 250, 246, 255))
@@ -392,13 +407,15 @@ def face_cell(d, ox, oy, e, style, iris, brow_c, ink=(28, 22, 24, 255), blush=(2
         bi, bo = B[i * 2], B[i * 2 + 1]
         a = P(cx - sx * 34, by + bi); b = P(cx + sx * 36, by + bo)
         mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - W(5))
-        d.line([a, mid, b], fill=brow_c + (255,), width=W(13 if style == 'classic' else 12), joint='curve')
+        d.line([a, mid, b], fill=brow_c + (255,), width=W(18 if style == 'game' else 13 if style == 'classic' else 12), joint='curve')
         for p_ in (a, b):
             d.ellipse([p_[0] - W(6), p_[1] - W(6), p_[0] + W(6), p_[1] + W(6)], fill=brow_c + (255,))
     if e in ('horrified', 'panic', 'scream', 'terrified'):           # forehead stress creases
         for k in range(2):
             d.arc([P(214, 112 + k * 15), P(298, 140 + k * 15)], 200, 340, fill=(140, 85, 70, 110), width=W(4))
-    if style != 'classic' or e in ('happy', 'smile', 'scared', 'terrified', 'shock'):
+    if style == 'game':
+        pass                                                       # game decals: no blush, no cheek tint
+    elif style != 'classic' or e in ('happy', 'smile', 'scared', 'terrified', 'shock'):
         if e not in FEAR:                                              # blood drains: no blush when afraid
             ell(256 - 118, 306, 26, 13, fill=blush); ell(256 + 118, 306, 26, 13, fill=blush)
         else:
@@ -518,8 +535,16 @@ CHARS.update({
 for _i, _c in enumerate(_SCHOOL):
     CHARS['s%d' % _i] = (lambda c, n: lambda: (hoodie(n, c, logo=False), jeans(n)))(_c, 's%d' % _i)
 
+def game_faces(chars=('kid', 'dad', 'mom', 'pell')):
+    """v4 game-look decal atlases: <char>_face_game.png (ink-dark brows)"""
+    ex = {'kid': ('lashes',), 'mom': ('lashes',), 'pell': ('glasses', 'wrinkles'), 'dad': ('stubble',)}
+    for c in chars:
+        face_atlas(c, 'game', brow=(34, 24, 18), extra=ex.get(c, ()))
+
 if __name__ == '__main__':
     L_ = {k: {'regions': v[0], 'size': v[1]} for k, v in BOX().items()}; L_['_face'] = {'grid': GRID, 'expr': EXPR}
     json.dump(L_, open(f'{OUT}/layout.json', 'w'), indent=1)
+    if sys.argv[1:2] == ['--game']:
+        game_faces(tuple(sys.argv[2:]) or ('kid', 'dad', 'mom', 'pell')); sys.exit(0)
     for c in (sys.argv[1:] or CHARS):
         CHARS[c](); print('tex', c)

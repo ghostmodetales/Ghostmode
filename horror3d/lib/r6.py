@@ -506,12 +506,16 @@ BONES_R15 = dict(BONES_R6, **{'fore_l': ('arm_l', (1.5, 0, 2.95), 0.4), 'fore_r'
                              'shin_l': ('leg_l', (0.5, 0, 1.0), 0.4), 'shin_r': ('leg_r', (-0.5, 0, 1.0), 0.4)})
 
 class Avatar:
-    def __init__(self, name, design='kid', loc=(0, 0, 0), rot_z=0.0, variant='R6', scale=1.0, face_style=None, holds=None, **ov):
-        self.name, self.variant = name, variant
+    def __init__(self, name, design='kid', loc=(0, 0, 0), rot_z=0.0, variant='R6', scale=1.0, face_style=None, holds=None, look='cinema', **ov):
+        self.name, self.variant, self.look = name, variant, look
+        if look == 'game' and face_style is None:
+            face_style = 'game'
         d = dict(DESIGNS[design], **ov); self.d = d
         tex_prefix = ov.get('tex', design)
         S = STUD * scale * d.get('scale', 1.0); self.S = S
         bev = {'R6': 0.035, 'R6C': 0.09, 'R15': 0.14}[variant]
+        if look == 'game':
+            bev = 0.03          # v4 game look: near-sharp box limbs like the real avatar parts (0.09 reads as a soft toy)
         style = face_style or ('classic' if variant == 'R6' else 'expressive')
         # armature
         ad = D.armatures.new(name + '_rig'); ad.display_type = 'STICK'
@@ -578,11 +582,33 @@ class Avatar:
         self._hair(d, variant)
         if d.get('accessories', True) and variant != 'R15':
             self._accessories(d, tex_prefix, add)
+        if look == 'game':
+            self._game_materials()
         if holds:
             holds.parent = arm; holds.parent_type = 'BONE'; holds.parent_bone = 'torso'
         self._face_cell = self.mhead.node_tree.nodes.get('cell')
         if self._face_cell:
             self.face(1, 'neutral')
+
+    def _game_materials(self):
+        """v4 game look: plastic-matte skin (no coat, no subsurface glow), matte hair, flat fabric (no sheen),
+        softer bump - the clean 'smooth plastic' read of the reference frames instead of a glossy toy"""
+        seen = set()
+        for o in self._members():
+            for ms in getattr(o, 'material_slots', []):
+                m = ms.material
+                if not m or m.name in seen or not m.use_nodes:
+                    continue
+                seen.add(m.name)
+                for n in m.node_tree.nodes:
+                    if n.type == 'BSDF_PRINCIPLED':
+                        for k, v in (('Coat Weight', 0.0), ('Subsurface Weight', 0.0), ('Sheen Weight', 0.0)):
+                            if k in n.inputs: n.inputs[k].default_value = v
+                        r = n.inputs['Roughness']
+                        if not r.is_linked: r.default_value = max(r.default_value, 0.55)
+                        if 'Specular IOR Level' in n.inputs: n.inputs['Specular IOR Level'].default_value = 0.35
+                    if n.type == 'BUMP':
+                        n.inputs['Strength'].default_value *= 0.5
 
     def _members(self):
         out, st = [], [self.arm]
