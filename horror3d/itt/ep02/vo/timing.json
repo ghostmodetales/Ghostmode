@@ -1,0 +1,713 @@
+{
+ "lines": [
+  {
+   "key": "L01",
+   "who": "n",
+   "text": "In this town, streetlights count the people standing under them.",
+   "file": "./vo/L01.wav",
+   "trim": [
+    0.026583333333333334,
+    2.8427083333333334
+   ],
+   "start": 0.0,
+   "dur": 2.816
+  },
+  {
+   "key": "L02",
+   "who": "n",
+   "text": "The number glows on the pole, bright and green.",
+   "file": "./vo/L02.wav",
+   "trim": [
+    0.04570833333333333,
+    2.0905833333333335
+   ],
+   "start": 2.996,
+   "dur": 2.045
+  },
+  {
+   "key": "L03",
+   "who": "n",
+   "text": "If it shows more people than you can see, don't move.",
+   "file": "./vo/L03.wav",
+   "trim": [
+    0.041958333333333334,
+    2.293
+   ],
+   "start": 5.221,
+   "dur": 2.251
+  },
+  {
+   "key": "L04",
+   "who": "n",
+   "text": "Something is standing with you. You wait until it leaves.",
+   "file": "./vo/L04.wav",
+   "trim": [
+    0.036333333333333336,
+    2.3862916666666667
+   ],
+   "start": 7.652,
+   "dur": 2.35
+  },
+  {
+   "key": "L05",
+   "who": "n",
+   "text": "So everyone here walks home in pairs, counting out loud.",
+   "file": "./vo/L05.wav",
+   "trim": [
+    0.034375,
+    2.83125
+   ],
+   "start": 10.362,
+   "dur": 2.797
+  },
+  {
+   "key": "L06",
+   "who": "n",
+   "text": "The bus driver won't open his doors until the lamp agrees.",
+   "file": "./vo/L06.wav",
+   "trim": [
+    0.027291666666666665,
+    2.769791666666667
+   ],
+   "start": 13.339,
+   "dur": 2.742
+  },
+  {
+   "key": "L07",
+   "who": "n",
+   "text": "Mr. Pell fixes the lamps. He wears a bell on his wrist, so we always know where he is.",
+   "file": "./vo/L07.wav",
+   "trim": [
+    0.048875,
+    4.469791666666667
+   ],
+   "start": 16.261,
+   "dur": 4.421
+  },
+  {
+   "key": "L08",
+   "who": "n",
+   "text": "Some nights you pass a neighbor frozen under a light. You don't say hi. You keep walking.",
+   "file": "./vo/L08.wav",
+   "trim": [
+    0.033041666666666664,
+    4.246333333333333
+   ],
+   "start": 20.862,
+   "dur": 4.213
+  },
+  {
+   "key": "L09",
+   "who": "n",
+   "text": "I'm Lily. I live with my mom and my little brother, Theo.",
+   "file": "./vo/L09.wav",
+   "trim": [
+    0.022625,
+    2.6826666666666665
+   ],
+   "start": 25.436,
+   "dur": 2.66
+  },
+  {
+   "key": "L10",
+   "who": "n",
+   "text": "Theo is six, and he's learning to count.",
+   "file": "./vo/L10.wav",
+   "trim": [
+    0.049375,
+    1.8454583333333334
+   ],
+   "start": 28.276,
+   "dur": 1.796
+  },
+  {
+   "key": "L11",
+   "who": "n",
+   "text": "He counts everything. Stairs. Peas. Us.",
+   "file": "./vo/L11.wav",
+   "trim": [
+    0.06054166666666667,
+    2.079083333333333
+   ],
+   "start": 30.252,
+   "dur": 2.019
+  },
+  {
+   "key": "L12",
+   "who": "n",
+   "text": "\"One, two, three, four,\" he says, pointing around the table.",
+   "file": "./vo/L12.wav",
+   "trim": [
+    0.028583333333333332,
+    2.853458333333333
+   ],
+   "start": 32.45,
+   "dur": 2.825
+  },
+  {
+   "key": "L13",
+   "who": "n",
+   "text": "There are three of us. There have been since Dad left.",
+   "file": "./vo/L13.wav",
+   "trim": [
+    0.03675,
+    2.1227916666666666
+   ],
+   "start": 35.455,
+   "dur": 2.086
+  },
+  {
+   "key": "L14",
+   "who": "n",
+   "text": "Mom always laughs and fixes it. Then she stops smiling.",
+   "file": "./vo/L14.wav",
+   "trim": [
+    0.03941666666666667,
+    2.916333333333333
+   ],
+   "start": 37.721,
+   "dur": 2.877
+  },
+  {
+   "key": "L15",
+   "who": "n",
+   "text": "Our streetlight is strange too.",
+   "file": "./vo/L15.wav",
+   "trim": [
+    0.040125,
+    1.3459583333333334
+   ],
+   "start": 40.778,
+   "dur": 1.306
+  },
+  {
+   "key": "L16",
+   "who": "n",
+   "text": "Every night since Dad left, it shows a one. Nobody is ever there.",
+   "file": "./vo/L16.wav",
+   "trim": [
+    0.04,
+    3.1707083333333332
+   ],
+   "start": 42.264,
+   "dur": 3.131
+  },
+  {
+   "key": "L17",
+   "who": "n",
+   "text": "Mom still leaves a mug of cocoa on the step.",
+   "file": "./vo/L17.wav",
+   "trim": [
+    0.066125,
+    2.0977916666666667
+   ],
+   "start": 45.575,
+   "dur": 2.032
+  },
+  {
+   "key": "L18",
+   "who": "n",
+   "text": "By morning, it's always empty.",
+   "file": "./vo/L18.wav",
+   "trim": [
+    0.036875,
+    1.4042083333333333
+   ],
+   "start": 47.786,
+   "dur": 1.367
+  },
+  {
+   "key": "L19",
+   "who": "n",
+   "text": "Dad used to whistle when he got home. Two notes, low, then high.",
+   "file": "./vo/L19.wav",
+   "trim": [
+    0.029083333333333333,
+    3.0469583333333334
+   ],
+   "start": 49.334,
+   "dur": 3.018
+  },
+  {
+   "key": "L20",
+   "who": "n",
+   "text": "Until one night in October, Theo wasn't in his bed.",
+   "file": "./vo/L20.wav",
+   "trim": [
+    0.025791666666666668,
+    2.5880833333333335
+   ],
+   "start": 52.711,
+   "dur": 2.562
+  },
+  {
+   "key": "L21",
+   "who": "n",
+   "text": "His boots were gone. So was his ghost plush, Boo.",
+   "file": "./vo/L21.wav",
+   "trim": [
+    0.059291666666666666,
+    2.4266666666666667
+   ],
+   "start": 55.454,
+   "dur": 2.367
+  },
+  {
+   "key": "L22",
+   "who": "n",
+   "text": "I found him in the park, under the lamp by the swings.",
+   "file": "./vo/L22.wav",
+   "trim": [
+    0.03654166666666667,
+    2.3781666666666665
+   ],
+   "start": 58.001,
+   "dur": 2.342
+  },
+  {
+   "key": "L23",
+   "who": "n",
+   "text": "He was holding Boo, and he wasn't moving.",
+   "file": "./vo/L23.wav",
+   "trim": [
+    0.05279166666666667,
+    1.8625416666666668
+   ],
+   "start": 60.523,
+   "dur": 1.81
+  },
+  {
+   "key": "L24",
+   "who": "n",
+   "text": "The lamp said two.",
+   "file": "./vo/L24.wav",
+   "trim": [
+    0.03979166666666667,
+    0.8097083333333334
+   ],
+   "start": 62.513,
+   "dur": 0.77
+  },
+  {
+   "key": "L25",
+   "who": "n",
+   "text": "I ran into the light. It changed to three.",
+   "file": "./vo/L25.wav",
+   "trim": [
+    0.043458333333333335,
+    1.978625
+   ],
+   "start": 63.642,
+   "dur": 1.935
+  },
+  {
+   "key": "L26",
+   "who": "n",
+   "text": "Then I couldn't move either.",
+   "file": "./vo/L26.wav",
+   "trim": [
+    0.027291666666666665,
+    1.0712083333333333
+   ],
+   "start": 65.758,
+   "dur": 1.044
+  },
+  {
+   "key": "L27",
+   "who": "n",
+   "text": "\"Don't look,\" I whispered. \"Wait for it to leave.\"",
+   "file": "./vo/L27.wav",
+   "trim": [
+    0.034583333333333334,
+    2.1464166666666666
+   ],
+   "start": 66.982,
+   "dur": 2.112
+  },
+  {
+   "key": "L28",
+   "who": "n",
+   "text": "It didn't leave.",
+   "file": "./vo/L28.wav",
+   "trim": [
+    0.029375,
+    0.716
+   ],
+   "start": 69.273,
+   "dur": 0.687
+  },
+  {
+   "key": "L29",
+   "who": "n",
+   "text": "Four.",
+   "file": "./vo/L29.wav",
+   "trim": [
+    0.05516666666666667,
+    0.43533333333333335
+   ],
+   "start": 70.4,
+   "dur": 0.38
+  },
+  {
+   "key": "L30",
+   "who": "n",
+   "text": "Something breathed behind my ear, slow and wet.",
+   "file": "./vo/L30.wav",
+   "trim": [
+    0.034916666666666665,
+    2.303541666666667
+   ],
+   "start": 71.22,
+   "dur": 2.269
+  },
+  {
+   "key": "L31",
+   "who": "n",
+   "text": "Five.",
+   "file": "./vo/L31.wav",
+   "trim": [
+    0.06258333333333334,
+    0.452625
+   ],
+   "start": 73.669,
+   "dur": 0.39
+  },
+  {
+   "key": "L32",
+   "who": "n",
+   "text": "The light got dimmer with every number.",
+   "file": "./vo/L32.wav",
+   "trim": [
+    0.043458333333333335,
+    1.6474166666666668
+   ],
+   "start": 74.499,
+   "dur": 1.604
+  },
+  {
+   "key": "L33",
+   "who": "n",
+   "text": "Across the park, Mr. Pell's bell rang once. Then it stopped.",
+   "file": "./vo/L33.wav",
+   "trim": [
+    0.04708333333333333,
+    3.1937083333333334
+   ],
+   "start": 76.283,
+   "dur": 3.147
+  },
+  {
+   "key": "L34",
+   "who": "n",
+   "text": "Six. Seven.",
+   "file": "./vo/L34.wav",
+   "trim": [
+    0.0435,
+    0.7920833333333334
+   ],
+   "start": 79.609,
+   "dur": 0.749
+  },
+  {
+   "key": "L35",
+   "who": "n",
+   "text": "Theo started counting with the lamp, very quietly.",
+   "file": "./vo/L35.wav",
+   "trim": [
+    0.073375,
+    2.479375
+   ],
+   "start": 80.798,
+   "dur": 2.406
+  },
+  {
+   "key": "L36",
+   "who": "n",
+   "text": "\"Eight,\" he said, before it changed.",
+   "file": "./vo/L36.wav",
+   "trim": [
+    0.029041666666666667,
+    1.53625
+   ],
+   "start": 83.384,
+   "dur": 1.507
+  },
+  {
+   "key": "L37",
+   "who": "n",
+   "text": "\"Theo, how did you know?\"",
+   "file": "./vo/L37.wav",
+   "trim": [
+    0.08229166666666667,
+    1.04525
+   ],
+   "start": 85.071,
+   "dur": 0.963
+  },
+  {
+   "key": "L38",
+   "who": "n",
+   "text": "\"Because I can see them,\" he said. \"I always could.\"",
+   "file": "./vo/L38.wav",
+   "trim": [
+    0.04,
+    2.430625
+   ],
+   "start": 86.214,
+   "dur": 2.391
+  },
+  {
+   "key": "L39",
+   "who": "n",
+   "text": "Then I heard it. Two notes, low, then high.",
+   "file": "./vo/L39.wav",
+   "trim": [
+    0.036125,
+    1.9056666666666666
+   ],
+   "start": 88.785,
+   "dur": 1.87
+  },
+  {
+   "key": "L40",
+   "who": "n",
+   "text": "That's when I realized what our streetlight meant.",
+   "file": "./vo/L40.wav",
+   "trim": [
+    0.03975,
+    1.94575
+   ],
+   "start": 91.094,
+   "dur": 1.906
+  },
+  {
+   "key": "L41",
+   "who": "n",
+   "text": "That one, every night, was never nobody.",
+   "file": "./vo/L41.wav",
+   "trim": [
+    0.03333333333333333,
+    1.9873333333333334
+   ],
+   "start": 93.18,
+   "dur": 1.954
+  },
+  {
+   "key": "L42",
+   "who": "n",
+   "text": "Theo had never counted us wrong.",
+   "file": "./vo/L42.wav",
+   "trim": [
+    0.086125,
+    1.4603333333333333
+   ],
+   "start": 95.314,
+   "dur": 1.374
+  },
+  {
+   "key": "L43",
+   "who": "n",
+   "text": "A tall shape stepped into the light, in Dad's old jacket.",
+   "file": "./vo/L43.wav",
+   "trim": [
+    0.04158333333333333,
+    2.6599166666666667
+   ],
+   "start": 97.049,
+   "dur": 2.618
+  },
+  {
+   "key": "L44",
+   "who": "n",
+   "text": "The number didn't change. It still said eight.",
+   "file": "./vo/L44.wav",
+   "trim": [
+    0.02425,
+    2.056
+   ],
+   "start": 99.847,
+   "dur": 2.032
+  },
+  {
+   "key": "L45",
+   "who": "n",
+   "text": "It had always counted him.",
+   "file": "./vo/L45.wav",
+   "trim": [
+    0.04620833333333333,
+    1.1130416666666667
+   ],
+   "start": 102.059,
+   "dur": 1.067
+  },
+  {
+   "key": "L46",
+   "who": "n",
+   "text": "He didn't look at us. He looked into the dark.",
+   "file": "./vo/L46.wav",
+   "trim": [
+    0.06870833333333333,
+    1.9364166666666667
+   ],
+   "start": 103.305,
+   "dur": 1.868
+  },
+  {
+   "key": "L47",
+   "who": "n",
+   "text": "\"When I whistle, you run home. And you don't count.\"",
+   "file": "./vo/L47.wav",
+   "trim": [
+    0.042625,
+    2.1883333333333335
+   ],
+   "start": 105.353,
+   "dur": 2.146
+  },
+  {
+   "key": "L48",
+   "who": "n",
+   "text": "Then he walked out of the light, and the dark went with him.",
+   "file": "./vo/L48.wav",
+   "trim": [
+    0.03679166666666667,
+    2.253125
+   ],
+   "start": 107.679,
+   "dur": 2.216
+  },
+  {
+   "key": "L49",
+   "who": "n",
+   "text": "Seven. Five. Two.",
+   "file": "./vo/L49.wav",
+   "trim": [
+    0.029958333333333333,
+    1.056
+   ],
+   "start": 110.075,
+   "dur": 1.026
+  },
+  {
+   "key": "L50",
+   "who": "n",
+   "text": "He whistled. We ran.",
+   "file": "./vo/L50.wav",
+   "trim": [
+    0.05408333333333333,
+    1.102375
+   ],
+   "start": 111.541,
+   "dur": 1.048
+  },
+  {
+   "key": "L51",
+   "who": "n",
+   "text": "Mom was on the porch. She grabbed us both and didn't let go.",
+   "file": "./vo/L51.wav",
+   "trim": [
+    0.052333333333333336,
+    2.977625
+   ],
+   "start": 113.03,
+   "dur": 2.925
+  },
+  {
+   "key": "L52",
+   "who": "n",
+   "text": "I looked at our streetlight. For the first time in three years, it said zero.",
+   "file": "./vo/L52.wav",
+   "trim": [
+    0.04479166666666667,
+    3.4915
+   ],
+   "start": 116.135,
+   "dur": 3.447
+  },
+  {
+   "key": "L53",
+   "who": "n",
+   "text": "The cocoa was still full.",
+   "file": "./vo/L53.wav",
+   "trim": [
+    0.0385,
+    1.0797916666666667
+   ],
+   "start": 119.762,
+   "dur": 1.041
+  },
+  {
+   "key": "L54",
+   "who": "n",
+   "text": "Now we don't leave cocoa out anymore.",
+   "file": "./vo/L54.wav",
+   "trim": [
+    0.05229166666666667,
+    1.6825416666666666
+   ],
+   "start": 121.163,
+   "dur": 1.63
+  },
+  {
+   "key": "L55",
+   "who": "n",
+   "text": "But at breakfast, Theo still counts us. \"One, two, three, four.\"",
+   "file": "./vo/L55.wav",
+   "trim": [
+    0.043458333333333335,
+    3.1151666666666666
+   ],
+   "start": 122.973,
+   "dur": 3.072
+  },
+  {
+   "key": "L56",
+   "who": "n",
+   "text": "Mom doesn't fix it now. She looks at Dad's empty chair.",
+   "file": "./vo/L56.wav",
+   "trim": [
+    0.04275,
+    2.756083333333333
+   ],
+   "start": 126.225,
+   "dur": 2.713
+  },
+  {
+   "key": "L57",
+   "who": "n",
+   "text": "But Theo isn't pointing at the chair.",
+   "file": "./vo/L57.wav",
+   "trim": [
+    0.034708333333333334,
+    1.5475416666666666
+   ],
+   "start": 129.118,
+   "dur": 1.513
+  },
+  {
+   "key": "L58",
+   "who": "n",
+   "text": "He's pointing at me. At the space right behind me.",
+   "file": "./vo/L58.wav",
+   "trim": [
+    0.06629166666666667,
+    2.375541666666667
+   ],
+   "start": 130.811,
+   "dur": 2.309
+  },
+  {
+   "key": "L59",
+   "who": "n",
+   "text": "In this town, streetlights count. Now, so does Theo.",
+   "file": "./vo/L59.wav",
+   "trim": [
+    0.04525,
+    2.5959583333333334
+   ],
+   "start": 133.68,
+   "dur": 2.551
+  }
+ ],
+ "total": 136.41
+}

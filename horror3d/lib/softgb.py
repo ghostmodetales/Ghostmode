@@ -84,3 +84,97 @@ def pose(a, **bones):
         pb = a.rig.pose.bones.get(k)
         if pb:
             pb.rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
+
+
+# ---------------------------------------------------------------- animation helpers (EP02 demo, 2026-12-30)
+# Rest pose faces +Y.  Measured bone axes: Upperarm/Upperleg X+ = swing forward; Head X+ = tilt back (look up),
+# Head Y = turn (yaw), Head Z = side tilt.  Times are frames.
+
+def faces(a, tex_dir, keys):
+    """keys = [(frame, expr), ...]: one image node per expression, switched by CONSTANT-keyed mix factors
+    (the material's single Face Texture node can't be keyframed)."""
+    nt = a.mat.node_tree
+    exprs = []
+    for _, e in keys:
+        if e not in exprs:
+            exprs.append(e)
+    base = nt.nodes['Face Texture']; uv = base.inputs['Vector'].links[0].from_socket
+    mix = nt.nodes['Mix.001']
+    col = base.outputs['Color']; alp = base.outputs['Alpha']
+    base.image = _img(os.path.join(tex_dir, '%s_face_%s.png' % (a.char, exprs[0])))
+    facs = {}
+    for e in exprs[1:]:
+        im = nt.nodes.new('ShaderNodeTexImage'); im.image = _img(os.path.join(tex_dir, '%s_face_%s.png' % (a.char, e)))
+        im.extension = base.extension; im.interpolation = base.interpolation
+        nt.links.new(uv, im.inputs['Vector'])
+        mc = nt.nodes.new('ShaderNodeMix'); mc.data_type = 'RGBA'
+        nt.links.new(col, mc.inputs[6]); nt.links.new(im.outputs['Color'], mc.inputs[7])
+        ma = nt.nodes.new('ShaderNodeMix'); ma.data_type = 'FLOAT'
+        nt.links.new(alp, ma.inputs[2]); nt.links.new(im.outputs['Alpha'], ma.inputs[3])
+        col, alp = mc.outputs[2], ma.outputs[0]
+        facs[e] = (mc, ma)
+    nt.links.new(col, mix.inputs[7] if mix.data_type == 'RGBA' else mix.inputs['B'])
+    nt.links.new(alp, mix.inputs['Factor'])
+    for f, e in keys:
+        for k, (mc, ma) in facs.items():
+            v = 1.0 if k == e else 0.0
+            for n in (mc, ma):
+                n.inputs[0].default_value = v
+                n.inputs[0].keyframe_insert('default_value', frame=f)
+    if nt.animation_data and nt.animation_data.action:
+        import hz
+        for fc in hz._fcurves(nt.animation_data.action):
+            for kp in fc.keyframe_points:
+                kp.interpolation = 'CONSTANT'
+
+
+def key(a, f, interp='BEZIER', **bones):
+    """keyframe bone rotations (degrees) at frame f"""
+    for k, v in bones.items():
+        pb = a.rig.pose.bones[k.replace('_', '.')]
+        pb.rotation_euler = tuple(math.radians(x) for x in v)
+        pb.keyframe_insert('rotation_euler', frame=f)
+
+
+def place(a, f, loc=None, rot_z=None):
+    if loc is not None:
+        a.rig.location = loc; a.rig.keyframe_insert('location', frame=f)
+    if rot_z is not None:
+        a.rig.rotation_euler = (0, 0, rot_z); a.rig.keyframe_insert('rotation_euler', frame=f)
+
+
+def walk(a, f0, f1, p0, p1, step=9, swing=26, arm=22, bob=0.025):
+    """planted-ish walk: root moves linearly p0->p1 (facing the travel direction), legs/arms swing every `step` frames"""
+    from mathutils import Vector
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    rz = math.atan2(-d.x, d.y)                      # rest faces +Y
+    place(a, f0, p0, rz)
+    place(a, f1, p1, rz)
+    if a.rig.animation_data and a.rig.animation_data.action:
+        import hz
+        for fc in hz._fcurves(a.rig.animation_data.action):
+            if fc.data_path == 'location':
+                for kp in fc.keyframe_points:
+                    kp.interpolation = 'LINEAR'
+    s = 1
+    f = f0
+    while f <= f1:
+        key(a, f, **{'Upperleg_L': (swing * s, 0, 0), 'Upperleg_R': (-swing * s, 0, 0),
+                     'Upperarm_L': (-arm * s, 0, 0), 'Upperarm_R': (arm * s, 0, 0)})
+        s = -s; f += step
+    key(a, f1 + 6, **{'Upperleg_L': (0, 0, 0), 'Upperleg_R': (0, 0, 0), 'Upperarm_L': (0, 0, 0), 'Upperarm_R': (0, 0, 0)})
+
+
+def contact_shadow(a, r=None):
+    """soft dark disc under the feet (parented to the rig root)"""
+    import hz
+    r = r or a.stud * 1.5
+    m = hz.mat(a.name + '_cshM', (0, 0, 0), 1.0)
+    m.blend_method = 'BLEND' if hasattr(m, 'blend_method') else None
+    d = hz.cyl(a.name + '_csh', (0, 0, 0.004), r, 0.002, m, 24)
+    nt = m.node_tree; b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    b.inputs['Alpha'].default_value = 0.45
+    d.parent = a.rig; d.matrix_parent_inverse = a.rig.matrix_world.inverted()
+    d.location = (0, 0, 0)
+    return d
