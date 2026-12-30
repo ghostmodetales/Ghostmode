@@ -7,3 +7,4 @@ studio/episodes/*/timeline.json
 studio/episodes/*/timeline.js
 *.png
 !studio/episodes/**/assets/*.png
+horror3d/itt/*/out/
