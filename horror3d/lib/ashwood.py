@@ -145,8 +145,11 @@ def font(name):
         for f in fs:
             if f == name:
                 return os.path.join(root, f)
-    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'itt', 'assets', name)
-    return here if os.path.exists(here) else None
+    base = os.path.dirname(os.path.abspath(__file__))
+    for here in (os.path.join(base, '..', 'itt', 'assets', name), os.path.join(base, '..', '..', 'studio', 'fonts', name)):
+        if os.path.exists(here):
+            return here
+    return None
 
 
 # ------------------------------------------------------------------ house + yard (local coords: house front y=7)
@@ -546,3 +549,144 @@ def photo_shop(tag='s', wall_imgs=()):
     # shop window light (front, the street outside at dusk)
     win = hz.light('AREA', tag + 'street', (0, -1.5, 2.0), 300, (0.5, 0.6, 1.0), 4.0, rot=(R(70), 0, 0))
     return dict(red=red, bulbs=bulbs, fire=fire, coals=coals, win=win, flames=flames)
+
+
+# ------------------------------------------------------------------ v3 street kit (owner brief 2026-12-30: premium outdoor environments)
+def _foliage(name, loc, rad, m, strength=0.35, scale=(1, 1, 1), noise=0.45, sub=3):
+    f = hz.icosphere(name, loc, rad, sub=sub)
+    f.scale = scale
+    dm = f.modifiers.new('d', 'DISPLACE')
+    tex = D.textures.new(name + 't', 'CLOUDS'); tex.noise_scale = noise; tex.noise_depth = 3
+    dm.texture = tex; dm.strength = strength
+    f.data.materials.append(m)
+    return f
+
+
+def leaf_mat(name, col, var=0.35):
+    """leaf clusters: two-tone noise + leaf-size bump + slight translucency"""
+    m = hz.mat(name, col, 0.7)
+    n, l = m.node_tree.nodes, m.node_tree.links
+    b = hz._bsdf(m)
+    vo = n.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 38
+    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.5
+    cr = hz._ramp(m, nz.outputs['Fac'], [(0.35, tuple(c * (1 - var) for c in col)), (0.7, tuple(min(1, c * (1 + var)) for c in col))])
+    mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 0.35
+    l.new(cr, mx.inputs['A']); l.new(vo.outputs['Color'], mx.inputs['B'])
+    l.new(mx.outputs['Result'], b.inputs['Base Color'])
+    hz._bump(m, vo.outputs['Distance'], 0.5, 0.02)
+    if 'Subsurface Weight' in b.inputs:
+        b.inputs['Subsurface Weight'].default_value = 0.08
+    return m
+
+
+def street(tag='st', length=60, y=-4.5, width=6.0, night=True):
+    """asphalt with dashed centre line + edge lines, gutters, curbs both sides, sidewalk slabs with joints, grass verge"""
+    hz.cube(tag + 'asph', (0, y, 0.005), (length, width, 0.01), hz.mat_plaster(tag + 'asphM', (0.055, 0.055, 0.06), 0.75, 0.45, 30))
+    yel = hz.mat(tag + 'yel', (0.75, 0.55, 0.06), 0.6); wht = hz.mat(tag + 'wht', (0.72, 0.72, 0.7), 0.6)
+    for i in range(int(length / 3)):
+        hz.cube(tag + 'dash%d' % i, (-length / 2 + 1.5 + i * 3, y, 0.012), (1.6, 0.12, 0.004), yel)
+    for s in (-1, 1):
+        hz.cube(tag + 'edge%d' % s, (0, y + s * (width / 2 - 0.35), 0.012), (length, 0.1, 0.004), wht)
+        cy = y + s * (width / 2 + 0.12)
+        hz.cube(tag + 'curb%d' % s, (0, cy, 0.075), (length, 0.24, 0.15), hz.mat_plaster(tag + 'curbm', (0.48, 0.47, 0.45), 0.8, 0.4, 10), bevel=0.02)
+        sy = cy + s * 1.0
+        sw = hz.mat_plaster(tag + 'swalk', (0.42, 0.41, 0.39), 0.85, 0.5, 14)
+        jt = hz.mat(tag + 'joint', (0.16, 0.16, 0.15), 0.9)
+        hz.cube(tag + 'sw%d' % s, (0, sy, 0.07), (length, 1.6, 0.14), sw)
+        for i in range(int(length / 1.6)):
+            hz.cube(tag + 'swj%d_%d' % (s, i), (-length / 2 + i * 1.6, sy, 0.141), (0.03, 1.6, 0.002), jt)
+        hz.cube(tag + 'verge%d' % s, (0, sy + s * 1.3, 0.05), (length, 1.0, 0.1), hz.mat_plaster(tag + 'verg', (0.07, 0.13, 0.035), 0.95, 0.5, 20))
+
+
+def hedge(tag, loc, length, h=0.9, d=0.7, col=(0.05, 0.14, 0.04), axis='x'):
+    """trimmed hedge: a bevelled block + lumpy foliage skin"""
+    m = leaf_mat(tag + 'hm', col)
+    L = length; n = max(2, int(L / 0.7))
+    for i in range(n):
+        u = -L / 2 + (i + 0.5) * L / n
+        p = (loc[0] + (u if axis == 'x' else 0), loc[1] + (0 if axis == 'x' else u), loc[2] + h / 2)
+        sc = (L / n * 0.85, d / 2, h / 2) if axis == 'x' else (d / 2, L / n * 0.85, h / 2)
+        _foliage(tag + 'hg%d' % i, p, 1.0, m, strength=0.12, scale=sc, noise=0.25)
+
+
+def bush(tag, loc, r=0.55, col=(0.06, 0.16, 0.05), flowers=None, seed=1):
+    rng = random.Random(seed)
+    m = leaf_mat(tag + 'bm', col)
+    for j in range(3):
+        _foliage(tag + 'b%d' % j, (loc[0] + (rng.random() - .5) * r, loc[1] + (rng.random() - .5) * r, loc[2] + r * (0.6 + 0.3 * j / 2)), r * (0.8 - 0.12 * j), m, strength=0.25 * r, noise=0.3)
+    if flowers:
+        fm = hz.mat(tag + 'fl', flowers, 0.5)
+        for i in range(14):
+            a = rng.random() * 6.28; e = rng.random() * 1.2
+            hz.sphere(tag + 'f%d' % i, (loc[0] + math.cos(a) * math.cos(e) * r * 0.95, loc[1] + math.sin(a) * math.cos(e) * r * 0.95, loc[2] + r * 0.6 + math.sin(e) * r * 0.8), 0.045, fm, seg=8)
+
+
+def flower_bed(tag, loc, length, cols=((0.8, 0.15, 0.2), (0.9, 0.75, 0.2), (0.6, 0.3, 0.8)), seed=3):
+    rng = random.Random(seed)
+    hz.cube(tag + 'soil', (loc[0], loc[1], 0.03), (length, 0.6, 0.06), hz.mat_plaster(tag + 'soilm', (0.07, 0.045, 0.03), 0.95, 0.5, 20))
+    stem = hz.mat(tag + 'stem', (0.05, 0.15, 0.04), 0.7)
+    fms = [hz.mat(tag + 'pet%d' % i, c, 0.5) for i, c in enumerate(cols)]
+    for i in range(int(length * 9)):
+        x = loc[0] - length / 2 + rng.random() * length; y = loc[1] + (rng.random() - .5) * 0.5; h = 0.18 + rng.random() * 0.2
+        hz.cyl(tag + 'st%d' % i, (x, y, h / 2), 0.008, h, stem, 5)
+        hz.sphere(tag + 'fh%d' % i, (x, y, h), 0.035, fms[i % len(fms)], scale=(1, 1, 0.6), seg=8)
+
+
+def hydrant(tag, loc, col=(0.65, 0.08, 0.05)):
+    m = hz.mat(tag + 'hy', col, 0.35, coat=0.3); cap = hz.mat(tag + 'hyc', (0.75, 0.6, 0.15), 0.35, metal=0.6)
+    x, y, z = loc
+    hz.cyl(tag + 'hyb', (x, y, z + 0.3), 0.11, 0.6, m, 16)
+    hz.cyl(tag + 'hyr', (x, y, z + 0.04), 0.15, 0.08, m, 16)
+    hz.sphere(tag + 'hyt', (x, y, z + 0.6), 0.12, cap, scale=(1, 1, 0.7), seg=16)
+    for a in (0, 180):
+        hz.cyl(tag + 'hyn%d' % a, (x + 0.13 * math.cos(R(a)), y, z + 0.4), 0.045, 0.1, cap, 10, rot=(0, R(90), 0))
+    hz.cyl(tag + 'hyf', (x, y - 0.13, z + 0.38), 0.06, 0.08, cap, 10, rot=(R(90), 0, 0))
+
+
+def sign(tag, loc, text_='STOP', col=(0.7, 0.05, 0.04), rot_z=0.0, octagon=True):
+    pole = hz.mat(tag + 'sp', (0.5, 0.5, 0.52), 0.4, metal=0.8)
+    x, y, z = loc
+    hz.cyl(tag + 'spole', (x, y, z + 1.2), 0.03, 2.4, pole, 8)
+    face = hz.cyl(tag + 'sface', (x, y - 0.03, z + 2.35), 0.34, 0.025, hz.mat(tag + 'sfm', col, 0.4, coat=0.3), 8 if octagon else 24, rot=(R(90), 0, R(22.5) if octagon else 0), smooth=False)
+    hz.cyl(tag + 'srim', (x, y - 0.025, z + 2.35), 0.36, 0.02, hz.mat(tag + 'srm', (0.85, 0.85, 0.85), 0.4), 8 if octagon else 24, rot=(R(90), 0, R(22.5) if octagon else 0), smooth=False)
+    text(tag + 'stxt', text_, (x, y - 0.05, z + 2.35), 0.17, hz.mat(tag + 'stm', (0.95, 0.95, 0.95), 0.4), font=font('Oswald-Bold.ttf'))
+
+
+def utility_poles(tag, xs, y=-1.2, h=8.5, sag=0.55):
+    """wooden poles with a crossarm, insulators and sagging wires between them (tubes along catenaries)"""
+    wood = hz.mat_wood(tag + 'pw', (0.22, 0.15, 0.1), (0.1, 0.07, 0.05), plank=8)
+    wire = hz.mat(tag + 'wire', (0.02, 0.02, 0.02), 0.5)
+    ins = hz.mat(tag + 'ins', (0.35, 0.45, 0.4), 0.2, transmission=0.3)
+    for i, x in enumerate(xs):
+        hz.cyl(tag + 'pole%d' % i, (x, y, h / 2), 0.13, h, wood, 12)
+        hz.cube(tag + 'xarm%d' % i, (x, y, h - 0.5), (0.12, 1.8, 0.12), wood)
+        for k in (-0.75, 0, 0.75):
+            hz.cyl(tag + 'in%d_%g' % (i, k), (x, y + k, h - 0.36), 0.035, 0.16, ins, 8)
+    import r6
+    for i in range(len(xs) - 1):
+        for k in (-0.75, 0, 0.75):
+            pts = []
+            for j in range(17):
+                u = j / 16
+                pts.append((xs[i] + (xs[i + 1] - xs[i]) * u, y + k, h - 0.28 - sag * 4 * u * (1 - u)))
+            r6.tube(tag + 'w%d_%g' % (i, k), pts, 0.012, wire, nseg=6, caps=False, sub=0)
+
+
+def house_details(tag, wall_c=(0.28, 0.42, 0.4), gutter_c=(0.85, 0.85, 0.82)):
+    """gutters + downspouts, house number, foundation band, porch light fixture, welcome mat, hanging plant (house() local coords)"""
+    gm = hz.mat(tag + 'gut', gutter_c, 0.4, metal=0.3)
+    for sgn in (-1, 1):
+        hz.cyl(tag + 'gutter%d' % sgn, (0, 10 + sgn * 3.15, 5.55), 0.09, 10.9, gm, 12, rot=(0, R(90), 0))
+    for x in (-5.05, 5.05):
+        hz.cyl(tag + 'down%g' % x, (x, 6.88, 2.8), 0.06, 5.5, gm, 10)
+        hz.cube(tag + 'dshoe%g' % x, (x, 6.7, 0.1), (0.14, 0.4, 0.1), gm)
+    hz.cube(tag + 'found', (0, 6.97, 0.2), (10.05, 0.06, 0.4), hz.mat_plaster(tag + 'fnd', (0.36, 0.34, 0.31), 0.9, 0.5, 9))
+    text(tag + 'num', '1408', (-1.0, 6.88, 2.25), 0.18, hz.mat(tag + 'numm', (0.75, 0.6, 0.25), 0.3, metal=1.0))
+    blk = hz.mat(tag + 'fix', (0.04, 0.04, 0.045), 0.4, metal=0.6)
+    hz.cube(tag + 'fixb', (0.85, 6.9, 2.6), (0.16, 0.06, 0.26), blk)
+    hz.cube(tag + 'fixc', (0.85, 6.8, 2.75), (0.22, 0.2, 0.04), blk)
+    hz.cube(tag + 'mat', (0, 6.55, 0.52), (0.9, 0.55, 0.02), hz.mat_plaster(tag + 'matm', (0.3, 0.18, 0.08), 0.95, 0.5, 30))
+    pot = hz.mat(tag + 'pot', (0.45, 0.2, 0.1), 0.7)
+    for px in (-1.8, 1.8):
+        hz.cyl(tag + 'pot%g' % px, (px, 5.2, 0.68), 0.18, 0.3, pot, 14)
+        bush(tag + 'pl%g' % px, (px, 5.2, 0.7), r=0.22, col=(0.06, 0.18, 0.05), flowers=(0.85, 0.3, 0.45), seed=int(px * 10))

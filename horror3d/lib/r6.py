@@ -584,6 +584,71 @@ class Avatar:
         if self._face_cell:
             self.face(1, 'neutral')
 
+    def _members(self):
+        out, st = [], [self.arm]
+        while st:
+            o = st.pop(); out.append(o); st.extend(o.children)
+        return [o for o in out if o.type != 'LIGHT']
+
+    def _local_light(self, nm, kind, loc, target, energy, col, size):
+        """light in avatar-local coords, parented to the head bone, aimed at target (local)"""
+        o = hz.light(kind, nm, (0, 0, 0), energy, col, size=size)
+        dvec = Vector(target) - Vector(loc)
+        o.matrix_basis = Matrix.Translation(Vector(loc)) @ dvec.to_track_quat('-Z', 'Y').to_matrix().to_4x4()
+        bb = self.arm.data.bones['head']
+        o.parent = self.arm; o.parent_type = 'BONE'; o.parent_bone = 'head'
+        P = self.arm.matrix_world @ bb.matrix_local @ Matrix.Translation((0, bb.length, 0))
+        o.matrix_parent_inverse = P.inverted() @ self.arm.matrix_world
+        o.data.use_shadow = False
+        return o
+
+    def face_light(self, key=4.0, rim=24.0, kcol=(0.92, 0.9, 1.0), rcol=(0.55, 0.65, 1.0), side=1, fill_side=None):
+        """v3 night-visible faces: a soft area key 30 deg off-axis in front of the face + a rim behind the
+        shoulder, both parented to the head and LIGHT-LINKED to this character only (sets stay dark).
+        key/rim are watts; key(t, energy) them per shot with hz.key_energy if needed."""
+        S, hb, hh = self.S, self.hb, self.hh
+        col = D.collections.new(self.name + '_recv')
+        for o in self._members():
+            col.objects.link(o)
+        hc = (0, 0, hb + hh * 0.5)
+        L = []
+        if key:
+            k = self._local_light(self.name + '_fkey', 'AREA', (side * 1.8 * S, -4.2 * S, hb + hh * 1.3), hc, key, kcol, 2.4 * S)
+            L.append(k)
+        if rim:
+            r = self._local_light(self.name + '_frim', 'AREA', (-side * 2.6 * S, 3.4 * S, hb + hh * 1.5), (0, 0, hb), rim, rcol, 1.6 * S)
+            L.append(r)
+        for o in L:
+            o.light_linking.receiver_collection = col
+        self.flights = L
+        return L
+
+    def contact_shadow(self, strength=0.55, radius=1.5):
+        """v3 soft contact shadow: a transparent radial-gradient disc under the feet, parented to root
+        (follows gait); invisible to rays except camera, casts nothing."""
+        S = self.S
+        m = D.materials.new(self.name + '_csh'); m.use_nodes = True
+        n, l = m.node_tree.nodes, m.node_tree.links
+        for x in list(n): n.remove(x)
+        out = n.new('ShaderNodeOutputMaterial'); mix = n.new('ShaderNodeMixShader')
+        tr = n.new('ShaderNodeBsdfTransparent'); df = n.new('ShaderNodeBsdfDiffuse'); df.inputs['Color'].default_value = (0, 0, 0, 1)
+        tc = n.new('ShaderNodeTexCoord'); gr = n.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
+        Rm = radius * S
+        mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0 / Rm, 1.25 / Rm, 1.0)
+        l.new(tc.outputs['Object'], mp.inputs['Vector']); l.new(mp.outputs['Vector'], gr.inputs['Vector'])
+        pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; l.new(gr.outputs['Fac'], pw.inputs[0]); pw.inputs[1].default_value = 1.8
+        mu = n.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; l.new(pw.outputs[0], mu.inputs[0]); mu.inputs[1].default_value = strength
+        l.new(mu.outputs[0], mix.inputs['Fac']); l.new(tr.outputs[0], mix.inputs[1]); l.new(df.outputs[0], mix.inputs[2])
+        l.new(mix.outputs[0], out.inputs['Surface'])
+        o = hz.plane(self.name + '_csh', (0, 0, 0.004), (2 * Rm, 2 * Rm), m)
+        o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False; o.visible_transmission = False
+        o.parent = self.arm; o.parent_type = 'BONE'; o.parent_bone = 'root'
+        bb = self.arm.data.bones['root']
+        P = self.arm.matrix_world @ bb.matrix_local @ Matrix.Translation((0, bb.length, 0))
+        o.matrix_parent_inverse = P.inverted() @ self.arm.matrix_world
+        self.csh = o
+        return o
+
     def _accessories(self, d, tex, add):
         """v3 3D accessories that break the box silhouette: hoodie hood + drawstrings, sneaker/shoe soles,
         wristwatch (watch=True), earrings (earrings=True). Colours come from the texture's accent.json."""
@@ -870,3 +935,69 @@ def hug(self, o, t=None, height=3.05, fwd=0.13, arms=(32, -14, 0)):
     return o
 
 Avatar.hold = hold; Avatar.hug = hug
+
+
+# ------------------------------------------------------------------ v3 natural motion + framing QC (owner brief 2026-12-30)
+def idle(self, t0, t1, amp=1.0, seed=0, shift=True, arms=True):
+    """living hold: 3.6 s breathing cycle (torso pitch + shoulders), a slow weight shift hip to hip with the
+    opposite knee easing, small head drift. Eased (BEZIER) keys; layer reach/look/face on top afterwards."""
+    k, t = 0, float(t0)
+    while t <= t1 + 1e-6:
+        b = math.sin(2 * math.pi * (t - t0) / 3.6 + seed)
+        w = math.sin(2 * math.pi * (t - t0) / 7.0 + seed * 1.7) if shift else 0.0
+        J = dict(torso=(1.2 * amp * b, 0, 1.4 * amp * w),
+                 arm_l=(3 * amp * b + 3, 3 + 1.5 * amp * b, 0), arm_r=(3 * amp * b + 3, 3 + 1.5 * amp * b, 0),
+                 leg_l=(-1.5 * amp * max(0, w), 0, 0), leg_r=(-1.5 * amp * max(0, -w), 0, 0),
+                 head=(1.5 * amp * _var(k + seed, 4.0), 2.5 * amp * _var(k + seed, 7.0), -1.2 * amp * w))
+        if not arms:
+            J.pop('arm_l'); J.pop('arm_r')
+        self.pose(float(t), interp='BEZIER', **J)
+        k += 1; t += 0.6
+    return hz.T(t1)
+
+def ease_reach(self, t, side, target, dur=0.45, antic=0.12, settle=6):
+    """interaction with weight: a small anticipation away from the target, the reach (eased), an overshoot
+    and a settle - instead of a rigid one-key aim. Returns the contact frame."""
+    f = hz.T(t)
+    self.pose(t - antic, interp='BEZIER', torso=(-3, 0, 0))
+    self.reach(t + dur * 0.8, side, target)
+    self.pose(t + dur * 0.8, interp='BEZIER', torso=(5, 0, 0))
+    self.pose(t + dur * 0.8 + settle / 30.0, interp='BEZIER', torso=(3, 0, 0))
+    return hz.T(t + dur * 0.8)
+
+Avatar.idle = idle; Avatar.ease_reach = ease_reach
+
+
+def frame_check(cam, avatars, frames, inset=0.06, top_ui=0.1, bottom_ui=0.24, min_h=0.04, verbose=True):
+    """project every character's head box into the camera at each frame; flag heads cropped by the frame edge,
+    under the HUD/caption bands, or too small to read. Returns a list of (frame, name, problem).
+    (Re-implements the idea of snx mod_camqa for our rig; MIT credit in the skill notes.)"""
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene
+    bad = []
+    for f in frames:
+        sc.frame_set(f)
+        for av in avatars:
+            hb = av.arm.pose.bones['head']
+            M = av.arm.matrix_world @ hb.matrix
+            r, hh = av.hrad, av.hh
+            pts = [M @ (hb.bone.matrix_local.inverted() @ Vector((x * r, y * r, av.hb + z * hh))) for x in (-1, 1) for y in (-1, 1) for z in (0, 1.15)]
+            P = [world_to_camera_view(sc, cam, p) for p in pts]
+            if all(p.z <= 0 for p in P):
+                continue
+            xs = [p.x for p in P]; ys = [p.y for p in P]
+            vis = max(xs) > 0 and min(xs) < 1 and max(ys) > 0 and min(ys) < 1
+            if not vis:
+                continue
+            msg = []
+            if min(xs) < inset or max(xs) > 1 - inset: msg.append('crop-x %.2f..%.2f' % (min(xs), max(xs)))
+            if max(ys) > 1 - top_ui: msg.append('under top HUD (y %.2f)' % max(ys))
+            if min(ys) < bottom_ui and max(ys) < bottom_ui + 0.08: msg.append('in caption band (y %.2f)' % min(ys))
+            if max(ys) - min(ys) < min_h: msg.append('tiny head (%.3f)' % (max(ys) - min(ys)))
+            if msg:
+                bad.append((f, av.name, '; '.join(msg)))
+    if verbose:
+        for b in bad:
+            print('FRAME-QC', *b)
+        print('FRAME-QC %s (%d issues)' % ('PASS' if not bad else 'CHECK', len(bad)))
+    return bad
