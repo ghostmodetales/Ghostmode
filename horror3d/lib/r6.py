@@ -25,18 +25,63 @@ def layout():
 
 # ------------------------------------------------------------------ materials
 def cloth_mat(name, img, rough=0.78, bump=0.18, sheen=0.25):
+    """v3 fabric: painted map + relief from the map's own luminance (weave, seams, stitches catch the light)
+    + fine fibre noise + crevice ambient occlusion (SNX-style baked-template shading)."""
     m = D.materials.new(name); m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links
     b = n['Principled BSDF']
     b.inputs['Roughness'].default_value = rough
     b.inputs['Sheen Weight'].default_value = sheen
+    b.inputs['Sheen Roughness'].default_value = 0.4
     tx = n.new('ShaderNodeTexImage'); tx.image = D.images.load(img, check_existing=True); tx.interpolation = 'Cubic'
-    l.new(tx.outputs['Color'], b.inputs['Base Color'])
+    ao = n.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.08; ao.samples = 8
+    l.new(tx.outputs['Color'], ao.inputs['Color'])
+    mr = n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.62; mr.inputs['To Max'].default_value = 1.0
+    l.new(ao.outputs['AO'], mr.inputs['Value'])
+    mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
+    l.new(tx.outputs['Color'], mx.inputs['A']); l.new(mr.outputs['Result'], mx.inputs['B'])
+    l.new(mx.outputs['Result'], b.inputs['Base Color'])
     if bump:
+        bw = n.new('ShaderNodeRGBToBW'); l.new(tx.outputs['Color'], bw.inputs['Color'])
         nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900.0; nz.inputs['Detail'].default_value = 4.0
-        bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = 0.002
-        l.new(nz.outputs['Fac'], bp.inputs['Height']); l.new(bp.outputs['Normal'], b.inputs['Normal'])
+        ad = n.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'
+        l.new(nz.outputs['Fac'], ad.inputs[0]); ad.inputs[1].default_value = 0.25; l.new(bw.outputs['Val'], ad.inputs[2])
+        bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump * 1.6; bp.inputs['Distance'].default_value = 0.002
+        l.new(ad.outputs[0], bp.inputs['Height']); l.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
+
+def _lin(c):
+    return tuple(((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92 for v in c[:3])
+
+_ACC = None
+def accent(tex):
+    global _ACC
+    if _ACC is None:
+        p_ = os.path.join(ASSETS, 'accent.json')
+        _ACC = json.load(open(p_)) if os.path.exists(p_) else {}
+    return {k: _lin(v) for k, v in _ACC.get(tex, {}).items()}
+
+def tube(name, pts, rad, m, nseg=10, taper=None, flat=1.0, caps=True, sub=1):
+    """v3: round tube along a polyline (cords, hood rims, straps). taper(u)->radius factor; flat squashes the section"""
+    bm = bmesh.new()
+    P = [Vector(p) for p in pts]; N = len(P)
+    rings = []
+    for k, p_ in enumerate(P):
+        T_ = (P[min(k + 1, N - 1)] - P[max(k - 1, 0)]).normalized()
+        up = Vector((0, 0, 1)) if abs(T_.z) < 0.9 else Vector((1, 0, 0))
+        A_ = T_.cross(up).normalized(); B_ = A_.cross(T_).normalized()
+        rr = rad * (taper(k / (N - 1)) if taper else 1.0)
+        rings.append([bm.verts.new(p_ + A_ * math.cos(2 * math.pi * j / nseg) * rr + B_ * math.sin(2 * math.pi * j / nseg) * rr * flat) for j in range(nseg)])
+    for k in range(N - 1):
+        for j in range(nseg):
+            bm.faces.new((rings[k][j], rings[k][(j + 1) % nseg], rings[k + 1][(j + 1) % nseg], rings[k + 1][j]))
+    if caps:
+        bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = hz._obj(name, bm, smooth=True); o.data.materials.append(m)
+    if sub:
+        sd = o.modifiers.new('sub', 'SUBSURF'); sd.levels = sub; sd.render_levels = sub
+    return o
 
 def head_mat(name, skin, atlas):
     m = D.materials.new(name); m.use_nodes = True
@@ -75,27 +120,74 @@ def head_mat(name, skin, atlas):
     l.new(al.outputs[0], rr.inputs['Value']); l.new(rr.outputs['Result'], b.inputs['Roughness'])
     return m
 
-def hair_mat(name, col, streak=True):
+def hair_mat(name, col, streak=True, shine=0.35):
+    """v3 hair: strand grooves along each lock (hv), darker roots -> lighter tips (hu), per-clump tone (hid),
+    a soft shine band, coat + sheen. Objects without the attributes (base cap) fall back to strand noise."""
     m = D.materials.new(name); m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links
     b = n['Principled BSDF']
-    b.inputs['Base Color'].default_value = tuple(col) + (1,)
-    b.inputs['Roughness'].default_value = 0.4
-    b.inputs['Coat Weight'].default_value = 0.25
-    b.inputs['Coat Roughness'].default_value = 0.25
-    b.inputs['Sheen Weight'].default_value = 0.3
+    b.inputs['Roughness'].default_value = 0.38
+    b.inputs['Coat Weight'].default_value = 0.3
+    b.inputs['Coat Roughness'].default_value = 0.22
+    b.inputs['Sheen Weight'].default_value = 0.35
+    b.inputs['Sheen Tint'].default_value = tuple(min(1, c * 1.6 + 0.15) for c in col) + (1,)
+    def A(nm):
+        a_ = n.new('ShaderNodeAttribute'); a_.attribute_name = nm; a_.attribute_type = 'GEOMETRY'; return a_.outputs['Fac']
+    def M(op, x, y=None, v=None):
+        k_ = n.new('ShaderNodeMath'); k_.operation = op
+        if isinstance(x, (int, float)): k_.inputs[0].default_value = x
+        else: l.new(x, k_.inputs[0])
+        if y is not None:
+            if isinstance(y, (int, float)): k_.inputs[1].default_value = y
+            else: l.new(y, k_.inputs[1])
+        return k_.outputs[0]
+    hu, hv, hid = A('hu'), A('hv'), A('hid')
+    # fallback strands for the cap (object space, running downwards)
     tc = n.new('ShaderNodeTexCoord')
-    mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (34.0, 34.0, 2.5)    # fine strands that run downwards
+    mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (34.0, 34.0, 2.5)
     l.new(tc.outputs['Object'], mp.inputs['Vector'])
     nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.0; nz.inputs['Detail'].default_value = 6.0
     l.new(mp.outputs['Vector'], nz.inputs['Vector'])
-    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.12; bp.inputs['Distance'].default_value = 0.002
-    l.new(nz.outputs['Fac'], bp.inputs['Height']); l.new(bp.outputs['Normal'], b.inputs['Normal'])
+    # grooves around each lock: |sin(2pi*hv*7)| sharpened + fine noise along the lock
+    g = M('ABSOLUTE', M('SINE', M('MULTIPLY', hv, 2 * math.pi * 3)))
+    g = M('POWER', g, 0.35)            # 3 soft grooves: clumps, not straw
+    cn = n.new('ShaderNodeCombineXYZ'); l.new(M('MULTIPLY', hv, 40.0), cn.inputs[0]); l.new(M('MULTIPLY', hu, 3.0), cn.inputs[1]); l.new(hid, cn.inputs[2])
+    nz2 = n.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 2.0; nz2.inputs['Detail'].default_value = 3.0
+    l.new(cn.outputs[0], nz2.inputs['Vector'])
+    has = M('GREATER_THAN', M('ADD', hu, M('ADD', hv, hid)), 0.0001)       # 1 on locks, 0 on the cap
+    hgt = M('ADD', M('MULTIPLY', M('ADD', M('MULTIPLY', g, 0.7), M('MULTIPLY', nz2.outputs['Fac'], 0.3)), has),
+            M('MULTIPLY', nz.outputs['Fac'], M('SUBTRACT', 1.0, has)))
+    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.16; bp.inputs['Distance'].default_value = 0.003
+    l.new(hgt, bp.inputs['Height']); l.new(bp.outputs['Normal'], b.inputs['Normal'])
+    # colour: root dark -> mid -> light tip, x per-clump tone, x groove shade, + shine band
     cr = n.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].position = 0.35; cr.color_ramp.elements[1].position = 0.7
-    cr.color_ramp.elements[0].color = tuple(c * 0.78 for c in col) + (1,)
-    cr.color_ramp.elements[1].color = tuple(min(1, c * 1.18) for c in col) + (1,)
-    l.new(nz.outputs['Fac'], cr.inputs['Fac']); l.new(cr.outputs['Color'], b.inputs['Base Color'])
+    e0, e1 = cr.color_ramp.elements[0], cr.color_ramp.elements[1]
+    e0.position, e1.position = 0.0, 1.0
+    e0.color = tuple(c * 0.6 for c in col) + (1,)
+    e1.color = tuple(min(1, c * 1.3 + 0.02) for c in col) + (1,)
+    em = cr.color_ramp.elements.new(0.45); em.color = tuple(col) + (1,)
+    tone = M('ADD', M('MULTIPLY', hu, 0.85), M('MULTIPLY', M('SUBTRACT', hid, 0.5), 0.35))
+    tone = M('ADD', M('MULTIPLY', tone, has), M('MULTIPLY', nz.outputs['Fac'], M('SUBTRACT', 1.0, has)))
+    l.new(tone, cr.inputs['Fac'])
+    shade_ = M('ADD', 0.72, M('MULTIPLY', g, 0.28))
+    sh_rgb = n.new('ShaderNodeCombineColor')
+    for i in range(3): l.new(shade_, sh_rgb.inputs[i])
+    mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
+    l.new(cr.outputs['Color'], mx.inputs['A']); l.new(sh_rgb.outputs['Color'], mx.inputs['B'])
+    # shine band near the crown (hu ~ 0.25), only on locks
+    band = M('MULTIPLY', M('MAXIMUM', M('SUBTRACT', 1.0, M('MULTIPLY', M('ABSOLUTE', M('SUBTRACT', hu, 0.26)), 7.0)), 0.0), has)
+    mx2 = n.new('ShaderNodeMix'); mx2.data_type = 'RGBA'; mx2.blend_type = 'SCREEN'
+    l.new(M('MULTIPLY', band, shine), mx2.inputs['Factor'])
+    l.new(mx.outputs['Result'], mx2.inputs['A']); mx2.inputs['B'].default_value = tuple(min(1, c * 2.2 + 0.25) for c in col) + (1,)
+    # crevice occlusion so layers separate
+    ao = n.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.04; ao.samples = 8
+    l.new(mx2.outputs['Result'], ao.inputs['Color'])
+    aof = M('ADD', M('MULTIPLY', ao.outputs['AO'], 0.45), 0.55)
+    ao_rgb = n.new('ShaderNodeCombineColor')
+    for i in range(3): l.new(aof, ao_rgb.inputs[i])
+    mx3 = n.new('ShaderNodeMix'); mx3.data_type = 'RGBA'; mx3.blend_type = 'MULTIPLY'; mx3.inputs['Factor'].default_value = 1.0
+    l.new(mx2.outputs['Result'], mx3.inputs['A']); l.new(ao_rgb.outputs['Color'], mx3.inputs['B'])
+    l.new(mx3.outputs['Result'], b.inputs['Base Color'])
     return m
 
 # ------------------------------------------------------------------ geometry
@@ -246,94 +338,150 @@ def bob_shell(name, hb, r, hh, S, m, nu=96, nv=30, length=0.02, brow_f=0.86, fla
 def _cyl(th, rho, z):
     return Vector((rho * math.sin(th), -rho * math.cos(th), z))
 
-def hair_locks(name, specs, m, center):
+def hair_locks(name, specs, m, center, NS=14, NM=12, tip=0.015):
     """specs: list of (P0, P1, P2, width, thick) with P = (theta_deg, rho, z) in rig space (theta 0 = face front).
-    Each lock is a quadratic-bezier tube with a flattened, tapering cross-section and a rounded tip."""
+    Each lock is a quadratic-bezier tube with a flattened, tapering cross-section and a POINTED tip (v3).
+    Writes point attributes for the hair shader: hu = root 0 -> tip 1, hv = position around the lock 0..1
+    (strand grooves follow each lock), hid = per-lock random 0..1 (clump tone variation)."""
     bm = bmesh.new()
-    NS, NM = 12, 10
-    for (a, b, c, w, t) in specs:
+    L_hu = bm.verts.layers.float.new('hu'); L_hv = bm.verts.layers.float.new('hv'); L_id = bm.verts.layers.float.new('hid')
+    for li, (a, b, c, w, t) in enumerate(specs):
         A_, B_, C_ = [_cyl(R(p[0]), p[1], p[2]) for p in (a, b, c)]
         pts = [(1 - u) ** 2 * A_ + 2 * (1 - u) * u * B_ + u * u * C_ for u in [k / (NS - 1) for k in range(NS)]]
+        rid = (math.sin(li * 91.7 + w * 13.1) * 43758.5453) % 1.0
         rings = []
         for k, P_ in enumerate(pts):
             u = k / (NS - 1)
             T_ = (pts[min(k + 1, NS - 1)] - pts[max(k - 1, 0)]).normalized()
             out = (P_ - Vector(center)); out.z *= 0.6; out = out.normalized()
             Wd = T_.cross(out).normalized(); Th = Wd.cross(T_).normalized()
-            ww = w * (0.78 + 0.42 * math.sin(math.pi * min(1.0, u * 1.1))) * (1 - u ** 2.6) + w * 0.03
-            tt = t * (1 - 0.7 * u ** 2) + t * 0.05
+            ww = w * (0.8 + 0.4 * math.sin(math.pi * min(1.0, u * 1.1))) * (1 - u ** 3.0) + w * tip
+            tt = t * (1 - 0.75 * u ** 1.8) + t * tip
             ring = []
             for j in range(NM):
                 ph = 2 * math.pi * j / NM
-                # leaf section: flat on the scalp side, rounded outside
-                cz = math.sin(ph); cz = cz if cz > 0 else cz * 0.45
-                ring.append(bm.verts.new(P_ + Wd * (math.cos(ph) * ww * 0.5) + Th * (cz * tt * 0.5)))
+                cz = math.sin(ph); cz = cz if cz > 0 else cz * 0.45          # leaf section: flat on the scalp side
+                v_ = bm.verts.new(P_ + Wd * (math.cos(ph) * ww * 0.5) + Th * (cz * tt * 0.5))
+                v_[L_hu] = u; v_[L_hv] = j / NM; v_[L_id] = rid
+                ring.append(v_)
             rings.append(ring)
         for k in range(NS - 1):
             for j in range(NM):
                 bm.faces.new((rings[k][j], rings[k][(j + 1) % NM], rings[k + 1][(j + 1) % NM], rings[k + 1][j]))
-        for ring, rev in ((rings[0], True), (rings[-1], False)):
+        for ring, rev, uu in ((rings[0], True, 0.0), (rings[-1], False, 1.0)):
             cv = bm.verts.new(sum((v.co for v in ring), Vector()) / NM)
+            cv[L_hu] = uu; cv[L_hv] = 0.0; cv[L_id] = rid
             for j in range(NM):
                 q = (ring[j], ring[(j + 1) % NM], cv)
                 bm.faces.new(q[::-1] if rev else q)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     o = hz._obj(name, bm, smooth=True)
     o.data.materials.append(m)
-    sd = o.modifiers.new('sub', 'SUBSURF'); sd.levels = 1; sd.render_levels = 1
+    sd = o.modifiers.new('sub', 'SUBSURF'); sd.levels = 1; sd.render_levels = 2
     return o
+
+def fine_layer(specs, k=2, spread=7.0, wk=0.42, tk=0.6, out=1.035, seed=0):
+    """v3 layered hair: k thinner locks riding on each lock (offset sideways, a bit further out, varied length),
+    so every big clump breaks into separated strands at its edges and tips."""
+    L = []
+    for i, (a, b, c, w, t) in enumerate(specs):
+        for j in range(k):
+            sgn = -1 if j % 2 == 0 else 1
+            v = _var(i * 7 + j * 3 + seed, 1.7)
+            d_ = sgn * spread * (0.6 + 0.4 * abs(v))
+            ln = 1.0 + 0.1 * v                                  # some tips longer, some shorter
+            L.append(((a[0] + d_ * 0.4, a[1] * out, a[2]),
+                      (b[0] + d_, b[1] * out, b[2]),
+                      (c[0] + d_ * 1.2 + 3 * v, c[1] * out, b[2] + (c[2] - b[2]) * ln), w * wk, t * tk))
+    return L
+
+def flyaways(specs, every=5, wk=0.12, tk=0.3):
+    """a few very thin strands peeling off the outer locks (breaks the moulded silhouette)"""
+    L = []
+    for i, (a, b, c, w, t) in enumerate(specs[::every]):
+        v = _var(i, 9.1)
+        L.append(((b[0], b[1], b[2]), (b[0] + 8 * v, b[1] * 1.12, (b[2] + c[2]) / 2),
+                  (c[0] + 14 * v, c[1] * 1.16, c[2] + 0.02 * abs(v)), w * wk, t * tk))
+    return L
 
 def _var(i, k=1.0):
     """deterministic per-lock variation in -1..1"""
     return math.sin(i * 12.9898 * k + 78.233) * 0.5 + math.sin(i * 4.1 + 1.3 * k) * 0.5
 
+def scalp_cover(r, hb, hh, line, n=22, part=(0.0, 0.0), lift=None, wk=1.7, th_k=0.17, out=1.12, flow=0.0):
+    """v3: wide overlapping clumps radiating from the crown over the whole scalp, ending at the hairline.
+    line(phi) -> hairline z; lift(phi) -> extra crown height (quiff); flow = sideways sweep in degrees at the tips."""
+    top = hb + hh
+    L = []
+    for i in range(n):
+        phi = -180 + 360 * (i + 0.5) / n
+        v = _var(i, 2.3)
+        z_end = line(phi)
+        lf = lift(phi) if lift else 0.0
+        arc = 2 * math.pi * r * 0.95 / n
+        L.append(((phi + part[0], r * (0.12 + part[1]), top + 0.1 * hh + lf * 0.5),
+                  (phi + flow * 0.4 + 2 * v, r * 1.28, top + 0.04 * hh + lf),
+                  (phi + flow + 3 * v, r * out, z_end + 0.03 * hh * v), arc * wk, r * th_k))
+    return L
+
+def _hairline(front, side, back, fw=55):
+    """hairline height per direction (0 = face), smooth between front / side (90) / back (180)"""
+    def f(phi):
+        a = abs(((phi + 180) % 360) - 180)
+        if a <= fw: return front
+        if a <= 100: k = (a - fw) / (100 - fw); return front + (side - front) * (k * k * (3 - 2 * k))
+        k = (a - 100) / 80; return side + (back - side) * (k * k * (3 - 2 * k))
+    return f
+
 def style_specs(style, r, hb, hh):
     top = hb + hh
     L = []
     if style == 'bob':
-        for layer, (n, off, ln, rr) in enumerate(((12, 0.0, 0.0, 1.16), (11, 0.5, 0.14, 1.27))):
+        L += scalp_cover(r, hb, hh, _hairline(hb + hh * 0.86, hb + hh * 0.62, hb + hh * 0.55), n=20, part=(8, 0.05), flow=6)
+        for layer, (n, off, ln, rr) in enumerate(((12, 0.0, 0.0, 1.18), (11, 0.5, 0.14, 1.28))):
             for i in range(n):
                 th = 48 + (264 * (i + off) / (n - 1 + off))
                 if th > 312: continue
                 v = _var(i + layer * 31)
                 tip = hb + hh * (0.0 + ln + 0.05 * v)
                 L.append(((th * 0.5 + 90, r * 0.35, top + 0.06 * hh),
-                          (th + 3 * v, r * (rr + 0.06), hb + hh * 0.7),
-                          (th + 6 + 5 * v, r * (rr - 0.12), tip), r * (0.66 - 0.06 * layer), r * 0.22))
+                          (th + 3 * v, r * (rr + 0.08), hb + hh * 0.7),
+                          (th + 6 + 5 * v, r * (rr - 0.08), tip), r * (0.8 - 0.08 * layer), r * 0.2))
         for i, th in enumerate(range(-60, 61, 15)):      # side-swept fringe: wide locks down to the brow, tips rise to her left
             v = _var(i, 2.0)
-            L.append(((th * 0.3 - 10, r * 0.2, top + 0.08 * hh), (th + 4, r * 1.18, hb + hh * 1.02),
-                      (th + 16 + 3 * v, r * 1.12, hb + hh * (0.8 + 0.001 * (th + 60) + 0.015 * v)), r * 0.52, r * 0.2))
-        for i, th in enumerate((140, 180, 220, 260, 100)):    # crown volume
-            L.append(((th, r * 0.05, top + 0.16 * hh), (th, r * 0.8, top + 0.16 * hh), (th + 8, r * 1.2, top - 0.16 * hh), r * 0.66, r * 0.22))
+            L.append(((th * 0.3 - 10, r * 0.2, top + 0.1 * hh), (th + 4, r * 1.24, hb + hh * 1.04),
+                      (th + 16 + 3 * v, r * 1.14, hb + hh * (0.8 + 0.001 * (th + 60) + 0.015 * v)), r * 0.6, r * 0.19))
     elif style == 'bun':
+        L += scalp_cover(r, hb, hh, _hairline(hb + hh * 0.9, hb + hh * 0.6, hb + hh * 0.5), n=20, part=(0, 0.0), th_k=0.14, out=1.1)
         for i in range(18):                              # swept back from the hairline to the bun
             th = -150 + 300 * i / 17
-            L.append(((th, r * 1.1, hb + hh * (0.88 if abs(th) < 70 else 0.6)), (th * 0.55, r * 0.98, top + 0.06 * hh),
-                      (180 + th * 0.08, r * 0.7, top - 0.06 * hh), r * 0.46, r * 0.13))
+            L.append(((th, r * 1.14, hb + hh * (0.88 if abs(th) < 70 else 0.6)), (th * 0.55, r * 1.16, top + 0.1 * hh),
+                      (180 + th * 0.08, r * 0.78, top - 0.02 * hh), r * 0.56, r * 0.15))
         for sx in (-1, 1):                               # face-framing strands
-            L.append(((sx * 52, r * 1.12, hb + hh * 0.95), (sx * 62, r * 1.2, hb + hh * 0.6), (sx * 60, r * 1.14, hb + hh * 0.18), r * 0.26, r * 0.12))
+            L.append(((sx * 52, r * 1.14, hb + hh * 0.95), (sx * 62, r * 1.22, hb + hh * 0.6), (sx * 60, r * 1.16, hb + hh * 0.18), r * 0.3, r * 0.13))
     elif style == 'short':
-        for i in range(16):
+        q = lambda phi: 0.2 * hh * max(0.0, math.cos(R(phi))) ** 2          # quiff lift at the front
+        L += scalp_cover(r, hb, hh, _hairline(hb + hh * 0.9, hb + hh * 0.56, hb + hh * 0.44), n=22, part=(-20, 0.1), lift=q, flow=10, out=1.14)
+        for i in range(16):                               # short layered sides/back with tips flicking out
             th = 50 + 260 * i / 15
             v = _var(i, 3.0)
-            L.append(((th * 0.5 + 90, r * 0.4, top + 0.02 * hh), (th, r * 1.16, hb + hh * 0.8), (th + 6 * v, r * 1.08, hb + hh * (0.48 + 0.05 * v)), r * 0.5, r * 0.15))
+            L.append(((th * 0.5 + 90, r * 0.5, top + 0.04 * hh), (th, r * 1.2, hb + hh * 0.8), (th + 6 * v, r * 1.16, hb + hh * (0.46 + 0.05 * v)), r * 0.58, r * 0.15))
         for i, th in enumerate(range(-45, 46, 15)):      # quiff: forward and up
-            L.append(((th * 0.4, r * 0.35, top + 0.04 * hh), (th, r * 0.95, top + 0.2 * hh), (th + 12, r * 1.2, top + 0.02 * hh - 0.03 * hh * (i % 2)), r * 0.46, r * 0.18))
+            L.append(((th * 0.4, r * 0.35, top + 0.08 * hh), (th, r * 1.0, top + 0.26 * hh), (th + 14, r * 1.24, top + 0.04 * hh - 0.04 * hh * (i % 2)), r * 0.52, r * 0.18))
     elif style == 'ring':
         for i in range(15):                              # grey tufts: bushy over the ears, thin at the back, uneven ends
             th = 70 + 220 * i / 14
             side = abs(math.sin(R(th)))                  # 1 over the ears, 0 at the back
             v = _var(i, 5.0)
-            L.append(((th, r * 1.0, hb + hh * (0.7 + 0.04 * v)), (th + 5 * v, r * (1.08 + 0.14 * side), hb + hh * 0.56),
-                      (th + 10 * v, r * (1.04 + 0.12 * side), hb + hh * (0.3 + 0.08 * v + 0.06 * (1 - side))), r * (0.3 + 0.16 * side), r * (0.1 + 0.06 * side)))
+            L.append(((th, r * 1.02, hb + hh * (0.7 + 0.04 * v)), (th + 5 * v, r * (1.12 + 0.14 * side), hb + hh * 0.56),
+                      (th + 10 * v, r * (1.08 + 0.12 * side), hb + hh * (0.3 + 0.08 * v + 0.06 * (1 - side))), r * (0.42 + 0.18 * side), r * (0.13 + 0.06 * side)))
     return L
 
 # ------------------------------------------------------------------ designs
 DESIGNS = {
     'kid':   dict(skin=(0.86, 0.56, 0.36), hair=(0.13, 0.055, 0.025), style='bob', clip=(0.8, 0.06, 0.08), iris_face='kid', scale=0.92),
-    'mom':   dict(skin=(0.8, 0.5, 0.32), hair=(0.2, 0.06, 0.018), style='bun', iris_face='mom', scale=1.12),
-    'dad':   dict(skin=(0.6, 0.36, 0.2), hair=(0.035, 0.022, 0.014), style='short', iris_face='dad', scale=1.16),
+    'mom':   dict(skin=(0.8, 0.5, 0.32), hair=(0.2, 0.06, 0.018), style='bun', iris_face='mom', scale=1.12, earrings=True),
+    'dad':   dict(skin=(0.6, 0.36, 0.2), hair=(0.035, 0.022, 0.014), style='short', iris_face='dad', scale=1.16, watch=True),
     'pell':  dict(skin=(0.82, 0.56, 0.42), hair=(0.4, 0.4, 0.42), style='ring', iris_face='pell', scale=1.12),
     'guest': dict(skin=(0.8, 0.79, 0.8), hair=(0.02, 0.02, 0.025), style='hat', iris_face='guest', scale=1.38, arm_k=1.3, fingers=True, hunch=True),
 }
@@ -428,11 +576,56 @@ class Avatar:
         add(hd, 'head')
         self.hb = 3.98 * S; self.hrad, self.hh = hrad, hh
         self._hair(d, variant)
+        if d.get('accessories', True) and variant != 'R15':
+            self._accessories(d, tex_prefix, add)
         if holds:
             holds.parent = arm; holds.parent_type = 'BONE'; holds.parent_bone = 'torso'
         self._face_cell = self.mhead.node_tree.nodes.get('cell')
         if self._face_cell:
             self.face(1, 'neutral')
+
+    def _accessories(self, d, tex, add):
+        """v3 3D accessories that break the box silhouette: hoodie hood + drawstrings, sneaker/shoe soles,
+        wristwatch (watch=True), earrings (earrings=True). Colours come from the texture's accent.json."""
+        S, nm = self.S, self.name
+        acc = accent(tex)
+        if 'hood' in acc and d.get('hood', True):
+            hc = acc['hood']
+            hm = hz.mat(nm + '_hoodm', hc, 0.8)
+            hm.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = 0.35
+            pts = []
+            for k in range(25):                       # rolled hood collar: front-left shoulder -> over the back -> front-right
+                th = R(-118 + 236 * k / 24)            # 0 = back (+y)
+                back = math.cos(th) ** 2 if abs(th) < R(90) else 0.0
+                pts.append((0.78 * S * math.sin(th), 0.6 * S * math.cos(th) + 0.1 * S * back, 4.08 * S - 0.16 * S * back))
+            add(tube(nm + '_hood', pts, 0.17 * S, hm, nseg=14, taper=lambda u: 0.55 + 0.45 * math.sin(math.pi * u) ** 0.5, flat=0.8), 'torso')
+            pouch = blob(nm + '_hoodp', (0, 0.62 * S, 3.62 * S), (0.52 * S, 0.14 * S, 0.36 * S), (R(-8), 0, 0), hm, seg=20)
+            add(pouch, 'torso')
+            sm = hz.mat(nm + '_strm', acc.get('string', (0.85, 0.85, 0.83)), 0.6)
+            am = hz.mat(nm + '_aglm', (0.55, 0.56, 0.58), 0.3, metal=1)
+            for sx, ln in ((-1, 0.6), (1, 0.52)):
+                x0 = sx * 0.17 * S
+                cord = [(x0, -0.56 * S, 4.0 * S), (x0 + sx * 0.01 * S, -0.6 * S, 3.8 * S), (x0 + sx * 0.02 * S, -0.6 * S, (4.0 - ln) * S)]
+                add(tube(nm + '_cord%d' % (sx + 1), cord, 0.028 * S, sm, nseg=8), 'torso')
+                add(hz.cyl(nm + '_agl%d' % (sx + 1), (x0 + sx * 0.02 * S, -0.6 * S, (3.96 - ln) * S), 0.034 * S, 0.09 * S, am, verts=10), 'torso')
+        if 'sole' in acc and d.get('soles', True):
+            so = hz.mat(nm + '_solem', acc['sole'], 0.55)
+            sh = hz.mat(nm + '_shoem', acc.get('shoe', acc['sole']), 0.45, coat=0.2)
+            for sd, sx in (('l', 1), ('r', -1)):
+                lx0, lx1 = sorted((0.0, 1 * S * sx))
+                cx = (lx0 + lx1) / 2
+                add(hz.cube(f'{nm}_sole_{sd}', (cx, -0.05 * S, 0.035 * S), (1.03 * S, 1.1 * S, 0.07 * S), so, bevel=0.025 * S), 'leg_' + sd)
+                add(hz.cube(f'{nm}_toe_{sd}', (cx, -0.5 * S, 0.15 * S), (0.96 * S, 0.16 * S, 0.2 * S), sh, bevel=0.06 * S), 'leg_' + sd)
+        if d.get('watch'):
+            wm = hz.mat(nm + '_watchm', (0.05, 0.05, 0.06), 0.4)
+            fm_ = hz.mat(nm + '_watchf', (0.75, 0.68, 0.45), 0.25, metal=1)
+            ak = d.get('arm_k', 1.0); z_ = 4 * S - 2 * S * ak + 0.48 * S
+            add(hz.cube(nm + '_strap', (1.5 * S, 0, z_), (1.06 * S, 1.06 * S, 0.14 * S), wm, bevel=0.02 * S), 'arm_l')
+            add(hz.cyl(nm + '_wface', (1.5 * S, -0.54 * S, z_), 0.1 * S, 0.035 * S, fm_, rot=(R(90), 0, 0), verts=20), 'arm_l')
+        if d.get('earrings'):
+            em = hz.mat(nm + '_earm', (0.9, 0.7, 0.3), 0.2, metal=1)
+            for sx in (-1, 1):
+                add(hz.sphere(nm + '_ear%d' % (sx + 1), (sx * 0.64 * S, 0.02 * S, self.hb + self.hh * 0.42), 0.055 * S, em), 'head')
 
     def _hair(self, d, variant):
         S, hb, r, hh = self.S, self.hb, self.hrad, self.hh
@@ -451,14 +644,20 @@ class Avatar:
             objs.append(o)
         elif d['style'] in ('bob', 'bun', 'short', 'ring'):   # base cap (no gaps) + layered locks (silhouette, depth)
             C_ = (0, 0, hb + hh * 0.55)
-            cap = dict(bob=dict(length=0.5, flare_k=0.0, ridge_k=0.0, brow_f=0.84),
-                       bun=dict(length=0.42, flare_k=0.0, ridge_k=0.0, brow_f=0.9, sweep_k=0.04),
-                       short=dict(length=0.5, flare_k=0.0, ridge_k=0.0, brow_f=0.9, sweep_k=0.02),
+            # v3: the under-cap always ends ABOVE the clump tips (front +0.06 hh, back +0.1 hh) so no dark band shows
+            cap = dict(bob=dict(length=0.64, flare_k=0.0, ridge_k=0.0, brow_f=0.93),
+                       bun=dict(length=0.62, flare_k=0.0, ridge_k=0.0, brow_f=0.97, sweep_k=0.0),
+                       short=dict(length=0.56, flare_k=0.0, ridge_k=0.0, brow_f=0.97, sweep_k=0.0),
                        ring=dict(length=0.36, flare_k=0.0, ridge_k=0.0, brow_f=0.93, cut_top=0.74, keep_front=False))[d['style']]
-            base = bob_shell(self.name + '_hair', hb, r * 0.97, hh, S, hm, **cap)
+            hm_under = hair_mat(self.name + '_underm', tuple(c * 0.72 for c in d['hair']), shine=0.0)   # v3: dark under-layer = depth between clumps
+            base = bob_shell(self.name + '_hair', hb, r * 0.92, hh, S, hm_under, **cap)
             objs.append(base)
             hm2 = hair_mat(self.name + '_lockm', tuple(min(1, c * 1.12) for c in d['hair']), streak=True)
-            objs.append(hair_locks(self.name + '_locks', style_specs(d['style'], r, hb, hh), hm2, C_))
+            sp = style_specs(d['style'], r, hb, hh)
+            objs.append(hair_locks(self.name + '_locks', sp, hm2, C_))
+            if d.get('hair_detail', True):     # v3: finer second layer + flyaways = detailed layered UGC hair
+                fk = dict(bob=1, bun=1, short=1, ring=1)[d['style']]
+                objs.append(hair_locks(self.name + '_fine', fine_layer(sp[-24:], k=fk, wk=0.55, tk=0.7, seed=len(self.name)), hm2, C_, NS=12, NM=10))
             if d['style'] == 'bob':
                 objs.append(hz.cube(self.name + '_clip', (r * 0.84, -r * 0.7, hb + hh * 0.9), (0.34 * S, 0.11 * S, 0.12 * S),
                                     hz.mat(self.name + '_clipm', d['clip'], 0.3, coat=0.6), bevel=0.02 * S, rot=(0, R(-22), R(40))))

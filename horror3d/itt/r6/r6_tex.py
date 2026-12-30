@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import json, math, os, random, sys
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'r6')
 os.makedirs(OUT, exist_ok=True)
-PX = 384                 # pixels per stud
+PX = 512                 # pixels per stud (v3: 384 -> 512, sharp in close-ups)
 SS = 2                   # supersample
 # part dims in studs (w, d, h)
 DIMS = dict(torso=(2, 1, 2), arm=(1, 1, 2), leg=(1, 1, 2))
@@ -24,16 +24,36 @@ def BOX():
     return {k: layout(v) for k, v in DIMS.items()}
 
 def noise_over(im, amt=6, seed=1):
-    rnd = random.Random(seed)
-    px = im.load(); W, H = im.size
+    """fine colour noise (numpy, v3: fast at 512 px/stud)"""
+    import numpy as np
+    W, H = im.size
     n = Image.effect_noise((W // 2, H // 2), 40).resize((W, H)).filter(ImageFilter.GaussianBlur(1))
-    nl = n.load()
-    for y in range(0, H):
-        for x in range(0, W):
-            r, g, b, a = px[x, y]
-            k = (nl[x, y] - 128) / 128 * amt
-            px[x, y] = (max(0, min(255, int(r + k))), max(0, min(255, int(g + k))), max(0, min(255, int(b + k))), a)
-    return im
+    a = np.asarray(im).astype(np.float32)
+    k = (np.asarray(n).astype(np.float32) - 128) / 128 * amt
+    a[..., :3] = np.clip(a[..., :3] + k[..., None], 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+def weave_over(im, kind='plain', amt=0.06, skin=None):
+    """v3 fabric micro-structure baked into the colour map: knit (ribs + stitch rows), twill (denim diagonals),
+    plain (fine crosshatch). Skin-coloured pixels (hands, necks) are left smooth."""
+    import numpy as np
+    if not kind:
+        return im
+    a = np.asarray(im).astype(np.float32)
+    H, W = a.shape[:2]
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    if kind == 'knit':
+        f = 0.6 * np.cos(2 * np.pi * x / 7.0) + 0.4 * np.cos(2 * np.pi * (y + 2.5 * np.abs(((x % 7) - 3.5) / 3.5)) / 5.0)
+    elif kind == 'twill':
+        f = 0.75 * np.cos(2 * np.pi * (x + y) / 6.0) + 0.25 * np.cos(2 * np.pi * (x - y) / 23.0)
+    else:
+        f = 0.5 * (np.cos(2 * np.pi * x / 4.0) + np.cos(2 * np.pi * y / 4.0))
+    m = np.ones((H, W), np.float32)
+    if skin is not None:
+        d = np.sqrt(((a[..., :3] - np.array(skin[:3], np.float32)) ** 2).sum(-1))
+        m = np.clip((d - 22) / 18, 0, 1)
+    a[..., :3] = np.clip(a[..., :3] * (1 + amt * f * m)[..., None], 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 def shade(c, f): return tuple(max(0, min(255, int(v * f))) for v in c[:3]) + ((c[3],) if len(c) > 3 else (255,))
 
@@ -72,14 +92,23 @@ class Painter:
         for k in range(n + 1):
             self.line(name, [(k / n, v0), (k / n, v1)], shade(col, 0.82), 2)
         self.line(name, [(0, v0), (1, v0)], shade(col, 0.7), 3)
-    def save(self, path, amt=5, seed=1):
+    def save(self, path, amt=5, seed=1, weave='plain', skin=None):
         im = self.im.resize((self.im.width // SS, self.im.height // SS), Image.LANCZOS)
-        noise_over(im, amt, seed).save(path)
+        weave_over(noise_over(im, amt, seed), weave, skin=skin).save(path)
 
 SIDES = ('front', 'back', 'left', 'right')
 
 # ------------------------------------------------------------------ garments
+ACCENT = {}               # v3: per-texture colours the 3D accessories must match (hood, strings, soles) -> accent.json
+
+def _accent(char, **kw):
+    ACCENT.setdefault(char, {}).update({k: [round(c / 255.0, 4) for c in v[:3]] for k, v in kw.items()})
+    path = f'{OUT}/accent.json'
+    old = json.load(open(path)) if os.path.exists(path) else {}
+    old.update(ACCENT); json.dump(old, open(path, 'w'), indent=1)
+
 def hoodie(char, col, string=(240, 240, 236), logo=True, hand=(245, 205, 160)):
+    _accent(char, hood=col, string=string)
     t = Painter('torso')
     for s in SIDES + ('top', 'bottom'):
         t.fill(s, col, grad=0.16 if s in SIDES else 0)
@@ -88,9 +117,8 @@ def hoodie(char, col, string=(240, 240, 236), logo=True, hand=(245, 205, 160)):
     # hood opening + drawstrings (front)
     t.poly('front', [(0.22, 0), (0.5, 0.2), (0.78, 0), (0.68, 0), (0.5, 0.12), (0.32, 0)], shade(col, 0.62))
     t.line('front', [(0.22, 0), (0.5, 0.2), (0.78, 0)], shade(col, 1.18), 5)
-    for u, L in ((0.42, 0.42), (0.58, 0.36)):
-        t.line('front', [(u, 0.13), (u - 0.01, L)], string, 7)
-        t.rect('front', u - 0.018, L, u + 0.008, L + 0.05, (200, 200, 196))
+    for u, L in ((0.42, 0.42), (0.58, 0.36)):            # v3: soft cord shadow; the cords themselves are 3D (r6.accessories)
+        t.line('front', [(u + 0.012, 0.14), (u + 0.004, L + 0.03)], shade(col, 0.8), 9)
     # kangaroo pocket
     pk = [(0.2, 0.86), (0.27, 0.56), (0.73, 0.56), (0.8, 0.86)]
     t.poly('front', pk, shade(col, 0.95), outline=shade(col, 0.7), width=3)
@@ -108,7 +136,7 @@ def hoodie(char, col, string=(240, 240, 236), logo=True, hand=(245, 205, 160)):
     for s in ('left', 'right'):
         t.line(s, [(0.5, 0), (0.5, 0.88)], shade(col, 0.78), 3)
     t.ell('top', 0.5, 0.5, 0.3, 0.42, shade(col, 0.6))
-    t.save(f'{OUT}/{char}_torso.png', 5, 2)
+    t.save(f'{OUT}/{char}_torso.png', 5, 2, weave='knit')
     a = Painter('arm')
     for s in SIDES + ('top',):
         a.fill(s, col, grad=0.14 if s in SIDES else 0)
@@ -120,9 +148,10 @@ def hoodie(char, col, string=(240, 240, 236), logo=True, hand=(245, 205, 160)):
     for v in (0.22, 0.4, 0.55):                           # sleeve folds
         a.line('front', [(0.1, v), (0.5, v + 0.03), (0.9, v - 0.01)], shade(col, 0.88), 4)
     a.fill('bottom', hand)
-    a.save(f'{OUT}/{char}_arm.png', 4, 3)
+    a.save(f'{OUT}/{char}_arm.png', 4, 3, weave='knit', skin=hand)
 
 def jeans(char, col=(66, 92, 138), shoe=(244, 244, 240), stripe=(214, 52, 52), sole=(120, 120, 124)):
+    _accent(char, shoe=shoe, sole=sole)
     l = Painter('leg')
     for s in SIDES + ('top',):
         l.fill(s, col, grad=0.12 if s in SIDES else 0)
@@ -138,7 +167,7 @@ def jeans(char, col=(66, 92, 138), shoe=(244, 244, 240), stripe=(214, 52, 52), s
     l.line('front', [(0.15, 0.02), (0.45, 0.14), (0.85, 0.1)], (214, 170, 92), 2, dash=5)   # pocket stitch
     l.ell('front', 0.5, 0.48, 0.3, 0.06, shade(col, 1.12))                                    # knee wear
     l.fill('bottom', sole)
-    l.save(f'{OUT}/{char}_leg.png', 6, 4)
+    l.save(f'{OUT}/{char}_leg.png', 6, 4, weave='twill', skin=shoe)
 
 
 def sleeves(char, col, hand, cuff=None, roll=False, folds=True):
@@ -161,16 +190,27 @@ def sleeves(char, col, hand, cuff=None, roll=False, folds=True):
     return a
 
 def plaid(p, s, c1, c2, n=6):
+    """v3 real tartan (numpy, blended): wide dark bands both ways (darker where they cross),
+    thin cream over-check lines, twill diagonal. Replaces the old alpha-rect grid that drew solid dots."""
+    import numpy as np
     x, y, w, h = p.reg(s)
-    for k in range(n * 2):
-        u = k / (n * 2)
-        p.rect(s, u, 0, u + 0.5 / (n * 2) * 1.2, 1, c2 + (90,) if len(c2) == 3 else c2)
-    for k in range(n * 2):
-        v = k / (n * 2)
-        p.rect(s, 0, v, 1, v + 0.5 / (n * 2) * 1.2, shade(c2, 0.9)[:3] + (90,))
-    for k in range(n * 2):
-        u = (k + 0.5) / (n * 2)
-        p.line(s, [(u, 0), (u, 1)], (240, 220, 200), 1)
+    box = (int(x), int(y), int(x + w), int(y + h))
+    reg = np.asarray(p.im.crop(box)).astype(np.float32)
+    H_, W_ = reg.shape[:2]
+    per = W_ / n if s in ('front', 'back') else W_ / max(1, n // 2)
+    yy, xx = np.mgrid[0:H_, 0:W_].astype(np.float32)
+    bx = ((xx % per) < per * 0.38).astype(np.float32)
+    by = ((yy % per) < per * 0.38).astype(np.float32)
+    lx = (np.abs((xx % per) - per * 0.69) < per * 0.025).astype(np.float32)
+    ly = (np.abs((yy % per) - per * 0.69) < per * 0.025).astype(np.float32)
+    base = np.array(c1[:3], np.float32); dark = np.array(c2[:3], np.float32); cream = np.array((232, 214, 190), np.float32)
+    k = (0.5 * bx + 0.5 * by)[..., None]                    # 0, 0.5, 1 (crossing)
+    col = base * (1 - k) + dark * k
+    col = col * (1 - 0.06 * np.cos(2 * np.pi * (xx + yy) / 5.0))[..., None]
+    ln = np.clip(lx + ly, 0, 1)[..., None] * 0.7
+    col = col * (1 - ln) + cream * ln
+    reg[..., :3] = col
+    p.im.paste(Image.fromarray(np.clip(reg, 0, 255).astype(np.uint8), 'RGBA'), box[:2])
 
 def top_generic(char, kind, col, hand, **o):
     t = Painter('torso')
@@ -226,10 +266,12 @@ def top_generic(char, kind, col, hand, **o):
             t.ell('front', 0.52, 0.62 + k * 0.14, 0.014, 0.014, shade(col, 1.8))
         t.rect('front', 0.12, 0.7, 0.32, 0.72, shade(col, 1.4)); t.rect('front', 0.68, 0.7, 0.88, 0.72, shade(col, 1.4))
         a = sleeves(char, col, hand, cuff=shirt)
-    t.save(f'{OUT}/{char}_torso.png', 5, 2)
-    a.save(f'{OUT}/{char}_arm.png', 4, 3)
+    wv = 'knit' if kind == 'cardigan' else 'plain'
+    t.save(f'{OUT}/{char}_torso.png', 5, 2, weave=wv, skin=hand)
+    a.save(f'{OUT}/{char}_arm.png', 4, 3, weave=wv, skin=hand)
 
 def trousers(char, col, shoe=(60, 40, 28), sole=(30, 26, 24), crease=True):
+    _accent(char, shoe=shoe, sole=sole)
     l = Painter('leg')
     for s in SIDES + ('top',):
         l.fill(s, col, grad=0.1 if s in SIDES else 0)
@@ -241,7 +283,7 @@ def trousers(char, col, shoe=(60, 40, 28), sole=(30, 26, 24), crease=True):
         l.line('front', [(0.5, 0.02), (0.5, 0.82)], shade(col, 1.15), 2); l.line('back', [(0.5, 0.02), (0.5, 0.82)], shade(col, 0.85), 2)
     l.line('left', [(0.5, 0), (0.5, 0.82)], shade(col, 0.8), 2); l.line('right', [(0.5, 0), (0.5, 0.82)], shade(col, 0.8), 2)
     l.fill('bottom', sole)
-    l.save(f'{OUT}/{char}_leg.png', 5, 4)
+    l.save(f'{OUT}/{char}_leg.png', 5, 4, weave='plain', skin=shoe)
 
 # ------------------------------------------------------------------ faces (decal style, original) v2: 5x5 HD atlas
 EXPR = ['neutral', 'smile', 'happy', 'worried', 'scared', 'shock', 'sad', 'angry',
@@ -249,7 +291,7 @@ EXPR = ['neutral', 'smile', 'happy', 'worried', 'scared', 'shock', 'sad', 'angry
         'panic', 'confused', 'horrified', 'scream', 'cry', 'dread', 'gasp', 'uneasy', 'blank']
 GRID = 5                   # atlas = GRID x GRID cells (r6.py reads this from layout.json)
 FS = 3                     # drawing supersample per logical unit (cell = 512 units)
-ATLAS = 4096               # output atlas size -> ~820 px per expression
+ATLAS = 6144               # v3: output atlas size -> ~1230 px per expression (sharp ECUs)
 
 # eye: rx, ry, pupil dx, dy, pupil scale     brows: (inner dy, outer dy) or (L inner, L outer, R inner, R outer)
 EYE = dict(neutral=(30, 44, 0, 0, 1), smile=(30, 40, 0, 0, 1), happy=(30, 0, 0, 0, 1), worried=(32, 46, 0, 4, 0.95),
