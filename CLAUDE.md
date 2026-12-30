@@ -298,3 +298,15 @@ Measured: about 38 s/frame on a runner for a simple street. Scene build is about
   - the `frame_check` framing QC
 - Reference scene: `horror3d/itt/showcase/scene.py` (a 7 s night street, release `itt-r6v3-showcase-<run>`).
 - Workflow per episode: `--qc 1` (framing) → stills sheet → fix → farm render → ffprobe `1080,1920` → deliver for approval. **Never publish without the owner's approval.**
+
+## Viral ITT system v4 (owner brief 2026-12-30). Current direction
+- **Niche:** strictly scary "In This Town" stories. Full method: `.claude/skills/ghostmode-horror/SKILL.md` → "Viral ITT system v4".
+- **Story skill:** `.claude/skills/in-this-town-story` (viewgum, CC BY 4.0, rev 010d5ba4). Its checker reads files only.
+- **Research:** `horror3d/itt/ep02/research.md`.
+  - Reference videos: only titles (oEmbed) and three YouTube preview frames each were accessible; nothing was watched.
+  - town-story-engine was rejected: it fetches real Roblox catalogue items.
+  - The Version Six kit was not obtainable: the owner needs to send the link.
+- **EP02 "The Count":**
+  - Story and plan: `concepts.md` (20 rules, 3 scripts), `script.json`, `vo/`, `shotplan.md`.
+  - The first 10 s demo: `demo10.py` + `post_demo.py`.
+  - Do not render the full episode before the owner approves.

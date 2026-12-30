@@ -117,3 +117,26 @@ Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashw
 - `r6.frame_check(cam, [avatars], frames)` projects every head and flags edge crops, heads under the HUD/caption bands, and tiny heads. Run it with `--qc 1` before any stills (it takes seconds and renders nothing). Only a deliberate OTS edge may remain.
   - This re-implements the idea of snx mod_camqa (MIT).
 - MCU in portrait: the camera is ≥ 2.2 m from a kid at 30–34 mm. Closer than that crops the head (the sensor fits the 1920 side).
+
+## Viral ITT system v4 (owner brief 2026-12-30). Verified in EP02 "The Count"
+- **Story first:** write 20 rules, test each with the five questions in `.claude/skills/in-this-town-story` (CC BY 4.0), write 3 full scripts, then pick one.
+  - Run `node .claude/skills/in-this-town-story/check.mjs --seconds <s> script.txt`; it must show 0 FAIL.
+  - Beats: trouble at about 35 %, idea about 64 %, twist about 74 %.
+  - End on a "Now…" line plus the rule said again with one thing changed.
+  - Example: `horror3d/itt/ep02/concepts.md`.
+- **Characters:** SoftGB Blocky R6 rig (private, `lib/softgb.py`) with our hair (`lib/gamehair.py`) and decals/clothes (`itt/softgb/paint.py`).
+  - Animation helpers in softgb.py:
+    - `faces(a, tex, [(frame, expr)])` (CONSTANT-keyed face swaps)
+    - `key(a, f, Head=(x,y,z), Upperarm_L=…)`
+    - `walk(a, f0, f1, p0, p1)`
+    - `place`, `contact_shadow`
+  - Bone axes: Head Y = turn, X+ = look up, Z = tilt; arm/leg X+ = swing forward. The rest pose faces +Y.
+- **Rule device on screen at frame 0:** e.g. the green 7-segment counter on the lamp (`display()` / `set_digit()` in `itt/ep02/demo10.py`). It must read with the sound off.
+- **Unseen presence:** a shadow-only figure (`visible_camera/diffuse/glossy = False`, shadow kept) plus a strong sharp spot, so a second shadow appears with no caster.
+- **Camera:** keyframe camera rotation as QUATERNIONS (`rotation_mode='QUATERNION'`, sign-matched). Euler keys flipped a shot through 180° mid-move.
+- **Narration:** Kokoro af_heart at speed 1.24 with gaps ×0.8 gave 3.74 words/s overall (4.16 while speaking).
+  - Word times come from real pauses in each line's audio (`itt/ep02/post_demo.py`, `align()`). Whisper models (huggingface.co) are blocked here.
+- **Captions:** 1–3 words, Oswald 112, white with a black outline, key words yellow/red/green, MarginV 520, right margin 230. Clamp each event's end to the next event's start.
+- **Render cost (measured):** the Test C street with 3 SoftGB characters, 32 lights and 2,000 objects takes about 70 s per frame at 1080×1920, spp 14, on this 4-core container.
+  - 10 s ≈ 6 h here.
+  - The free farm needs private rig access first; never upload the rig to the public repo, releases or artifacts.

@@ -166,6 +166,7 @@ while i < len(WORDS):
         disp = re.sub(r'[.,!?]+$', '', w['w'].upper())
         parts.append('{\\c%s}%s{\\c&HFFFFFF&}' % (KEY[core], disp) if core in KEY else disp)
     events.append((g[0]['s'], b, ' '.join(parts)))
+events = [(max(0.0, a_), min(b_, events[k + 1][0]) if k + 1 < len(events) else b_, tx) for k, (a_, b_, tx) in enumerate(events)]
 ass = ['[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920', 'WrapStyle: 2', 'ScaledBorderAndShadow: yes', '',
        '[V4+ Styles]',
        'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
