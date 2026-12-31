@@ -709,6 +709,7 @@ for ad in (cam.animation_data, cam.data.animation_data):
             kp.interpolation = 'LINEAR'
 print('PLACE', PLACE, 'shots', len(MINE), 'frames', sum(s['f1'] - s['f0'] + 1 for s in MINE), 'END', END)
 
+import builtins; builtins.EP02 = globals()          # for itt/fast/bake_place.py (build once, export)
 if ARGS.get('list'):
     for s in SH:
         print('%2d %-4s %-5s %4d-%4d %s' % (s['i'], s['key'], s['place'], s['f0'], s['f1'], s['tag']))

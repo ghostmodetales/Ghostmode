@@ -340,3 +340,33 @@ Measured: about 38 s/frame on a runner for a simple street. Scene build is about
 - A private repo holding the SoftGB files: GitHub Free gives 2-vCPU runners and 2,000 min/month. Estimated (NOT measured) ~35–40 min wall clock and ~600 runner-min per episode.
 - Either way needs the owner's explicit OK to store the SoftGB files there.
 **Rules:** `ep02.py hide_char` now removes the SoftGB head's `hide_render` DRIVER (a driver beats keyframes). That bug left a floating head + contact shadow after the hook vanish in the first 362 Cycles frames (kept in `out/frames/`, not reused). Benchmark any new scene with `bench/profile.py -- <PLACE> <frame> eevee+lean,seq20+opt` before a full render, and never start a full render whose estimate exceeds the owner's limit without their OK.
+
+## STRICT 10-MINUTE VIDEO PRODUCTION MODE (owner brief 2026-12-31). Permanent for every ITT video
+Every complete video (narration, animation, render, captions, audio mix, final MP4) is made in ≤ 10 min wall clock, with a hard 600 s timeout. Phase budgets: narration 1 min, prep 1 min, render 7 min, post 1 min. Never start a config whose benchmark estimate exceeds the deadline. If none fits, stop and explain. Don't promise. Disclose the real specs and timings.
+**Pipeline (`horror3d/itt/fast/`, all free, CPU only):**
+1. `bake_place.py -- <PLACE>` (Blender, ONE-TIME per episode/place, cached, NOT inside the 10 min; EP02 total ≈ 5 min).
+   - Builds the place from `ep02.py --list` and splits meshes into dynamic and static (sorted by name, because tracks.bin slots must match meta).
+   - Bakes procedural colours (Cycles DIFFUSE COLOR in an isolated BAKE scene, cached).
+   - Hair subdivision is capped at 1 (25 k → 6 k tris per hairstyle).
+   - Exports `scene.glb` + `meta.json` + per-frame `tracks.bin` (camera, objects, visibility, lights, emission, sky, face expressions).
+   - Output goes to `/home/user/softgb_private/fast/<ep>/<PLACE>/`. It contains SoftGB data, so NEVER commit it.
+2. `player.html` (three.js 0.188, MIT): replays the tracks.
+   - Lambert materials + the SoftGB face overlay on UV1, AgX tone mapping.
+   - Statics are merged per material and per 8 m cell (frustum culling).
+   - Light changes go through intensity, never visibility (visibility changes recompile shaders).
+   - Per-place light/shadow presets live in `presets.json` (shadow maps only where the story needs them; shadows refresh every 2nd frame).
+3. `run.cjs`: one Chromium (SwiftShader) PER worker, 4 workers. Frames are encoded as PNG in the page. Flags: `--list/--only/--every` for QC.
+4. `ep02/post.py <frames> <out> --fast`: mix + captions + x264 veryfast CRF 16; ffprobe asserts the frame size.
+5. `produce.sh` runs phases 1–4 with `timeout 600` and prints the PHASE timings. `W=1080 H=1920 ./produce.sh` for native 1080.
+**Measured, EP02 (4,097 frames, 136.5 s), this 4-core box:**
+- 720×1280: render 238 s (58 ms/frame), total **4 min 44 s**.
+- 1080×1920: render 452 s (110 ms/frame), total **8 min 59 s**. Delivered as EP02.
+- Benchmark with `--every 4` first: sampled runs carry extra job-load overhead, and the full run was ~0.9× the sampled rate.
+**QC (≈15 s):** `node run.cjs --list <55 % frame of every shot> --w 720 --h 1280 --preset presets.json`, contact sheet, LOOK. That found the bus scrambled by a track-order mismatch.
+**Trade-offs vs Cycles/EEVEE (disclose):**
+- No GI/bounce light.
+- No bloom on emissive digits.
+- Fewer shadow-casting lights.
+- Hair at subdivision 1.
+- 1-sample MSAA.
+Kept: SoftGB skins, prints, faces, hair shapes, colours, sets, story, narration, captions.

@@ -1,0 +1,322 @@
+"""Fast pipeline step 1 (Blender, headless): build ONE EP02 place exactly as ep02.py does, then export what the
+Three.js player needs. Nothing is rendered by Blender.
+
+  /home/user/bpyenv/bin/python bake_place.py -- ST [--bake 1]
+
+Writes /home/user/softgb_private/fast/<EP>/<PLACE>/ (contains SoftGB meshes + textures: NEVER commit/upload):
+  scene.glb     every mesh that is ever visible (static ones keep their transform; moving ones get it per frame)
+  meta.json     frames, camera/lights/objects/materials/faces lists, sky, record layout
+  tracks.bin    Float32 per frame: camera, moving objects (matrix + visible), lights, animated emission, sky, faces
+  tex/          baked procedural colour maps (cache: reused while the material hash is unchanged)
+
+Coordinates: Blender Z-up -> glTF/Three Y-up, C = (x, y, z) -> (x, z, -y).
+  mesh node world  = C * M * C^-1   (vertex data were converted by C on export)
+  camera / light   = C * M          (both look down local -Z with +Y up in Blender and Three)
+"""
+import sys, os, json, time, re, math, runpy, hashlib, struct
+HERE = os.path.dirname(os.path.abspath(__file__))
+EP = os.path.join(HERE, '..', 'ep02')
+a = sys.argv[sys.argv.index('--') + 1:]
+PLACE = a[0].upper()
+OPT = dict(zip([x.lstrip('-') for x in a[1::2]], a[2::2]))
+OUT = os.path.join('/home/user/softgb_private/fast/ep02', PLACE)
+os.makedirs(os.path.join(OUT, 'tex'), exist_ok=True)
+T0 = time.time()
+sys.argv = [os.path.join(EP, 'ep02.py'), '--', '--place', PLACE, '--engine', 'eevee', '--list', '1']
+try:
+    runpy.run_path(os.path.join(EP, 'ep02.py'), run_name='__main__')
+except SystemExit:
+    pass
+import builtins, bpy
+from mathutils import Matrix, Vector
+E = builtins.EP02
+sc = bpy.context.scene
+MINE, END, CAST, FACE, TEX = E['MINE'], E['END'], E['CAST'], E['FACE'], E['TEX']
+cam = sc.camera
+print('BUILD %.1fs' % (time.time() - T0), flush=True)
+
+C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
+CI = C.inverted()
+
+
+def colmajor(m):
+    return [m[r][c] for c in range(4) for r in range(4)]
+
+
+def sanitize(n):                                      # = THREE.PropertyBinding.sanitizeNodeName
+    return re.sub(r'[\[\]\.:\/]', '', re.sub(r'\s', '_', n))
+
+
+def fcurve_paths(idb):
+    ad = idb.animation_data
+    out = set()
+    if ad and ad.action:
+        import hz
+        out |= {fc.data_path for fc in hz._fcurves(ad.action)}
+    if ad:
+        out |= {d.data_path for d in ad.drivers}
+    return out
+
+
+def moves(o):
+    """does the object's world transform or visibility ever change?"""
+    x = o
+    while x:
+        p = fcurve_paths(x) - {'hide_viewport'}
+        p = {q for q in p if not q.startswith('modifiers')}
+        if p or x.constraints or x.type == 'ARMATURE':
+            return True
+        x = x.parent
+    return False
+
+
+# ---------------------------------------------------------------- frames of this place
+frames = []
+for s in MINE:
+    frames += list(range(s['f0'], s['f1'] + 1))
+frames = sorted(set(f for f in frames if 1 <= f <= END))
+
+# ---------------------------------------------------------------- which meshes exist, which move
+meshes = sorted((o for o in sc.objects if o.type in ('MESH', 'FONT', 'CURVE')), key=lambda o: o.name)   # stable order: tracks.bin slots must match meta across runs
+dyn, stat = [], []
+for o in meshes:
+    if moves(o):
+        dyn.append(o)
+    elif not o.hide_render:
+        stat.append(o)
+# a moving object that is hidden in every frame of this place is dropped below (after sampling)
+print('MESHES', len(meshes), 'dynamic', len(dyn), 'static', len(stat), 'frames', len(frames), flush=True)
+
+
+# ---------------------------------------------------------------- materials: classify + optional colour bake
+def bsdf(m):
+    return next((n for n in m.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled'), None) if m and m.node_tree else None
+
+
+def mat_info(m):
+    d = dict(name=m.name, kind='flat', color=[0.6, 0.6, 0.6], emit=[0, 0, 0], emit_str=0.0, alpha=1.0, rough=0.5,
+             metal=0.0, transmission=0.0)
+    nt = m.node_tree
+    if nt is None:
+        d['color'] = list(m.diffuse_color[:3]); return d
+    em = next((n for n in nt.nodes if n.bl_idname == 'ShaderNodeEmission'), None)
+    b = bsdf(m)
+    if b is None and em is not None:
+        d.update(kind='emit', emit=list(em.inputs['Color'].default_value[:3]), emit_str=em.inputs['Strength'].default_value,
+                 color=list(em.inputs['Color'].default_value[:3]))
+        return d
+    if b is None:
+        return d
+    bc = b.inputs['Base Color']
+    d['color'] = list(bc.default_value[:3])
+    d['rough'] = b.inputs['Roughness'].default_value
+    d['metal'] = b.inputs['Metallic'].default_value
+    d['alpha'] = b.inputs['Alpha'].default_value
+    d['transmission'] = b.inputs['Transmission Weight'].default_value if 'Transmission Weight' in b.inputs else 0.0
+    d['emit'] = list(b.inputs['Emission Color'].default_value[:3]) if 'Emission Color' in b.inputs else [0, 0, 0]
+    d['emit_str'] = b.inputs['Emission Strength'].default_value if 'Emission Strength' in b.inputs else 0.0
+    if bc.links:
+        imgs = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeTexImage' and n.image]
+        d['kind'] = 'image' if (len(imgs) == 1 and bc.links[0].from_node == imgs[0]) else 'procedural'
+        if d['kind'] == 'image':
+            d['image'] = bpy.path.abspath(imgs[0].image.filepath)
+    if 'Face Texture' in nt.nodes:
+        d['kind'] = 'character'
+    return d
+
+
+CHARMAT = {a.mat.name: a for a in CAST.values()}
+used = {}
+for o in meshes:
+    for s in getattr(o.data, 'materials', []):
+        if s:
+            used[s.name] = s
+
+BAKE = OPT.get('bake', '1') == '1'
+baked = {}
+
+
+MATS = {n: mat_info(m) for n, m in used.items()}
+PROC = {n for n, d in MATS.items() if d['kind'] == 'procedural'}
+OBJBAKE = {}
+if BAKE:
+    t = time.time()
+    cache_p = os.path.join(OUT, 'tex', 'cache.json')
+    cache = json.load(open(cache_p)) if os.path.exists(cache_p) else {}
+    todo, restore = [], []
+    keep = set(dyn) | set(stat)
+    for o in meshes:
+        if o not in keep or o.type != 'MESH' or not any(s and s.name in PROC for s in o.data.materials):
+            continue
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        key = hashlib.md5(('%s|%s|%d' % (o.name, ','.join(s.name for s in o.data.materials if s), len(o.data.vertices))).encode()).hexdigest()
+        area = sum(p.area for p in o.data.polygons) * max(o.matrix_world.to_scale()) ** 2
+        size = 128 if area < 0.5 else 256 if area < 3 else 512 if area < 15 else 1024
+        path = os.path.join(OUT, 'tex', sanitize(o.name) + '.jpg')
+        hit = cache.get(o.name, {}).get('key') == key and os.path.exists(path)
+        # deterministic unwrap (same result every build, so a cached image still fits)
+        me = o.data
+        if 'bake' not in me.uv_layers:
+            me.uv_layers.new(name='bake')
+        me.uv_layers.active = me.uv_layers['bake']
+        o.hide_viewport = False
+        with bpy.context.temp_override(active_object=o, selected_editable_objects=[o], object=o, edit_object=o):
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+            bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.006)
+            bpy.ops.object.mode_set(mode='OBJECT')
+        uvi = list(me.uv_layers.keys()).index('bake')
+        OBJBAKE[o.name] = dict(path=path, uv=uvi)
+        cache[o.name] = dict(key=key)
+        if hit:
+            continue
+        img = bpy.data.images.new('bk_' + o.name, size, size)
+        img.filepath_raw = path; img.file_format = 'JPEG'
+        for i, s in enumerate(me.materials):
+            if s and s.name in PROC:
+                mc = s.copy(); me.materials[i] = mc; restore.append((me, i, s))
+                tn = mc.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = img; mc.node_tree.nodes.active = tn
+        todo.append((o, img))
+    if todo:
+        # bake in a scene that holds ONLY these objects (Cycles re-syncs the scene per baked object)
+        bsc = bpy.data.scenes.new('BAKE'); bsc.world = None
+        bsc.render.engine = 'CYCLES'; bsc.cycles.samples = 1; bsc.cycles.use_denoising = False; bsc.cycles.device = 'CPU'
+        bsc.render.bake.use_pass_direct = False; bsc.render.bake.use_pass_indirect = False; bsc.render.bake.margin = 3
+        objs = [o for o, _ in todo]
+        for o in objs:
+            bsc.collection.objects.link(o)
+        vl = bsc.view_layers[0]
+        bpy.context.window_manager.windows and None
+        for o in objs:
+            o.hide_render = False
+        tb = time.time()
+        for o, img in todo:
+            for x in objs:
+                x.select_set(x is o, view_layer=vl)
+            vl.objects.active = o
+            with bpy.context.temp_override(scene=bsc, view_layer=vl, active_object=o, selected_editable_objects=[o], selected_objects=[o], object=o):
+                bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, uv_layer='bake')
+        print('BAKECALL %.1fs' % (time.time() - tb), flush=True)
+        for o, img in todo:
+            img.save()
+        for me, i, s in restore:
+            me.materials[i] = s
+        for o in objs:
+            bsc.collection.objects.unlink(o)
+        bpy.data.scenes.remove(bsc)
+    json.dump(cache, open(cache_p, 'w'))
+    print('BAKE %d objects (%d new) %.1fs' % (len(OBJBAKE), len(todo), time.time() - t), flush=True)
+
+# ---------------------------------------------------------------- export the GLB (UV layer 'bake' becomes TEXCOORD_n)
+for x in bpy.context.view_layer.objects:
+    x.select_set(False)
+exp = []
+for o in dyn + stat:
+    try:
+        o.hide_viewport = False; o.hide_set(False); o.select_set(True); exp.append(o)
+    except RuntimeError:
+        pass
+sc.frame_set(frames[0])
+# triangle budget for the software rasteriser: hair subdivision 2 -> 1 (25k -> 6k tris per head of hair)
+HAIR_LEVEL = int(OPT.get('hair', '1'))
+for o in exp:
+    for md in o.modifiers:
+        if md.type == 'SUBSURF' and o.name.endswith('_hair'):
+            ad = o.animation_data
+            for dp in ('levels', 'render_levels'):
+                if ad:
+                    try: o.driver_remove('modifiers["%s"].%s' % (md.name, dp))
+                    except TypeError: pass
+            md.levels = min(md.levels, HAIR_LEVEL); md.render_levels = min(md.render_levels, HAIR_LEVEL)
+t = time.time()
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'scene.glb'), export_format='GLB', use_selection=True,
+                          export_apply=True, export_animations=False, export_lights=False, export_cameras=False,
+                          export_yup=True, export_image_format='JPEG', export_jpeg_quality=92,
+                          export_texcoords=True, export_normals=True, export_materials='EXPORT')
+print('EXPORT %.1fs %d objects %d KB' % (time.time() - t, len(exp), os.path.getsize(os.path.join(OUT, 'scene.glb')) // 1024), flush=True)
+
+# ---------------------------------------------------------------- per-frame tracks
+lights = [o for o in sc.objects if o.type == 'LIGHT']
+anim_mats = []
+for n, m in used.items():
+    if m.node_tree and m.node_tree.animation_data and m.node_tree.animation_data.action:
+        anim_mats.append(m)
+w = sc.world
+wn = w.node_tree.nodes if w and w.node_tree else {}
+ramp = next((n for n in wn if n.bl_idname == 'ShaderNodeValToRGB'), None) if wn else None
+bgn = wn.get('Background') if wn else None
+chars = [a for a in CAST.values()]
+EXPRS = {a.name: sorted({e for _, e in FACE[a.name]}) or ['neutral'] for a in chars}
+
+
+def expr_at(a, f):
+    ks = sorted(FACE[a.name])
+    e = ks[0][1] if ks else 'neutral'
+    for kf, ke in ks:
+        if kf <= f:
+            e = ke
+    return EXPRS[a.name].index(e) if e in EXPRS[a.name] else 0
+
+
+def emit_strength(m):
+    nt = m.node_tree
+    em = next((n for n in nt.nodes if n.bl_idname == 'ShaderNodeEmission'), None)
+    if em:
+        return em.inputs['Strength'].default_value
+    b = bsdf(m)
+    return b.inputs['Emission Strength'].default_value if b and 'Emission Strength' in b.inputs else 0.0
+
+
+def sky():
+    if ramp is None:
+        return [0.5, 0.5, 0.6, 0.5, 0.5, 0.6, 1.0]
+    e0, e1 = ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color
+    return list(e0[:3]) + list(e1[:3]) + [bgn.inputs['Strength'].default_value if bgn else 1.0]
+
+
+REC = 16 + 1 + len(dyn) * 17 + len(lights) * 11 + len(anim_mats) + 7 + len(chars)
+t = time.time()
+vis_any = [False] * len(dyn)
+TRK = os.path.join(OUT, 'tracks.bin')
+reuse = OPT.get('tracks', '1') == '0' and os.path.exists(TRK) and os.path.exists(os.path.join(OUT, 'meta.json'))
+if reuse:
+    vis_any = [d['ever_visible'] for d in json.load(open(os.path.join(OUT, 'meta.json')))['dynamic']]
+with open(TRK + ('.unused' if reuse else ''), 'wb') as fh:
+    for f in ([] if reuse else frames):
+        sc.frame_set(f)
+        r = colmajor(C @ cam.matrix_world)
+        sw = cam.data.sensor_width
+        r.append(2 * math.atan(sw / (2 * cam.data.lens)))           # vertical fov (portrait, sensor fit AUTO)
+        for i, o in enumerate(dyn):
+            v = 0.0 if o.hide_render else 1.0
+            if v:
+                vis_any[i] = True
+            r += colmajor(C @ o.matrix_world @ CI) + [v]
+        for L in lights:
+            mw = L.matrix_world
+            p = C @ mw.translation
+            d = C @ (mw.to_3x3() @ Vector((0, 0, -1)))
+            r += [p.x, p.y, p.z, d.x, d.y, d.z, L.data.energy, *L.data.color, 0.0 if L.hide_render else 1.0]
+        r += [emit_strength(m) for m in anim_mats]
+        r += sky()
+        r += [float(expr_at(a, f)) for a in chars]
+        assert len(r) == REC, (len(r), REC)
+        fh.write(struct.pack('<%df' % REC, *r))
+print('TRACKS %.1fs %d frames x %d floats' % (time.time() - t, len(frames), REC), flush=True)
+
+meta = dict(place=PLACE, frames=frames, rec=REC, res=[sc.render.resolution_x, sc.render.resolution_y],
+            exposure=sc.view_settings.exposure, look=sc.view_settings.look,
+            dynamic=[dict(name=sanitize(o.name), bname=o.name, ever_visible=vis_any[i],
+                          shadow_only=(not o.visible_camera), cast=o.visible_shadow) for i, o in enumerate(dyn)],
+            static=[dict(name=sanitize(o.name), shadow_only=(not o.visible_camera), cast=o.visible_shadow) for o in stat],
+            lights=[dict(name=L.name, type=L.data.type, size=getattr(L.data, 'size', 0.1),
+                         spot=getattr(L.data, 'spot_size', 0.0), blend=getattr(L.data, 'spot_blend', 0.0),
+                         shadow=L.data.use_shadow) for L in lights],
+            anim_mats=[m.name for m in anim_mats],
+            mats=MATS, objbake={sanitize(k): v for k, v in OBJBAKE.items()}, proc=sorted(PROC),
+            chars=[dict(name=a.name, char=a.char, mat=a.mat.name,
+                        body=bpy.path.abspath(a.mat.node_tree.nodes['Image Texture'].image.filepath),
+                        faces=[os.path.join(TEX, '%s_face_%s.png' % (a.char, e)) for e in EXPRS[a.name]]) for a in chars])
+json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'))
+print('DONE %s %.1fs' % (PLACE, time.time() - T0), flush=True)

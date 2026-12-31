@@ -177,3 +177,9 @@ Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashw
 - Bottleneck: llvmpipe geometry × shadow passes. Keep shadow-casting lights to the key lights, merge static meshes, and hide off-stage characters (never park them underground for EEVEE).
 - SoftGB heads have a `hide_render` driver: hide characters only via `hide_char` (it removes the driver).
 - Before any full render, benchmark with `bench/profile.py` and a 150-frame range, and check the estimate against the owner's limit. Full numbers are in CLAUDE.md, "Fast render config".
+
+## STRICT 10-MINUTE PRODUCTION MODE (2026-12-31): default for every ITT video
+- Use `horror3d/itt/fast/` (Blender bake/export once → three.js player → 4 SwiftShader browsers → `post.py --fast`) via `produce.sh` with a hard 600 s timeout. Not Cycles, not EEVEE.
+- Full details and measured numbers are in CLAUDE.md "STRICT 10-MINUTE VIDEO PRODUCTION MODE". EP02 at 1080×1920 30 fps: 8 min 59 s total.
+- Before a timed run: bake the places, then the per-shot QC stills sheet, then the `--every 4` benchmark → estimate. Never start a run whose estimate exceeds 10 min. Fall back to 720×1280 or 24 fps or a 45–60 s story, and disclose it.
+- New places: add a light/shadow preset in `presets.json`. Keep the dynamic-object order sorted. Never toggle light visibility in the player.

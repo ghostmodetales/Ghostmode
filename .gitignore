@@ -13,3 +13,5 @@ horror3d/itt/*/qc*/
 horror3d/itt/*/bench/out/
 horror3d/itt/*/bench/f5/
 horror3d/itt/*/bench/*.log
+horror3d/itt/*/out/frames_fast*/
+horror3d/itt/*/out/fast*/

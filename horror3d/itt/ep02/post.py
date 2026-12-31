@@ -9,6 +9,7 @@ import soundfile as sf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FR, OUT = sys.argv[1], sys.argv[2]
+FAST = '--fast' in sys.argv            # 10-minute mode: cached mix/captions, fast x264 preset, size from the frames
 os.makedirs(OUT, exist_ok=True)
 FONTDIR = os.path.abspath(os.path.join(HERE, '..', '..', '..', 'studio', 'fonts'))
 TL = json.load(open(os.path.join(HERE, 'vo', 'timing.json')))['lines']
@@ -18,7 +19,12 @@ N = int(END * SR)
 rng = np.random.default_rng(2002)
 
 
-# ---------------------------------------------------------------- word timing from real pauses
+_cached = FAST and all(os.path.exists(os.path.join(OUT, f)) and os.path.getmtime(os.path.join(OUT, f)) > os.path.getmtime(__file__)
+                        for f in ('mix.wav', 'captions.ass'))
+if _cached:
+    print('cached mix.wav + captions.ass')
+else:
+    exec(compile('''# ---------------------------------------------------------------- word timing from real pauses
 def speech_segments(a, sr, gap=0.07, thr=0.006):
     e = np.convolve(np.abs(a), np.ones(int(sr * 0.01)) / int(sr * 0.01), 'same')
     on = e > thr
@@ -296,7 +302,7 @@ events = []
 i = 0
 while i < len(WORDS):
     g = [WORDS[i]]
-    while len(g) < 3 and i + len(g) < len(WORDS) and WORDS[i + len(g)]['line'] == g[0]['line'] \
+    while len(g) < 3 and i + len(g) < len(WORDS) and WORDS[i + len(g)]['line'] == g[0]['line'] \\
             and not re.search(r'[,.!?]$', g[-1]['w']):
         g.append(WORDS[i + len(g)])
     i += len(g)
@@ -305,7 +311,7 @@ while i < len(WORDS):
     for w in g:
         core = re.sub(r"[^A-Za-z0-9']", '', w['w']).lower()
         disp = re.sub(r'[.,!?]+$', '', w['w'].upper())
-        parts.append('{\\c%s}%s{\\c&HFFFFFF&}' % (KEY[core], disp) if core in KEY else disp)
+        parts.append('{\\\\c%s}%s{\\\\c&HFFFFFF&}' % (KEY[core], disp) if core in KEY else disp)
     events.append((g[0]['s'], b, ' '.join(parts)))
 events = [(max(0.0, a_), min(b_, events[k + 1][0]) if k + 1 < len(events) else b_, tx) for k, (a_, b_, tx) in enumerate(events)]
 ass = ['[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920', 'WrapStyle: 2', 'ScaledBorderAndShadow: yes', '',
@@ -315,9 +321,9 @@ ass = ['[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920'
        'Style: Tag,Oswald,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,6,0,1,4,0,8,90,90,170,1', '',
        '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
 for a_, b_, tx in events:
-    ass.append('Dialogue: 0,%s,%s,Cap,,0,0,0,,{\\fscx84\\fscy84\\t(0,80,\\fscx100\\fscy100)}%s' % (ts(a_), ts(b_), tx))
-ass.append('Dialogue: 1,%s,%s,Tag,,0,0,0,,{\\fad(150,400)}IN THIS TOWN  \\N{\\fs34\\c&H33D6FF&}ASHWOOD \u00b7 EPISODE 2' % (ts(0.0), ts(3.0)))
-open(os.path.join(OUT, 'captions.ass'), 'w').write('\n'.join(ass) + '\n')
+    ass.append('Dialogue: 0,%s,%s,Cap,,0,0,0,,{\\\\fscx84\\\\fscy84\\\\t(0,80,\\\\fscx100\\\\fscy100)}%s' % (ts(a_), ts(b_), tx))
+ass.append('Dialogue: 1,%s,%s,Tag,,0,0,0,,{\\\\fad(150,400)}IN THIS TOWN  \\\\N{\\\\fs34\\\\c&H33D6FF&}ASHWOOD \\u00b7 EPISODE 2' % (ts(0.0), ts(3.0)))
+open(os.path.join(OUT, 'captions.ass'), 'w').write('\\n'.join(ass) + '\\n')
 
 # ---------------------------------------------------------------- master
 from scipy.signal import resample_poly
@@ -329,7 +335,7 @@ def lufs(x):
     m = subprocess.run(['ffmpeg', '-hide_banner', '-i', os.path.join(OUT, '_m.wav'), '-af', 'ebur128=peak=true', '-f', 'null', '-'],
                        capture_output=True, text=True).stderr
     tail = m[m.rindex('Summary'):]
-    return float(re.search(r'I:\s+(-?[\d.]+) LUFS', tail).group(1)), float(re.search(r'Peak:\s+(-?[\d.]+) dBFS', tail).group(1))
+    return float(re.search(r'I:\\s+(-?[\\d.]+) LUFS', tail).group(1)), float(re.search(r'Peak:\\s+(-?[\\d.]+) dBFS', tail).group(1))
 
 
 def limit(x, ceil_db=-2.0):
@@ -355,13 +361,18 @@ I, tp = lufs(m)
 print('master loudness %.1f LUFS, true peak %.1f dBTP' % (I, tp))
 sf.write(os.path.join(OUT, 'mix.wav'), m.astype(np.float32), SR, subtype='PCM_24')
 os.remove(os.path.join(OUT, '_m.wav'))
+''', 'post_body', 'exec'))
 mp4 = os.path.join(OUT, 'itt-ep02-the-count.mp4')
 vf = "eq=saturation=1.05:contrast=1.02,ass=%s:fontsdir=%s" % (os.path.join(OUT, 'captions.ass'), FONTDIR)
+if FAST:   # Three.js frames: AgX base look + the Punchy grade Blender added (saturation/contrast)
+    vf = "eq=saturation=1.14:contrast=1.05,ass=%s:fontsdir=%s" % (os.path.join(OUT, 'captions.ass'), FONTDIR)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '30', '-i', os.path.join(FR, 'f_%04d.png'),
                 '-i', os.path.join(OUT, 'mix.wav'), '-filter_complex', '[0:v]%s,format=yuv420p[v]' % vf,
-                '-map', '[v]', '-map', '1:a', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '16',
+                '-map', '[v]', '-map', '1:a', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryfast' if FAST else 'slow', '-crf', '16',
                 '-tune', 'animation', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', mp4], check=True)
 p = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate',
                     '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4], capture_output=True, text=True).stdout.split()
-print('ffprobe', p, 'captions', len(events))
-assert p[0].startswith('1080,1920'), p
+from PIL import Image
+_w, _h = Image.open(os.path.join(FR, 'f_0001.png')).size
+print('ffprobe', p)
+assert p[0].startswith('%d,%d' % (_w, _h)), p
