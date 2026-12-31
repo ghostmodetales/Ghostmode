@@ -195,8 +195,8 @@ def ladder(tag, loc, h=3.2, rz=0.0):
 
 def bell(tag):
     gold = hz.mat(tag + 'gold', (0.95, 0.72, 0.25), 0.22, metal=1.0)
-    b = hz.sphere(tag, (0, 0, 0), 0.045, gold, scale=(1, 1, 1.1))
-    hz.cyl(tag + 'band', (0, 0, 0.0), 0.06, 0.02, hz.mat(tag + 'bandm', (0.5, 0.1, 0.1), 0.6), 16)
+    b = hz.sphere(tag, (0, 0, 0), 0.075, gold, scale=(1, 1, 1.1))
+    hz.cyl(tag + 'band', (0, 0, 0.0), 0.09, 0.025, hz.mat(tag + 'bandm', (0.5, 0.1, 0.1), 0.6), 16)
     D.objects[tag + 'band'].parent = b
     return b
 
