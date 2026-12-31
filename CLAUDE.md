@@ -467,3 +467,58 @@ A per-episode SKY colour (story time of day), practical lamps going on and off, 
 **EP05 "Ten Seconds" (reference, `horror3d/itt/ep05/`, ST + KT):** 16 lines, 40.8 s, 1238 frames, 1080×1920 @30.
 - Normal production run = `produce.sh` **163 s** (render 139 s at 112 ms/frame, post 24 s) + Kokoro 41 s + QC 7 s + export 60 s ≈ **4.5 min**.
 - This first build took 6 extra QC export cycles (~6 min) because of new staging: hug, counting, the window shot and lamp readability.
+
+## Visual corrections v8 (owner brief 2027-01-01, EP05 review). Permanent; automatic for every episode
+Lighting is NOT touched (still locked). Each item is a source or asset fix, not an episode tweak.
+1. **"Oversized arms" / R6 proportions:** measured in Blender, the SoftGB body IS correct R6 (head 1.28 cubed; arms/legs 1.07×1.07×2.14; torso 2.14×1.07×2.14 studs). The giant arms came from wide lenses close to a character, arms raised straight at the lens, and the old `long_arms` trick. Fixes, all automatic in `bake_place.py framing_qc`:
+   - `QC NEAR`: any character part within 0.6 m of the lens.
+   - `QC WIDE`: a lead close-up shot below 32 mm.
+   - `long_arms` is retired for new episodes; the entity kit (item 8) replaces it.
+2. **Black roads → stylised asphalt:** `fast/rbxmat.py` v2 has fixed palettes (asphalt (0.36,0.37,0.40) grey, slabs, bark), so the old 0.05 near-black `asph` material can never return. It adds rules for road, bark/trunk, leaf/canopy, roof, pave/path and porch.
+3. **Repetitive/flat textures:** every rbxmat category is now modulated by a real **CC0 photo detail map**:
+   - Maps are in `horror3d/assets/cc0/*.png`, 512 px greyscale, high-passed, tiling.
+   - Source: Poly Haven, CC0, licence checked; sources are listed in `assets/cc0/LICENSE.md`; rebuild with `assets/cc0/build_cc0.py`.
+   - ambientCG was rejected: its download host is blocked by the proxy.
+   - Organic surfaces (brick, shingle, grass, asphalt, leaves, bark) use the photo detail only; man-made surfaces get the drawn pattern × the detail.
+   - New props with no bake cache use their material's base colour (`_basecol`), so they get the same game materials.
+4. **Trees:** `ashwood.game_tree(tag, loc, h, kind='round'|'pine', seed, leaf)`:
+   - faceted low-poly catalog-style trees: a tapered trunk, branch stubs, and 3 tiers of faceted clumps in 3 leaf shades (pine = 4 stacked cones)
+   - used by `yard()` (every 3rd tree is a pine) and `town.tree()`
+   - materials are `gtbark` / `gtleaf*`, which get CC0 bark/leaf detail
+5. **Populated streets:** `town.populate()` runs automatically from `street_extras()`:
+   - 6 parked cars
+   - mailboxes and wheelie bins on both sides
+   - 2 benches and 3 signs
+   - 4 more houses at the ends of the street
+   - 6 more trees
+   `town.residents(spawn, at, face, n, spots=)` spawns background residents (rman, rwoman, rgran, rboy, rgirl) who stand and watch; spots are per episode.
+6. **Hair:** `gamehair` 'bob' and 'short' get a crown layer (chunky locks radiating from the whorl) and tips that curl outward more (×1.35). This uses only our own procedural hair, so there are no licence questions. No third-party hair asset with a commercial licence was found on the allowed hosts; catalog hair can't be used.
+7. **Composition (`lib/shotkit.py`):** frame every character shot FROM the planned head position: `frame('CU'|'MCU'|'MS'|'WS', head, facing, side)`, `ots(...)`, `two_shot(...)`, `wide(...)`, `head_of(char, feet)`. It uses eye level, 35–65 mm, the head in the upper third, and has no ECU preset. New exporter checks:
+   - `QC CROP`: a face turned to the camera is cut by the frame edge.
+   - `QC ECU`: a head fills more than 42 % of the frame.
+   - **Per-shot leads:** `s['lead']`. OTS foregrounds and deliberate backs are not leads, so they don't raise false BACK or SMALL warnings.
+   - **BACK bug fixed:** since `rigidify` the head is bone-parented and the face is the head's local **−Z**. The old check measured the up axis.
+   Staging rules:
+   - **Cheat out:** two characters face each other about 35° open to the camera side, never pure profile.
+   - An OTS goes over the shoulder **opposite** a raised arm, ≥ 1.3 m back.
+   - Head bone +X looks **UP**; "eyes down" is `Head=(-10,0,0)`.
+8. **Frightening entities as pictures:** two new face decals in `paint.py` (repaint with the usual command):
+   - `grin`: white-ringed unblinking eyes and a too-wide stitched smile
+   - `hollow`: void eyes with a pinprick and a tear streak
+   The kit is `lib/entity.py`:
+   - `glow_eyes(a)` + `eyes_on`: emissive eyes on the Head bone. They need `matrix_parent_inverse` = the bone-tail matrix, or they land at the origin.
+   - `possess(a, f, ...)`: hollow face, eyes ignite, a 3-frame head snap with too much roll, and the body grows 8 %.
+   - `wrong_stand`: the uncanny slow head roll.
+   - `closer`.
+   Scares are shown (a whole street raising hands and grinning, eyes lighting one by one), not only narrated.
+**EP06 "Wave Back" (`horror3d/itt/ep06/`, ST + KT, 16 lines, 41.2 s, 1248 frames):** the first episode built on v8.
+- QC: 0 problems on both places after 4 staging cycles.
+- Measured on 2026-12-31 before a container reset: export ~150 s (both places in parallel), `produce.sh` **230 s** (render 198 s at 159 ms/frame, post 31 s), −14.3 LUFS, ffprobe 1080,1920,30.
+- That MP4 was lost when the cloud container was replaced (outputs and `softgb_private` are never committed). Re-render after the environment rebuild: `EP=ep06 PLACES=ST,KT W=1080 H=1920 ./produce.sh`.
+- Known weak point: the glowing eyes only appear after the eye-parenting fix (in the code now, not yet seen in a render).
+**Environment rebuild needed after a container reset** (nothing in `/home/user` outside the repo survives):
+- Blender `bpy` 5.0.1 venv at `/home/user/bpyenv`.
+- Kokoro TTS model.
+- The owner's SoftGB zip unpacked into `/home/user/softgb_private`. It is licensed, so it must never be committed; the owner re-uploads it.
+- `paint.py` repaint.
+- Seed the texture caches (first street bake ≈ 6 min).

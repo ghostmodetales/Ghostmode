@@ -279,7 +279,34 @@ def head_tiles(c):
 
 
 # ------------------------------------------------------------------ face decals (classic style, original drawings)
-EXPR = ('neutral', 'smile', 'uneasy', 'scared', 'terrified', 'blink')
+EXPR = ('neutral', 'smile', 'uneasy', 'scared', 'terrified', 'blink', 'hollow', 'grin')   # v8: hollow/grin = entity faces
+
+
+def entity_face(c, expr):
+    """v8 (owner brief 2027-01-01: 'make supernatural events visually frightening'). PG-13, no gore.
+    hollow = tall black void eyes with a tiny white pinprick and a dark tear streak, no brows, a far-too-wide stitched smile.
+    grin   = unblinking eyes with a white ring and the same too-wide smile (the 'copy' tell)."""
+    S = 2000; im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    ink = (10, 8, 10, 255); cx, ey = 981, 860; gap = 160
+    for sx in (-1, 1):
+        x = cx + sx * gap
+        if expr == 'hollow':
+            d.ellipse([x - 92, ey - 170, x + 92, ey + 150], fill=ink)
+            d.ellipse([x - 10 + sx * 6, ey - 30, x + 10 + sx * 6, ey - 8], fill=(255, 255, 255, 255))
+            d.polygon([(x - 34, ey + 120), (x + 2, ey + 128), (x - 22, ey + 290), (x - 30, ey + 290)], fill=(10, 8, 10, 210))
+        else:
+            d.ellipse([x - 88, ey - 150, x + 88, ey + 150], fill=ink)
+            d.ellipse([x - 66, ey - 128, x + 66, ey + 128], fill=(255, 255, 255, 255))
+            d.ellipse([x - 26, ey - 30, x + 26, ey + 30], fill=ink)
+    my = 1215
+    d.chord([cx - 330, my - 160, cx + 330, my + 170], 0, 180, fill=ink)
+    d.chord([cx - 300, my - 135, cx + 300, my + 120], 0, 180, fill=(238, 232, 220, 255))
+    for k in range(-6, 7):
+        xk = cx + k * 44
+        d.line([xk, my - 10, xk, my + 100 - abs(k) * 9], fill=ink, width=10)
+    d.line([cx - 300, my + 2, cx + 300, my + 2], fill=ink, width=12)
+    k = 1.6; c0 = (981, 1010)
+    return im.transform((S, S), Image.AFFINE, (1 / k, 0, c0[0] - c0[0] / k, 0, 1 / k, c0[1] - c0[1] / k), resample=Image.BICUBIC)
 
 
 def face(c, expr):
@@ -288,6 +315,8 @@ def face(c, expr):
     F = c['face']; S = 2000
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     ink = (18, 16, 18, 255); cx, ey = 981, 860
+    if expr in ('hollow', 'grin'):
+        return entity_face(c, expr)
     ew, eh, gap = 62, 118, 150
     if expr in ('scared', 'terrified'):
         ew, eh = (74, 138) if expr == 'scared' else (84, 156)

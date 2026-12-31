@@ -10,8 +10,42 @@ RULES = [('brick', ('brick', 1.2)), ('siding', ('siding', 1.2)), ('shing', ('shi
          ('ktop', ('planks', 1.0)), ('ktw', ('planks', 1.2)), ('floor', ('planks', 1.2)), ('kwp', ('paint', 2.0)),
          ('wallp', ('paint', 2.0)), ('bwall', ('paint', 2.0)), ('plaster', ('paint', 2.0)), ('swalk', ('slabs', 1.5)),
          ('curb', ('slabs', 1.0)), ('fnd', ('slabs', 1.2)), ('asph', ('asphalt', 3.0)), ('verg', ('grass', 2.0)),
-         ('lawn', ('grass', 2.0)), ('grass', ('grass', 2.0))]
+         ('lawn', ('grass', 2.0)), ('grass', ('grass', 2.0)),
+         # v8 (owner brief 2027-01-01): roads, trees, roofs, paths, porches
+         ('road', ('asphalt', 3.0)), ('gtbark', ('bark', 0.8)), ('bark', ('bark', 0.8)), ('trunk', ('bark', 0.8)), ('trk', ('bark', 0.8)),
+         ('gtleaf', ('leaves', 1.2)), ('leaf', ('leaves', 1.2)), ('canopy', ('leaves', 1.2)), ('fol', ('leaves', 1.2)),
+         ('roof', ('shingle', 1.4)), ('pave', ('slabs', 1.5)), ('path', ('slabs', 1.2)), ('porch', ('planks', 1.2))]
 N = 512
+CC0 = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'cc0')
+# v8: photo-detail only (no drawn pattern) for organic surfaces; fixed palettes where the old procedural colour was wrong
+PHOTO_ONLY = {'brick', 'shingle', 'grass', 'asphalt', 'leaves', 'bark'}
+PALETTE = {'asphalt': (0.36, 0.37, 0.40), 'slabs': (0.74, 0.73, 0.70), 'bark': (0.42, 0.29, 0.19)}   # EP05 roads were near-black
+MIN_LUM = {'grass': .28, 'leaves': .26, 'shingle': .22, 'brick': .25, 'planks': .22, 'siding': .3, 'paint': .3}
+STRENGTH = {'asphalt': 0.55, 'slabs': 0.35, 'grass': 0.5, 'brick': 0.6, 'siding': 0.25, 'shingle': 0.55, 'planks': 0.45,
+            'floor': 0.35, 'paint': 0.12, 'bark': 0.7, 'leaves': 0.6}
+_DET = {}
+
+
+def detail(cat):
+    """CC0 photo detail (assets/cc0/<cat>.png) as a luminance multiplier around 1.0; flat if missing"""
+    if cat not in _DET:
+        f = os.path.join(CC0, cat + '.png')
+        if os.path.exists(f):
+            from PIL import Image
+            a = np.asarray(Image.open(f).convert('L').resize((N, N)), np.float32) / 128.0
+            _DET[cat] = 1 + (a - a.mean()) * STRENGTH.get(cat, 0.4)
+        else:
+            _DET[cat] = np.ones((N, N), np.float32)
+    return _DET[cat]
+
+
+def palette(cat, col):
+    col = PALETTE.get(cat, col)
+    lum = 0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2]
+    lo = MIN_LUM.get(cat, 0)
+    if lum < lo and lum > 1e-4:
+        col = tuple(min(1, c * lo / lum) for c in col)
+    return col
 
 
 def category(mat_name):
@@ -60,6 +94,8 @@ def pattern(cat):
         return np.where(seam, 0.8, 1.0 + 0.025 * _noise(4, blur=2))
     if cat == 'asphalt':
         return 1.0 + 0.05 * _noise(5, blur=1)
+    if cat in ('bark', 'leaves'):
+        return np.ones((N, N))
     if cat == 'grass':
         return 1.0 + 0.06 * _noise(6, blur=1) + 0.04 * _noise(16, blur=6)
     return 1.0 + 0.012 * _noise(8, blur=4)                 # paint: smooth, a hint of texture
@@ -68,15 +104,14 @@ def pattern(cat):
 def texture(cat, col, outdir):
     """col = average sRGB 0..1 of the surface; returns a bpy image (saved PNG)"""
     os.makedirs(outdir, exist_ok=True)
-    key = '%s_%02x%02x%02x' % ((cat,) + tuple(int(max(0, min(1, c)) * 255) for c in col))
+    col = palette(cat, col)
+    key = 'v2%s_%02x%02x%02x' % ((cat,) + tuple(int(max(0, min(1, c)) * 255) for c in col))
     path = os.path.join(outdir, key + '.png')
     if key in bpy.data.images:
         return bpy.data.images[key]
-    lum = pattern(cat)[..., None]
+    det = detail(cat)
+    lum = (det if cat in PHOTO_ONLY else pattern(cat) * det)[..., None]
     rgb = np.clip(np.array(col)[None, None, :] * lum, 0, 1)
-    if cat == 'brick':                                     # light mortar, not a lighter brick
-        mort = (pattern('brick') > 1.3)[..., None]
-        rgb = np.where(mort, np.clip(np.array([0.82, 0.8, 0.76]) * 0.95, 0, 1), rgb)
     px = np.concatenate([rgb, np.ones((N, N, 1))], 2)[::-1].astype(np.float32).ravel()
     im = bpy.data.images.new(key, N, N)
     im.pixels.foreach_set(px); im.filepath_raw = path; im.file_format = 'PNG'; im.save()

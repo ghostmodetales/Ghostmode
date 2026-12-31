@@ -209,3 +209,31 @@ Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashw
 - Clothing: `paint.py cloth_shade` (knit/denim/weave, folds, edge shade).
 - Staging recipes that pass QC: side hug with arms low; over-the-victim's-head CU of the entity; watcher shot from outside a window; doorway OTS for a run toward camera; lamp heads ×3 + flicker for light-based rules; recolour the existing sky ramp for night.
 - Reference episode: `horror3d/itt/ep05` (copy `ep05.py` + `post.py` for new episodes).
+
+## v8 corrections (owner brief 2027-01-01, EP05 review). Use these for every new episode
+Lighting stays LOCKED. Full rationale is in CLAUDE.md → "Visual corrections v8".
+- **Template:** copy `horror3d/itt/ep06/ep06.py` + `post.py` (not ep05). Frame every shot with `lib/shotkit.py`:
+  - `SK.frame('CU'|'MCU'|'MS', head, facing, side)`, `SK.ots(...)`, `SK.two_shot(...)`, `SK.wide(...)`, `SK.head_of(char, feet)`
+  - give each shot its QC leads: a `LEADS` dict → `s['lead']`
+- **QC run:** `EP=epNN python bake_place.py -- <P> --qc 1` (per-shot leads) must reach 0 problems. Checks:
+  - BLOCKED, SMALL, BACK
+  - CROP: a face cut by the frame edge
+  - ECU: head > 42 % of the frame
+  - WIDE: a close-up below 32 mm
+  - NEAR: a limb within 0.6 m of the lens
+  A window pane may stay BLOCKED before the auto-hide (`AUTO hide kpane`).
+- **Staging:**
+  - cheat two-shots out about 35°
+  - OTS over the shoulder opposite a raised arm, ≥ 1.3 m back
+  - "eyes down" = `Head=(-10,0,0)` (+X looks up)
+  - keep entities off window mullions and transoms
+- **Street:** `TW.street_extras()` now auto-populates (cars, mailboxes, bins, benches, signs, extra houses, game trees). Add watchers with `TW.residents(spawn, at, face, n, spots=...)`.
+- **Materials:** rbxmat v2 (grey asphalt palette + CC0 detail maps in `horror3d/assets/cc0`, Poly Haven CC0). New set materials just need a name that matches `RULES`.
+- **Entities (`lib/entity.py`):**
+  - `eyes = EN.glow_eyes(a)`
+  - `EN.possess(a, f, eyes, face, pose, base=..., tilt=28)`
+  - `EN.eyes_on(eyes, f)`
+  - `EN.wrong_stand(...)`
+  - faces `grin` / `hollow`
+  Show the scare (a hand raise rippling down the street, eyes lighting one by one, the double in the window), with the sound leading by 2–6 frames and a silence drop before it.
+- **Hair:** `gamehair` crown layer + curled tips (own procedural asset).

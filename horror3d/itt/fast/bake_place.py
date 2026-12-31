@@ -112,8 +112,24 @@ def framing_qc(lead=('lily',), found=None):
                     print('QC BLOCKED %-14s f%4d %s by %s' % (s['tag'], f, n, blocker), flush=True)
                     if found is not None:
                         found.append((s, n, bpy.data.objects.get(blocker) or bpy.data.objects.get(blocker.split('.')[0])))
-                if n in lead and frac == 0.55:
-                    fwd = (a.head.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized()     # rig rest faces +Y
+                # v8 (owner brief 2027-01-01): no cropped faces, no extreme close-ups, no wide-lens close-ups
+                hr = 0.62 * a.rig.scale.z                     # rig scale = metres per stud; head = 1.24 studs tall
+                cr = [world_to_camera_view(sc, cam, hp + Vector(d)) for d in ((0, 0, hr), (0, 0, -hr))]
+                rgt = cam.matrix_world.to_3x3() @ Vector((hr, 0, 0))
+                cx = [world_to_camera_view(sc, cam, hp + k * rgt).x for k in (-1, 1)]
+                hh = abs(cr[0].y - cr[1].y)
+                # rig rest faces +Y; once rigidify() parents the head to its bone, the face is the head's local -Z
+                ax_ = Vector((0, 0, -1)) if a.head.parent_type == 'BONE' else Vector((0, 1, 0))
+                facing_cam = (a.head.matrix_world.to_3x3() @ ax_).normalized().dot((cp - hp).normalized()) > 0.1
+                leads = s.get('lead', lead)                   # a shot may name its own leads (OTS backs and wides are not leads)
+                if facing_cam and (max(cr[0].y, cr[1].y) > 0.985 or min(cr[0].y, cr[1].y) < 0.015 or min(cx) < 0.0 or max(cx) > 1.0):
+                    bad += 1; print('QC CROP    %-14s f%4d %s face cut by the frame edge' % (s['tag'], f, n), flush=True)
+                elif hh > 0.42:
+                    bad += 1; print('QC ECU     %-14s f%4d %s head %.0f%% of frame (max 42%%)' % (s['tag'], f, n, 100 * hh), flush=True)
+                if n in leads and frac == 0.55 and hh > 0.16 and cam.data.lens < 32:
+                    bad += 1; print('QC WIDE    %-14s f%4d close-up on %s at %dmm (use 35-50mm)' % (s['tag'], f, n, cam.data.lens), flush=True)
+                if n in leads and frac == 0.55:
+                    fwd = (a.head.matrix_world.to_3x3() @ ax_).normalized()
                     tocam = (cp - hp).normalized()
                     if fwd.dot(tocam) < -0.2:
                         bad += 1
@@ -123,6 +139,23 @@ def framing_qc(lead=('lily',), found=None):
                     if abs(top - bot) < 0.06:
                         bad += 1
                         print('QC SMALL   %-14s f%4d %s head %.0f%% of frame' % (s['tag'], f, n, 100 * abs(top - bot)), flush=True)
+        # NEAR: a character part closer than 0.6 m to the lens reads as a giant arm/torso (EP05 'oversized arms')
+        for frac in (0.25, 0.55, 0.85):
+            f = int(s['f0'] + frac * (s['f1'] - s['f0'])); sc.frame_set(f)
+            cp = cam.matrix_world.translation; cinv = cam.matrix_world.inverted()
+            for n, a in CAST.items():
+                if a.head.matrix_world.translation.z < -10:
+                    continue
+                for ob in a.coll.all_objects:
+                    if ob.type != 'MESH' or ob.hide_render or ob.name.endswith('_csh'):
+                        continue
+                    pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+                    ctr = sum(pts, Vector()) / 8
+                    if (cinv @ ctr).z > -0.05:                       # behind the camera
+                        continue
+                    if min((p_ - cp).length for p_ in pts + [ctr]) < 0.6:
+                        bad += 1; print('QC NEAR    %-14s f%4d %s too close to the lens (foreground limb)' % (s['tag'], f, ob.name), flush=True)
+                        break
     print('QC DONE %s problems %d' % (PLACE, bad), flush=True)
     return bad
 
@@ -344,6 +377,14 @@ if OPT.get('rbxmat', '1') == '1':
         a = _np.empty(len(im.pixels), _np.float32); im.pixels.foreach_get(a)
         a = a.reshape(-1, 4)[:, :3].mean(0)
         return tuple(float(x) for x in a)
+    def _basecol(m):
+        if not (m and m.use_nodes):
+            return None
+        for nd in m.node_tree.nodes:
+            if nd.type == 'BSDF_PRINCIPLED' and not nd.inputs['Base Color'].is_linked:
+                c = nd.inputs['Base Color'].default_value
+                return tuple(float(max(0.0, x)) ** (1 / 2.2) for x in c[:3])      # linear -> sRGB
+        return None
     for o in stat:
         if o.type != 'MESH' or not o.data.materials or o.children or o.animation_data:
             continue
@@ -351,6 +392,8 @@ if OPT.get('rbxmat', '1') == '1':
         if not all(cats):
             continue
         col = _avg(o)
+        if col is None:                                   # v8: new props (trees, street dressing) have no cached bake yet
+            col = _basecol(o.data.materials[0])
         if col is None:
             continue
         if o.data.users > 1:

@@ -163,7 +163,13 @@ def hanging(th, z_end, flare=0.05, lift=0.05, root_rho=0.32):
             on_head(th, ZTOP - 0.03, lift=lift),
             on_head(th, ZTOP - 0.2, lift=lift + 0.01),
             on_head(th, (ZTOP - 0.2 + z_end) / 2, lift=lift + flare * 0.4),
-            on_head(th, z_end, lift=lift + flare)]
+            on_head(th, z_end, lift=lift + flare * 1.35)]                # v8: tips curl outward a little more
+
+
+def crown(th, reach=0.5, lift=0.1):
+    """v8 crown layer: a short chunky lock radiating from the crown whorl over the top edge (catalog-hair layering cue)"""
+    return [(0.0, -0.05, ZTOP + lift + 0.02), on_head(th, ZTOP + 0.02, rho=0.28, lift=lift),
+            on_head(th + 0.12, ZTOP - 0.06, lift=lift + 0.02), on_head(th + 0.2, ZTOP - 0.06 - 0.3 * reach, lift=lift + 0.05)]
 
 
 def fringe(th, sweep, z_end, lift=0.05):
@@ -247,6 +253,12 @@ def build(name, style, col, coll, seed=1, accent=None):
             lock(bm, [on_head(th, z0, lift=0.03), on_head(th + R(4), (z0 + z1) / 2, lift=0.07), on_head(th + R(6), z1, lift=0.05)], 0.3, 0.12, 0.07, i % 2)
         for sx in (-1, 1):                                       # tufts over the ears
             lock(bm, [on_head(sx * R(80), 4.78, lift=0.05), on_head(sx * R(78), 4.6, lift=0.11), on_head(sx * R(74), 4.44, lift=0.08)], 0.3, 0.1, 0.08, 0)
+    if style in ('bob', 'short'):                                # v8: crown layer on top (fills the flat cap, adds volume)
+        for i in range(10):
+            th = -math.pi + 2 * math.pi * (i + 0.3) / 10
+            if abs(th) < R(40):
+                continue                                         # keep the fringe clean
+            lock(bm, crown(th, reach=0.55 if style == 'bob' else 0.35, lift=0.1 + 0.02 * (i % 2)), 0.32 * WK, 0.1, 0.075, (i + 1) % 2)
     me = D.meshes.new(name + '_hair'); bm.to_mesh(me); bm.free()
     for m in mats:
         me.materials.append(m)

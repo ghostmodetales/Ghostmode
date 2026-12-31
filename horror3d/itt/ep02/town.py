@@ -34,15 +34,85 @@ def street_extras(night=True):
     A.streetlight('sl3', x=22.0, y=-1.55, on=True, energy=520)
     with A.Set('x0', (0, 0, 0)):
         hz.cube('farlawn', (0, -11.6, 0.04), (70, 6.0, 0.08), D.materials['ylawn'])
+    populate(night)
+
+
+# ---------------------------------------------------------------- v8 street population (owner brief 2027-01-01: "populate streets")
+def mailbox(tag, loc, col=(0.2, 0.3, 0.75), rz=0.0):
+    x, y, z = loc
+    hz.cube(tag + 'post', (x, y, z + 0.5), (0.08, 0.08, 1.0), hz.mat(tag + 'pm', (0.9, 0.9, 0.88), 0.6))
+    hz.cube(tag + 'box', (x, y, z + 1.08), (0.24, 0.45, 0.22), hz.mat(tag + 'bm', col, 0.45), bevel=0.04)
+    hz.cube(tag + 'flag', (x + 0.13, y - 0.05, z + 1.18), (0.02, 0.06, 0.2), hz.mat(tag + 'fm', (0.85, 0.1, 0.08), 0.5))
+
+
+def trash_bin(tag, loc, col=(0.12, 0.42, 0.2)):
+    x, y, z = loc
+    m = hz.mat(tag + 'bm', col, 0.55)
+    hz.cube(tag + 'body', (x, y, z + 0.45), (0.58, 0.62, 0.9), m, bevel=0.03)
+    hz.cube(tag + 'lid', (x, y + 0.02, z + 0.93), (0.62, 0.68, 0.06), hz.mat(tag + 'lm', tuple(c * 0.8 for c in col), 0.5), bevel=0.02)
+
+
+def bench(tag, loc, rz=0.0):
+    with A.Set(tag, loc) as s_:
+        wd = hz.mat(tag + 'porchwood', (0.55, 0.34, 0.18), 0.7); ir = hz.mat(tag + 'iron', (0.12, 0.12, 0.13), 0.5)
+        for k in range(3):
+            hz.cube(tag + 's%d' % k, (0, -0.12 + 0.13 * k, 0.45), (1.6, 0.11, 0.04), wd)
+        for k in range(2):
+            hz.cube(tag + 'b%d' % k, (0, 0.24, 0.62 + 0.14 * k), (1.6, 0.04, 0.1), wd)
+        for sx in (-0.7, 0.7):
+            hz.cube(tag + 'l%g' % sx, (sx, 0.06, 0.32), (0.06, 0.5, 0.64), ir)
+    s_.root.rotation_euler = (0, 0, rz)
+
+
+def sign(tag, loc, kind='stop'):
+    x, y, z = loc
+    hz.cyl(tag + 'pole', (x, y, z + 1.2), 0.04, 2.4, hz.mat(tag + 'pm', (0.6, 0.6, 0.62), 0.4, metal=0.6), 8)
+    if kind == 'stop':
+        hz.cyl(tag + 'plate', (x, y - 0.03, z + 2.3), 0.33, 0.03, hz.mat(tag + 'red', (0.8, 0.06, 0.05), 0.5), 8, rot=(R(90), 0, R(22.5)))
+    else:
+        hz.cube(tag + 'plate', (x, y - 0.03, z + 2.3), (0.9, 0.03, 0.22), hz.mat(tag + 'grn', (0.05, 0.4, 0.15), 0.5))
+
+
+def populate(night=True):
+    """dress the shared street (called by street_extras): parked cars both sides, mailboxes, bins, benches, signs,
+    a second row of houses far down both ends and more trees, so wide shots never show an empty road."""
+    cars = ((-14.5, -2.4, 0, (0.75, 0.1, 0.08)), (16.8, -2.4, 0, (0.15, 0.35, 0.7)), (-3.5, -6.6, R(180), (0.9, 0.9, 0.88)),
+            (27.0, -6.6, R(180), (0.95, 0.7, 0.1)), (-24.0, -2.4, 0, (0.2, 0.55, 0.3)), (9.5, -6.6, R(180), (0.45, 0.2, 0.55)))
+    for i, (x, y, rz, col) in enumerate(cars):
+        car('pc%d' % i, (x, y, 0.0), col, rot_z=rz)
+    cols = ((0.2, 0.3, 0.75), (0.15, 0.15, 0.16), (0.7, 0.15, 0.1), (0.2, 0.5, 0.25))
+    for i, x in enumerate((-12.0, -6.0, 1.3, 11.2, 19.0, 25.0)):
+        mailbox('mb%d' % i, (x, 0.55, 0.0), cols[i % 4])
+        trash_bin('tb%d' % i, (x + 0.9, 0.5, 0.0), ((0.12, 0.42, 0.2), (0.15, 0.22, 0.55), (0.3, 0.3, 0.32))[i % 3])
+    for i, x in enumerate((-20.0, -6.8, 6.5, 19.5)):
+        mailbox('fmb%d' % i, (x + 2.0, -9.6, 0.0), cols[(i + 2) % 4])
+    bench('bn0', (-9.0, -9.4, 0.0), R(180)); bench('bn1', (30.0, 0.7, 0.0))
+    sign('sg0', (-28.0, -1.0, 0.0), 'stop'); sign('sg1', (33.0, -1.0, 0.0), 'street'); sign('sg2', (-28.0, -8.1, 0.0), 'street')
+    for tag, x, y, rz, wc in (('x5', 33.0, -6.2, 180, (0.62, 0.85, 0.9)), ('x6', -31.0, -6.2, 180, (0.95, 0.78, 0.6)),
+                              ('n5', 36.0, 0.5, 0, (0.85, 0.95, 0.7)), ('n6', -25.0, 0.5, 0, (0.98, 0.84, 0.9))):
+        with A.Set(tag, (x, y, 0)) as s_:
+            A.house(tag, wall_c=wc, roof_c=(0.3, 0.22, 0.2), door_c=(0.2, 0.35, 0.6), night=night, lit=('R',), porch_lamp=False)
+        s_.root.rotation_euler = (0, 0, R(rz))
+    for i, (x, y) in enumerate(((-17.5, 4.2), (20.5, 4.6), (-26.0, -11.0), (31.0, -11.5), (-1.0, -11.2), (7.8, 6.8))):
+        tree('ptr%d' % i, (x, y, 0), h=3.8, seed=40 + i)
+
+
+RESIDENT_SPOTS = (('rman', (6.5, -9.0, 0.14), R(0)), ('rwoman', (-6.8, -8.9, 0.14), R(0)), ('rgran', (12.9, 4.6, 0.5), R(180)),
+                  ('rboy', (19.5, -8.9, 0.14), R(0)))
+
+
+def residents(spawn, at, face, n=4, expr='neutral', spots=None):
+    """background residents: they stand across the street / on porches and WATCH (the town has adapted). spawn/at/face are
+    the episode's own helpers (cast bookkeeping, faces and frame-1 keys stay in one place). Returns the rigs."""
+    out = []
+    for i, (char, loc, rz) in enumerate((spots or RESIDENT_SPOTS)[:n]):
+        a = spawn('bg%d' % i, char, loc, rz); at(a, 1, loc, rz); face(a, 1, expr); out.append(a)
+    return out
 
 
 def tree(tag, loc, h=3.4, seed=0):
-    x, y, z = loc
-    trunk = hz.mat(tag + 'trk', (0.36, 0.22, 0.12), 0.8)
-    hz.cyl(tag + 'trunk', (x, y, z + h * 0.35), 0.16, h * 0.7, trunk, 10)
-    cols = ((0.16, 0.52, 0.1), (0.22, 0.6, 0.12), (0.12, 0.44, 0.08))
-    for k, (dx, dy, dz, r) in enumerate(((0, 0, 0.75, 1.15), (0.55, 0.2, 0.55, 0.8), (-0.5, -0.15, 0.6, 0.85), (0.1, -0.4, 1.05, 0.75))):
-        hz.sphere(tag + 'can%d' % k, (x + dx, y + dy, z + h * dz + 0.6), r, hz.mat(tag + 'cm%d' % k, cols[(k + seed) % 3], 0.75))
+    """v8: faceted game tree from the set kit (was 4 smooth balls on a stick)"""
+    A.game_tree(tag, loc, h=h * 1.35, kind='pine' if seed % 3 == 2 else 'round', seed=seed, leaf=(0.2, 0.55, 0.12))
 
 
 def car(tag, loc, col, rot_z=0.0):

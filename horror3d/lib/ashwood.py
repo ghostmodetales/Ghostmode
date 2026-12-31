@@ -207,6 +207,52 @@ def house(tag='h', wall_c=(0.28, 0.42, 0.4), roof_c=(0.16, 0.07, 0.06), door_c=(
     return hb
 
 
+def _cone(name, loc, r1, r2, h, m, verts=8):
+    import bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=verts, radius1=r1, radius2=r2, depth=h)
+    me = D.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = D.objects.new(name, me); bpy.context.collection.objects.link(o); o.location = loc
+    if m:
+        me.materials.append(m)
+    return o
+
+
+def game_tree(tag, loc, h=5.0, kind='round', seed=0, leaf=(0.2, 0.55, 0.12)):
+    """v8 (owner brief 2027-01-01: "replace simplistic trees"): a faceted low-poly game tree, like a catalog model.
+    round = tapered trunk, two branch stubs, three tiers of faceted canopy clumps in three leaf shades;
+    pine  = trunk + four stacked faceted cones. Materials are named gtbark / gtleaf<i>_<hex> so rbxmat gives them CC0 detail."""
+    rng = random.Random(seed)
+    x, y, z = loc
+    bark = D.materials.get('gtbark') or hz.mat('gtbark', (0.36, 0.24, 0.14), 0.85)
+    shades = [tuple(min(1, c * k) for c in leaf) for k in (0.8, 1.0, 1.22)]
+    lm = []
+    for i, c in enumerate(shades):
+        nm = 'gtleaf%d_%02x%02x%02x' % ((i,) + tuple(int(v * 255) for v in c))
+        lm.append(D.materials.get(nm) or hz.mat(nm, c, 0.8))
+    tw = 0.07 * h ** 0.8
+    _cone(tag + 'trunk', (x, y, z + h * 0.3), tw, tw * 0.6, h * 0.6, bark, 7)
+    if kind == 'pine':
+        for k in range(4):
+            r = h * (0.36 - 0.075 * k); zz = z + h * (0.35 + 0.17 * k)
+            _cone(tag + 'cone%d' % k, (x, y, zz + h * 0.1), r, r * 0.25 if k < 3 else 0.0, h * 0.3, lm[k % 3], 8)
+        return
+    for k in range(2):                                   # branch stubs
+        a = rng.random() * 6.28
+        b = _cone(tag + 'br%d' % k, (x + math.cos(a) * h * 0.08, y + math.sin(a) * h * 0.08, z + h * (0.5 + 0.08 * k)), tw * 0.45, tw * 0.25, h * 0.22, bark, 6)
+        b.rotation_euler = (math.radians(50) * math.sin(a), -math.radians(50) * math.cos(a), 0)
+    n = 0
+    for tier, (zf, rad, cnt, spread) in enumerate(((0.62, 0.30, 4, 0.30), (0.78, 0.27, 3, 0.22), (0.92, 0.22, 1, 0.0))):
+        for j in range(cnt):
+            a = 6.28 * j / max(1, cnt) + rng.random() * 0.6
+            r = h * rad * (0.85 + 0.3 * rng.random())
+            o = hz.icosphere(tag + 'can%d' % n, (x + math.cos(a) * h * spread, y + math.sin(a) * h * spread, z + h * zf), r, lm[(tier + j) % 3], sub=1)
+            o.scale = (1, 1, 0.82)
+            for p_ in o.data.polygons:
+                p_.use_smooth = False
+            n += 1
+
+
 def yard(tag='y', season='autumn', seed=4, fence_on=True):
     m = hz.mat_plaster(tag + 'lawn', (0.09, 0.15, 0.04), 0.95, 0.35, 18)
     hz.plane(tag + 'lawn', (0, 0, 0), (120, 120), m)
@@ -219,16 +265,11 @@ def yard(tag='y', season='autumn', seed=4, fence_on=True):
     bark = hz.mat(tag + 'bark', (0.07, 0.05, 0.04), 0.9)
     lms = [hz.mat_plaster(tag + 'leafA', leaf, 0.85, 0.6, 9), hz.mat_plaster(tag + 'leafB', leaf2, 0.85, 0.6, 9)]
     spots = ((-8.5, 9), (8.6, 8), (-12, 14), (12.5, 13), (-6.5, 16), (7, 17), (-16, 6), (16, 5), (-11, 3), (11.5, 2.5))
-    for i, (x, y) in enumerate(spots):
+    gl = {'summer': (0.2, 0.55, 0.12), 'autumn': (0.85, 0.42, 0.1), 'spring': (0.3, 0.65, 0.18)}[season]
+    for i, (x, y) in enumerate(spots):                # v8 game trees (every 3rd a pine); leafA/B kept for lookdev colour hooks
         h = 6 + rng.random() * 3
-        hz.cyl(tag + 'trunk%d' % i, (x, y, h / 2), 0.25, h, bark, 12)
-        for j in range(5):
-            rad = 1.5 + rng.random()
-            f = hz.icosphere(tag + 'fol%d_%d' % (i, j), (x + (rng.random() - .5) * 2.4, y + (rng.random() - .5) * 2.4, h - 0.6 + rng.random() * 1.6), rad)
-            dm = f.modifiers.new('d', 'DISPLACE')
-            tex = D.textures.new(tag + 'ft%d_%d' % (i, j), 'CLOUDS'); tex.noise_scale = 0.6
-            dm.texture = tex; dm.strength = 0.7
-            f.data.materials.append(lms[(i + j) % 2])
+        game_tree(tag + 'gt%d' % i, (x, y, 0), h=h, kind='pine' if i % 3 == 2 else 'round', seed=seed * 10 + i,
+                  leaf=gl if i % 3 != 2 else (0.14, 0.42, 0.16))
     # fallen leaves on the lawn
     lf = hz.mat(tag + 'leafG', (0.6, 0.2, 0.02), 0.8)
     for i in range(140):
@@ -250,14 +291,7 @@ def yard(tag='y', season='autumn', seed=4, fence_on=True):
             hz.cube(tag + 'sfr%d' % sx, (sx * 4.72, 3.0, 0.75), (0.04, 7.3, 0.07), pm)
         # two trees behind the house corners (the Guest's first spot)
         for i, (x, y) in enumerate(((-6.4, 10.8), (6.6, 11.4))):
-            h = 7.5
-            hz.cyl(tag + 'btr%d' % i, (x, y, h / 2), 0.3, h, bark, 12)
-            for j in range(4):
-                f = hz.icosphere(tag + 'bfol%d_%d' % (i, j), (x + (j - 1.5) * 0.9, y + (j % 2) * 0.8, h - 0.3 + (j % 2) * 0.9), 1.7)
-                dm = f.modifiers.new('d', 'DISPLACE'); tex = D.textures.new(tag + 'bft%d%d' % (i, j), 'CLOUDS'); tex.noise_scale = 0.6
-                dm.texture = tex; dm.strength = 0.7
-                f.data.materials.append(lms[(i + j) % 2])
-
+            game_tree(tag + 'btr%d' % i, (x, y, 0), h=7.5, kind='round', seed=90 + i, leaf=gl)
 
 def streetlight(tag, x=-5.5, y=-1.6, on=True, energy=900):
     pole = hz.mat(tag + 'pole', (0.08, 0.09, 0.1), 0.4, metal=0.8)

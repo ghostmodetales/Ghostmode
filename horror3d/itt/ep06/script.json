@@ -1,0 +1,108 @@
+{
+ "id": "itt-ep06-wave-back",
+ "title": "In this town, if a neighbour waves at you after dark, you never wave back",
+ "voices": {
+  "n": [
+   "af_heart",
+   1.24
+  ]
+ },
+ "lines": [
+  [
+   "L01",
+   "n",
+   "In this town, if a neighbour waves at you after dark, you never wave back.",
+   0.2
+  ],
+  [
+   "L02",
+   "n",
+   "Theo waved back last night. Nobody has seen him since.",
+   0.3
+  ],
+  [
+   "L03",
+   "n",
+   "So after sunset, everyone on our street keeps their hands at their sides.",
+   0.2
+  ],
+  [
+   "L04",
+   "n",
+   "Mom makes me practise. Hands down. Eyes on the floor.",
+   0.25
+  ],
+  [
+   "L05",
+   "n",
+   "Tonight she sent me out to drag the bins to the curb.",
+   0.2
+  ],
+  [
+   "L06",
+   "n",
+   "That's when I saw Mr. Hale across the street.",
+   0.15
+  ],
+  [
+   "L07",
+   "n",
+   "He was smiling. Too wide.",
+   0.2
+  ],
+  [
+   "L08",
+   "n",
+   "And slowly, he raised his hand.",
+   0.15
+  ],
+  [
+   "L09",
+   "n",
+   "Then every neighbour on the street raised theirs.",
+   0.3
+  ],
+  [
+   "L10",
+   "n",
+   "I kept my hands down. I stared at the ground. And I ran.",
+   0.2
+  ],
+  [
+   "L11",
+   "n",
+   "Mom grabbed my wrists and checked my hands.",
+   0.2
+  ],
+  [
+   "L12",
+   "n",
+   "Good girl. You didn't wave.",
+   0.35
+  ],
+  [
+   "L13",
+   "n",
+   "Then she looked past me, at the kitchen window.",
+   0.25
+  ],
+  [
+   "L14",
+   "n",
+   "My reflection was waving. At them.",
+   0.35
+  ],
+  [
+   "L15",
+   "n",
+   "It doesn't matter who waves back. Only that something does.",
+   0.25
+  ],
+  [
+   "L16",
+   "n",
+   "In this town, if a neighbour waves at you after dark, something always waves back.",
+   0.6
+  ]
+ ]
+}
