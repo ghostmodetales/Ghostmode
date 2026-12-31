@@ -412,3 +412,6 @@ Reuse all existing assets, skills and sets. No research, no engine rebuild, no n
    - A close-up of the protagonist reacting by 1 s, and a sound hit on f0.
    - Something moves toward the camera.
 10. **Final twist:** it re-reads line 1. Plant the clue on screen in the first third (EP03: the left hand) and pay it off visibly. Show the twist as a picture, not only in narration. End on the exact composition of frame 1 with the new meaning, so the replay loops. Add one last unsettling beat in the final 0.5 s (a blink, a smile, a light turning on).
+
+## Owner preference (2026-12-31): send videos, never screenshots
+Whenever showing the owner work in progress, a fix or a QC result, send a short MP4 clip (even 10 s, made from the frames already rendered, e.g. `ffmpeg -framerate 30 -start_number <f0> -i f_%04d.png -frames:v 300 ...` + VO/mix if available), never still images or contact sheets. Contact sheets and stills are for Claude's own internal checks only.
