@@ -9,7 +9,7 @@ extended with houses across the street, a parked car and the counting displays. 
 import sys, os, math, json, runpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'lib'))
-os.environ['LOOK'] = 'C'; os.environ['LOOKDEV_ENV_ONLY'] = '1'
+os.environ['LOOK'] = os.environ.get('EP_LOOK', 'C'); os.environ['LOOKDEV_ENV_ONLY'] = '1'
 _argv = sys.argv[:]
 try:
     runpy.run_path(os.path.join(HERE, '..', 'lookdev', 'scene.py'), run_name='__main__')

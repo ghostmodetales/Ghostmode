@@ -8,3 +8,4 @@ studio/episodes/*/timeline.js
 *.png
 !studio/episodes/**/assets/*.png
 horror3d/itt/*/out/
+horror3d/itt/*/qc/

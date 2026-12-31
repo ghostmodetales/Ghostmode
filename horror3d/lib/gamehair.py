@@ -4,13 +4,18 @@ Built in rig space (studs) for a head centred on the z axis: cylinder radius 0.6
 Every lock is a faceted prism strip (left edge, outer ridge, right edge, inner spine) - flat shaded, no subdivision -
 so it reads as chunky angular game hair, not a smooth sculpt. Fringes always end above the brows (z >= 4.8 in front).
 """
-import math, random
+import math, os, random
 import bpy, bmesh
 from mathutils import Vector
 
 R = math.radians
 D = bpy.data
 CX, CZ, HR, ZTOP = 0.0, 4.5, 0.6, 5.1
+# v6 (owner brief 2026-12-31: "replace angular, artificial hairstyles with detailed, layered" hair): the same lock layout,
+# but every lock is a puffier rounded clump (subdivided, smooth shaded, satin material). GH_STYLE=facet restores the v5 prisms.
+SMOOTH = os.environ.get('GH_STYLE', 'smooth') != 'facet'
+TK = 1.45 if SMOOTH else 1.0          # clump thickness factor
+WK = 1.12 if SMOOTH else 1.0         # clump width factor
 
 
 def hmat(name, col, rough=0.62):
@@ -19,6 +24,12 @@ def hmat(name, col, rough=0.62):
     b.inputs['Base Color'].default_value = tuple(col) + (1,)
     b.inputs['Roughness'].default_value = rough
     b.inputs['Specular IOR Level'].default_value = 0.3
+    if SMOOTH:                        # satin game-hair look: soft highlight band, slight sheen, no strand noise
+        b.inputs['Roughness'].default_value = min(rough, 0.48)
+        b.inputs['Specular IOR Level'].default_value = 0.42
+        for k in ('Sheen Weight', 'Sheen Roughness'):
+            if k in b.inputs:
+                b.inputs[k].default_value = 0.35 if 'Weight' in k else 0.4
     return m
 
 
@@ -48,8 +59,8 @@ def lock(bm, pts, w0, w1, th, mi, twist=0.0):
         if twist:
             ang = twist * u
             side = (side * math.cos(ang) + out * math.sin(ang)).normalized(); out = side.cross(t).normalized()
-        w = w0 + (w1 - w0) * u ** 1.4
-        h = th * (1 - 0.65 * u)
+        w = (w0 + (w1 - w0) * u ** 1.4) * WK
+        h = th * TK * (1 - 0.65 * u)
         if i == n - 1:
             tip = bm.verts.new(p + out * h * 0.3)
             rings.append([tip])
@@ -179,6 +190,15 @@ def build(name, style, col, coll, seed=1, accent=None):
             v.co = Vector((v.co.x, v.co.z - 0.4, v.co.y + ZTOP - 0.02))
         me = D.meshes.new(name + '_tie'); tie.to_mesh(me); tie.free(); me.materials.append(hmat(name + '_tiem', accent or (0.55, 0.1, 0.12), 0.5))
         ob = D.objects.new(name + '_tie', me); coll.objects.link(ob); objs.append(ob)
+    elif style == 'short':                                       # v6: boys/men - full short cut with a forward quiff
+        cap(bm, 2, lambda th: 4.92 if abs(th) < R(50) else (4.62 if abs(th) < R(115) else 4.48))
+        for i in range(22):
+            th = R(48) + (2 * math.pi - R(96)) * i / 21
+            th = (th + math.pi) % (2 * math.pi) - math.pi
+            z1 = (4.5 if abs(th) > R(115) else 4.6) + rnd.uniform(-0.03, 0.03)
+            lock(bm, hanging(th, z1, flare=0.04, lift=0.045, root_rho=0.3), 0.3, 0.1, 0.075, i % 2)
+        for i, th in enumerate((R(-40), R(-22), R(-6), R(10), R(26), R(42))):
+            lock(bm, fringe(th, R(14), 4.98 + 0.03 * (i % 2), lift=0.07), 0.3, 0.08, 0.09, (i + 1) % 2)
     elif style == 'ring':
         for i in range(22):                                      # short grey locks around the sides/back, bald crown
             th = R(62) + (2 * math.pi - R(124)) * i / 21
@@ -191,8 +211,14 @@ def build(name, style, col, coll, seed=1, accent=None):
     for m in mats:
         me.materials.append(m)
     for p in me.polygons:
-        p.use_smooth = False
+        p.use_smooth = SMOOTH
     ob = D.objects.new(name + '_hair', me); coll.objects.link(ob); objs.append(ob)
+    if SMOOTH:
+        for o_ in objs:
+            if o_.type == 'MESH':
+                for p in o_.data.polygons:
+                    p.use_smooth = True
+                m_ = o_.modifiers.new('clump', 'SUBSURF'); m_.levels = 2; m_.render_levels = 2
     if style == 'bob' and accent:                                # the narrator's red hair clip (protagonist identity)
         cm = bmesh.new(); bmesh.ops.create_cube(cm, size=1.0)
         for v in cm.verts:

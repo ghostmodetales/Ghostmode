@@ -13,10 +13,10 @@ D = bpy.data
 o = hz.cli()
 LOOK = (o.get('look') or os.environ.get('LOOK') or 'B').upper()
 END = hz.T(5.0)
-GAME = LOOK in ('B', 'C')
-NIGHT = LOOK in ('A', 'C')
+GAME = LOOK in ('B', 'C', 'D')
+NIGHT = LOOK in ('A', 'C', 'D')          # D = v6 golden dusk: sun still up, practicals already on
 sc = hz.new_scene(spp=14, look='AgX - Medium High Contrast' if LOOK == 'A' else 'AgX - Punchy',
-                  exposure={'A': 0.45, 'B': 0.0, 'C': 0.55}[LOOK])
+                  exposure={'A': 0.45, 'B': 0.0, 'C': 0.55, 'D': 0.2}[LOOK])
 sc.cycles.adaptive_threshold = 0.03
 sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.35; sc.render.motion_blur_position = 'START'
 
@@ -64,6 +64,12 @@ elif LOOK == 'B':                                   # game day: high sun, crisp 
     s_ = hz.light('SUN', 'sun', (0, 0, 20), 4.2, (1.0, 0.96, 0.9), rot=(R(42), 0, R(-35)))
     s_.data.angle = R(3.0)
     A.sky_world(top=(0.04, 0.22, 0.85), horizon=(0.42, 0.66, 1.0), strength=1.1)
+elif LOOK == 'D':                                   # v6 golden dusk (owner 2026-12-31: brighter ambient, richer colour, soft shadows)
+    s_ = hz.light('SUN', 'sun', (0, 0, 20), 3.2, (1.0, 0.72, 0.45), rot=(R(68), 0, R(-62)))     # low warm sun
+    s_.data.angle = R(4.0)                                                                           # soft shadow edge
+    hz.light('AREA', 'skyfill', (0, -9, 9), 420, (0.62, 0.62, 1.0), size=16, rot=(R(32), 0, 0))     # lavender sky fill = ambient
+    hz.light('AREA', 'bounce', (0, -14, 1.5), 260, (1.0, 0.75, 0.6), size=14, rot=(R(88), 0, 0))    # warm street bounce on faces
+    A.sky_world(top=(0.16, 0.2, 0.62), horizon=(1.0, 0.56, 0.42), strength=1.25)
 else:                                               # game night: cool moon + bright-enough sky, warm practicals
     m_ = hz.light('SUN', 'moon', (0, 0, 20), 1.1, (0.62, 0.72, 1.0), rot=(R(48), 0, R(-35)))
     m_.data.angle = R(3.0)

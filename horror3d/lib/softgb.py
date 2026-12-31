@@ -17,8 +17,15 @@ RIG = os.path.join(RIG_DIR, 'Starter_Blocky_Rig.blend')
 
 HAIR = {'kid': ('bob', (0.2, 0.1, 0.05), (0.85, 0.08, 0.1)),
         'mom': ('bun', (0.16, 0.07, 0.035), (0.6, 0.12, 0.14)),
-        'pell': ('ring', (0.55, 0.55, 0.56), None)}
-STUD = {'kid': 0.254, 'mom': 0.3, 'pell': 0.306}          # metres per stud -> heights 1.30 / 1.53 / 1.56 m
+        'pell': ('ring', (0.55, 0.55, 0.56), None),
+        'theo': ('short', (0.26, 0.14, 0.06), None),           # v6: Lily's brother (6)
+        'rman': ('short', (0.08, 0.06, 0.05), None),           # background residents
+        'rwoman': ('bob', (0.62, 0.38, 0.14), (0.95, 0.75, 0.15)),
+        'rboy': ('short', (0.55, 0.3, 0.1), None),
+        'rgirl': ('bob', (0.05, 0.04, 0.04), (0.95, 0.35, 0.55)),
+        'rgran': ('bun', (0.62, 0.6, 0.62), (0.4, 0.3, 0.7)),
+        'dad': ('short', (0.12, 0.07, 0.04), None)}
+STUD = {'kid': 0.254, 'mom': 0.3, 'pell': 0.306, 'theo': 0.2, 'rman': 0.31, 'rwoman': 0.29, 'rboy': 0.23, 'rgirl': 0.25, 'rgran': 0.29, 'dad': 0.335}          # metres per stud -> heights 1.30 / 1.53 / 1.56 m
 
 
 def _img(path):

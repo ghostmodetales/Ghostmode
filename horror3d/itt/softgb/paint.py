@@ -30,17 +30,63 @@ CAST = {
     'kid': dict(skin='#E8B48C', top='hoodie', top_c='#2F62C8', trim='#F2F2F2', pants='jeans', pants_c='#3B5D8F',
                 shoe='#F4F4F4', stripe='#D23A3A', face=dict(lash=True, brow='#4A2A18', mouth='#3A1A14'), print_boo=True),
     # mom: sage cardigan over a cream tee, charcoal trousers, brown flats
-    'mom': dict(skin='#D9A27A', top='cardigan', top_c='#5E8F6E', trim='#EFE6D2', pants='trousers', pants_c='#3A3846',
+    'mom': dict(skin='#D9A27A', top='cardigan', top_c='#D9606C', pat=('dots', '#F6E7D0'), trim='#EFE6D2', pants='trousers', pants_c='#3A3846',
                 shoe='#6E3A28', stripe=None, face=dict(lash=True, brow='#3A2014', mouth='#4A1A16', lips='#B0504A')),
     # Mr. Pell, the photo-shop owner: white shirt, brown waistcoat, red tie, grey trousers, dark shoes, glasses
-    'pell': dict(skin='#E2B496', top='vest', top_c='#7A4A2A', trim='#F2EFE8', tie='#B02A30', pants='trousers', pants_c='#6E6C6A',
+    'pell': dict(skin='#E2B496', top='vest', top_c='#7A4A2A', trim='#F2EFE8', tie='#B02A30', sleeve_pat=('gingham', '#7FA6D8'), pants='trousers', pants_c='#6E6C6A',
                  shoe='#2A1C14', stripe=None, face=dict(glasses=True, brow='#8A8A8A', mouth='#3A1A14', stache='#9A9A9A')),
+    # v6 (2026-12-31): Theo, Lily's little brother (6): dinosaur-green hoodie with yellow dots
+    'theo': dict(skin='#E8B48C', top='hoodie', top_c='#3FA34D', pat=('dots', '#F7D84A'), trim='#F2F2F2', pants='jeans', pants_c='#2F4F80',
+                 shoe='#E23B3B', stripe='#F2F2F2', face=dict(lash=False, brow='#5A3218', mouth='#3A1A14')),
+    # background residents: bold, readable outfits
+    'rman': dict(skin='#B9805A', top='hoodie', top_c='#E0A21C', trim='#3A2A1A', pants='jeans', pants_c='#2E3440',
+                 shoe='#1E1E1E', stripe=None, face=dict(lash=False, brow='#1A1410', mouth='#2A1410')),
+    'rwoman': dict(skin='#F0C8A6', top='cardigan', top_c='#7A5BC7', pat=('hearts', '#F4B8D8'), trim='#FFFFFF', pants='trousers', pants_c='#1F2A44',
+                   shoe='#C23A6A', stripe=None, face=dict(lash=True, brow='#6A4020', mouth='#4A1A16', lips='#C0506A')),
+    'rboy': dict(skin='#8A5A3A', top='hoodie', top_c='#D8343A', pat=('dots', '#FFFFFF'), trim='#FFFFFF', pants='jeans', pants_c='#3B5D8F',
+                 shoe='#F4F4F4', stripe='#2F62C8', face=dict(lash=False, brow='#1A1008', mouth='#2A1008')),
+    'rgirl': dict(skin='#F2C9A8', top='hoodie', top_c='#F2C230', pat=('hearts', '#F26A8A'), trim='#FFFFFF', pants='jeans', pants_c='#5B3F8F',
+                  shoe='#FFFFFF', stripe='#F26A8A', face=dict(lash=True, brow='#2A1A10', mouth='#4A1A16')),
+    'rgran': dict(skin='#E8BFA0', top='cardigan', top_c='#9C7BD0', pat=('dots', '#FFFFFF'), trim='#F4EBDD', pants='trousers', pants_c='#4A4A56',
+                  shoe='#3A2A20', stripe=None, face=dict(lash=True, glasses=True, brow='#B0B0B0', mouth='#4A1A16', lips='#B05A60')),
+    # Dad: only ever seen from behind or as a tall shape - his old brown jacket over a grey tee
+    'dad': dict(skin='#D9A27A', top='cardigan', top_c='#6A4428', trim='#8A8F96', pants='jeans', pants_c='#2E3A52',
+                shoe='#2A1C14', stripe=None, face=dict(lash=False, brow='#2A1810', mouth='#2A1410', stache='#3A2416')),
 }
 
 
 # ------------------------------------------------------------------ tiles: one flat image per body face
 def tile(w, h, col):
     return Image.new('RGB', (max(1, int(w * PX)), max(1, int(h * PX))), col)
+
+
+def ptile(w, h, col, pat=None):
+    """v6 (owner brief 2026-12-31): a colour tile with a bold game-clothing print, so outfits read at phone size.
+    pat = (kind, colour): 'dots' polka dots, 'gingham' 2-tone check, 'hearts' small hearts."""
+    t = tile(w, h, col)
+    if not pat:
+        return t
+    kind, pc = pat; pc = rgb(pc); d = ImageDraw.Draw(t); W, H = t.size
+    if kind == 'dots':
+        st = int(0.34 * PX); r = int(0.06 * PX)
+        for j, y in enumerate(range(st // 2, H + st, st)):
+            for x in range(st // 2 + (st // 2 if j % 2 else 0), W + st, st):
+                d.ellipse([x - r, y - r, x + r, y + r], fill=pc)
+    elif kind == 'gingham':
+        st = int(0.2 * PX); mix = tuple((a + b) // 2 for a, b in zip(col, pc))
+        for x in range(0, W, 2 * st):
+            d.rectangle([x, 0, x + st - 1, H], fill=mix)
+        for y in range(0, H, 2 * st):
+            d.rectangle([0, y, W, y + st - 1], fill=mix)
+            for x in range(0, W, 2 * st):
+                d.rectangle([x, y, x + st - 1, y + st - 1], fill=pc)
+    elif kind == 'hearts':
+        st = int(0.4 * PX); r = int(0.055 * PX)
+        for j, y in enumerate(range(st // 2, H + st, st)):
+            for x in range(st // 2 + (st // 2 if j % 2 else 0), W + st, st):
+                d.ellipse([x - 2 * r, y - r, x, y + r], fill=pc); d.ellipse([x, y - r, x + 2 * r, y + r], fill=pc)
+                d.polygon([(x - 2 * r, y), (x + 2 * r, y), (x, y + 2.3 * r)], fill=pc)
+    return t
 
 
 def soft_noise(im, amt=6, seed=1):
@@ -79,7 +125,7 @@ def boo_print(d, cx, cy, s):
 def torso_tiles(c):
     top = rgb(c['top_c']); trim = rgb(c['trim']); dark = shade(top, 0.78)
     T = {}
-    f = tile(2, 2, top); d = ImageDraw.Draw(f); W, H = f.size
+    f = ptile(2, 2, top, c.get('pat')); d = ImageDraw.Draw(f); W, H = f.size
     if c['top'] == 'hoodie':
         d.rectangle([0, H - 0.18 * PX, W, H], fill=dark)                                     # ribbed waistband
         for x in range(0, W, 10):
@@ -124,7 +170,7 @@ def torso_tiles(c):
         d.rectangle([0.22 * PX, 1.22 * PX, 0.62 * PX, 1.28 * PX], fill=shade(top, 0.6))                         # welt pockets
         d.rectangle([W - 0.62 * PX, 1.22 * PX, W - 0.22 * PX, 1.28 * PX], fill=shade(top, 0.6))
     T['front'] = f
-    b = tile(2, 2, top); d = ImageDraw.Draw(b); W, H = b.size
+    b = ptile(2, 2, top, c.get('pat')); d = ImageDraw.Draw(b); W, H = b.size
     if c['top'] == 'hoodie':
         d.rectangle([0, H - 0.18 * PX, W, H], fill=dark)
         d.rounded_rectangle([0.34 * PX, -0.2 * PX, W - 0.34 * PX, 0.62 * PX], radius=40, fill=shade(top, 0.9), outline=dark, width=5)  # hood lying on the back
@@ -137,7 +183,7 @@ def torso_tiles(c):
         d.rectangle([0, H - 0.14 * PX, W, H], fill=shade(top, 0.84))
     T['back'] = b
     for k in ('left', 'right'):
-        s = tile(1, 2, top if c['top'] != 'vest' else top); d = ImageDraw.Draw(s); W, H = s.size
+        s = ptile(1, 2, top, c.get('pat')); d = ImageDraw.Draw(s); W, H = s.size
         if c['top'] == 'hoodie':
             d.rectangle([0, H - 0.18 * PX, W, H], fill=dark)
         seam(d, [(W / 2, 0), (W / 2, H)], shade(top, 0.82), 4)
@@ -151,7 +197,7 @@ def arm_tiles(c, side):
     sleeve = rgb(c['trim']) if c['top'] == 'vest' else top          # Mr. Pell: white shirt sleeves under the waistcoat
     T = {}
     for k in ('front', 'back', 'left', 'right'):
-        t = tile(1, 2, sleeve); d = ImageDraw.Draw(t); W, H = t.size
+        t = ptile(1, 2, sleeve, c.get('sleeve_pat') if c['top'] == 'vest' else c.get('pat')); d = ImageDraw.Draw(t); W, H = t.size
         d.rectangle([0, H - 0.3 * PX, W, H], fill=skin)                                  # the hand = bottom of the block
         cuff = shade(sleeve, 0.8) if c['top'] != 'vest' else shade(sleeve, 0.9)
         d.rectangle([0, H - 0.46 * PX, W, H - 0.3 * PX], fill=cuff)
