@@ -71,15 +71,15 @@ shot('L07', 0.0, 'KT', (-0.25, 1.0, 1.25), (0.3, 1.75, 0.85), (-0.2, 1.08, 1.24)
 shot('L08', 0.0, 'BR', (-0.6, 3.25, 1.5), (-0.6, 4.6, 1.5), (-0.6, 3.55, 1.5), (-0.6, 4.6, 1.5), 36, 3.0, 'tap')
 shot('L09', 0.0, 'BR', (1.65, 0.85, 1.35), (-0.45, 3.3, 0.85), (1.5, 1.0, 1.33), (-0.45, 3.3, 0.85), 24, 0.0, 'theo_goes')
 shot('L10', 0.0, 'BR', (-0.25, 2.95, 1.0), (-0.3, 4.05, 0.85), (-0.25, 3.1, 0.98), (-0.3, 4.05, 0.85), 40, -2.0, 'whisper')
-shot('L11', 0.0, 'KT', (-0.2, 2.45, 1.2), (0.4, 1.7, 0.85), (-0.15, 2.38, 1.19), (0.4, 1.7, 0.85), 32, 0.0, 'right_hand')
+shot('L11', 0.0, 'KT', (-0.05, 2.3, 1.2), (0.45, 1.72, 0.88), (-0.02, 2.24, 1.19), (0.45, 1.72, 0.88), 32, 0.0, 'right_hand')
 shot('L12', 0.0, 'KT', (-0.35, 1.3, 1.3), (-0.4, 2.55, 1.2), (-0.36, 1.42, 1.29), (-0.4, 2.55, 1.2), 44, 2.0, 'mom_name')
 shot('L13', 0.0, 'ST', (3.6, 2.6, 1.65), (12.5, 7.3, 1.7), (6.2, 3.6, 1.6), (12.5, 7.3, 1.6), 28, 0.0, 'understand')
 shot('L13', 0.62, 'ST', (12.5, 3.4, 0.6), (12.5, 7.5, 2.0), (12.5, 3.9, 0.62), (12.5, 7.5, 2.1), 26, -3.0, 'trades')
 shot('L14', 0.0, 'BR', (-0.6, 4.35, 1.3), (-0.6, 3.4, 1.1), (-0.6, 4.3, 1.29), (-0.6, 3.4, 1.12), 30, 0.0, 'i_looked')
 shot('L15', 0.0, 'ST', (12.6, 3.3, 1.25), (12.6, 6.3, 1.15), (12.6, 3.75, 1.22), (12.6, 6.3, 1.15), 40, 1.5, 'copy_smile')
-shot('L16', 0.0, 'ST', (11.5, 3.3, 1.2), (12.95, 6.3, 1.05), (11.65, 3.55, 1.19), (12.95, 6.3, 1.05), 30, 0.0, 'hand')
-shot('L16', 0.5, 'ST', (13.4, 5.0, 1.38), (13.4, 6.3, 1.25), (13.4, 5.15, 1.37), (13.4, 6.3, 1.25), 42, -2.0, 'real_theo')
-shot('L17', 0.0, 'ST', (14.3, 7.5, 1.85), (2.0, 5.4, 0.85), (14.15, 7.35, 1.83), (2.0, 5.4, 0.85), 45, 0.0, 'now_me')
+shot('L16', 0.0, 'ST', (12.95, 3.4, 1.45), (12.92, 6.35, 1.1), (12.95, 3.65, 1.43), (12.92, 6.35, 1.1), 32, 0.0, 'hand')
+shot('L16', 0.5, 'ST', (13.15, 5.0, 1.38), (13.22, 6.38, 1.22), (13.16, 5.15, 1.37), (13.22, 6.38, 1.22), 42, -2.0, 'real_theo')
+shot('L17', 0.0, 'ST', (13.55, 6.75, 1.8), (0.9, 5.5, 1.0), (13.45, 6.7, 1.79), (0.9, 5.5, 1.0), 68, 0.0, 'now_me')
 shot('L17', 0.55, 'BR', (0.75, 2.35, 1.15), (-1.15, 3.1, 0.95), (0.65, 2.45, 1.13), (-1.15, 3.1, 0.95), 34, 1.5, 'my_bed')
 shot('L18', 0.0, 'ST', (12.3, 2.1, 1.3), (12.6, 6.3, 1.12), (12.42, 3.0, 1.27), (12.6, 6.3, 1.12), 36, 1.5, 'end_loop')
 
@@ -216,16 +216,17 @@ def build_ST():
             if n_.type == 'EMISSION':
                 n_.inputs['Strength'].default_value = 30
     lily2 = spawn('lily2', 'kid', NP, R(180))            # the copy
+    lily2.rig.scale = lily2.rig.scale * 1.07             # slightly wrong: a little too tall
     lily = spawn('lily', 'kid', NP, R(180))              # the real Lily (ends up next door)
-    theo2 = spawn('theo2', 'theo', (13.4, 6.3, 0.5), R(180))
+    theo2 = spawn('theo2', 'theo', (13.22, 6.38, 0.5), R(180))
     pell = spawn('pell', 'pell', (13.2, -0.4, 0.14), R(90))
     rwom = spawn('rwoman', 'rwoman', (2.0, -0.6, 0.14), R(-90))
     for a in (lily, theo2, pell, rwom):
         park_off(a, 1)
     # hook (L01-L02): the copy on the porch, side-on, then the head snaps to camera
     at(lily2, 1, NP, R(180)); face(lily2, 1, 'neutral')
-    pose(lily2, 1, Head=(0, 70, 0)); pose(lily2, fr('hook', 0.35), Head=(0, 70, 0))
-    pose(lily2, fr('hook', 0.35) + 3, 'LINEAR', Head=(-4, 0, 0)); face(lily2, fr('hook', 0.35) + 3, 'smile')
+    pose(lily2, 1, Head=(0, 70, 0)); pose(lily2, 16, Head=(0, 70, 0))
+    pose(lily2, 19, 'LINEAR', Head=(-4, 0, 0)); face(lily2, 19, 'smile')
     pose(lily2, fr('looks_back'), Head=(-6, 0, 0))
     park_off(lily2, fr('looks_back', 1.0) + 1)
     # L04 Mr. Pell walks home staring at his shoes; a neighbour hurries the other way, eyes down too
@@ -238,9 +239,9 @@ def build_ST():
     park_off(pell, fr('pell', 1.0) + 1); park_off(rwom, fr('pell', 1.0) + 1)
     # L05 / L13: the porch is empty. L15-L16: the copy smiles; the real Theo holds her hand, crying
     at(lily2, fr('copy_smile'), NP, R(180)); face(lily2, fr('copy_smile'), 'smile')
-    pose(lily2, fr('copy_smile'), Head=(-4, 0, 0), Upperarm_L=(28, 0, 10))
-    pose(lily2, fr('hand'), Head=(-2, -8, 0), Upperarm_L=(30, 0, 14))
-    at(theo2, fr('hand'), (13.4, 6.3, 0.5), R(180)); face(theo2, fr('hand'), 'terrified')
+    pose(lily2, fr('copy_smile'), Head=(-4, 0, 0), Upperarm_L=(10, 0, 14))
+    pose(lily2, fr('hand'), Head=(-2, -8, 0), Upperarm_L=(8, 0, 22))
+    at(theo2, fr('hand'), (13.22, 6.38, 0.5), R(180)); face(theo2, fr('hand'), 'terrified')
     tremble(theo2, fr('hand'), fr('real_theo', 1.0), dict(Head=(-8, 0, 0), Upperarm_R=(32, 0, -16)), 1.6)
     park_off(lily2, fr('now_me')); park_off(theo2, fr('now_me'))
     # L17: the real Lily now on the porch next door, seen from behind, our house across the lawn;
@@ -254,6 +255,8 @@ def build_ST():
     # L18: back to frame 1, but it is the real Lily now, terrified, staring at us
     at(lily, fr('end_loop'), NP, R(180)); face(lily, fr('end_loop'), 'terrified')
     tremble(lily, fr('end_loop'), END, dict(Head=(-4, 0, 0), Upperarm_L=(14, 0, 2), Upperarm_R=(14, 0, -2)), 0.9)
+    at(lily2, END - 34, (12.35, 7.15, 0.5), R(180)); face(lily2, END - 34, 'smile')          # last beat: the copy in the doorway behind her
+    pose(lily2, END - 34, Head=(-6, 8, 0), Upperarm_R=(30, 0, -10))
 
 
 def build_KT():
@@ -309,7 +312,8 @@ def build_BR():
     lily2 = spawn('lily2', 'kid', (-1.15, 3.1, 0.0), R(-90))
     park_off(lily2, 1); park_off(theo, 1)
     # L06 Lily in front of her window (it can't be covered)
-    face(lily, 1, 'uneasy'); pose(lily, 1, Head=(4, 10, 0)); pose(lily, fr('tap') - 1, Head=(4, 10, 0))   # hold until the cut
+    at(lily, 1, (-0.45, 3.75, 0.0), R(180))                 # explicit frame-1 key (else her later bed key is held back to f1)
+    face(lily, 1, 'uneasy'); pose(lily, 1, Head=(4, 10, 0), Upperarm_R=(24, 0, -8)); pose(lily, fr('tap') - 1, Head=(6, -12, 0), Upperarm_R=(24, 0, -8))
     # L08-L10: she sits on the bed with her back to the window; Theo goes to the glass, then whispers back
     sit(lily, fr('tap'), 0.55, (-0.7, 2.85), R(180)); face(lily, fr('tap'), 'scared')
     sit(lily, fr('theo_goes'), 0.55, (-0.7, 2.85), R(180), Head=(14, 0, 0)); face(lily, fr('theo_goes'), 'terrified')

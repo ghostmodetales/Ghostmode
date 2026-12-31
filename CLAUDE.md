@@ -415,3 +415,4 @@ Reuse all existing assets, skills and sets. No research, no engine rebuild, no n
 
 ## Owner preference (2026-12-31): send videos, never screenshots
 Whenever showing the owner work in progress, a fix or a QC result, send a short MP4 clip (even 10 s, made from the frames already rendered, e.g. `ffmpeg -framerate 30 -start_number <f0> -i f_%04d.png -frames:v 300 ...` + VO/mix if available), never still images or contact sheets. Contact sheets and stills are for Claude's own internal checks only.
+- EP03 fixed re-render (2026-12-31): framing QC → 0 problems on all places; ~434 s execution (narration cached). Lessons: run `--qc 1 --lead lily,theo` (every character with a story beat in the shot, not only the narrator; the BACK check missed Theo's breakfast shot when only Lily was a lead). For small fixes, delete only the changed shots' PNGs and rerun `produce.sh`: run.cjs renders only missing frames (155 frames = 24 s).
