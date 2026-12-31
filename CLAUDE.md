@@ -370,3 +370,18 @@ Every complete video (narration, animation, render, captions, audio mix, final M
 - Hair at subdivision 1.
 - 1-sample MSAA.
 Kept: SoftGB skins, prints, faces, hair shapes, colours, sets, story, narration, captions.
+
+## FAST PRODUCTION MODE (owner brief 2026-12-31, second brief). Permanent: max 600 s total EXECUTION per video
+Rules: no new research, skill installs, engine rebuilds, character models or environments. No demo videos, and at most ONE quick QC fix cycle. Reuse the cast, hair, clothes, sets, lighting presets and the horror story skills. Keep the last 60 s for encoding and verification: never start a step whose estimate passes 540 s. Prefer 1080×1920 @30; fall back to 720×1280 @24. Fit the story length to the measured capacity (≈110–120 ms/frame at 1080 incl. load → ~45–60 s stories leave room for one fix cycle). If even a short complete episode can't fit, stop and report the bottleneck.
+**Measured bottleneck (this 4-core box, no GPU):**
+1. Pixels: SwiftShader CPU WebGL, ~75 % of each frame is draw. Done with one persistent browser per worker × 4, scenes loaded once per job, PNG encoded in the page.
+2. Blender export: `frame_set` costs ~37–73 ms/frame on the street to record tracks, and the cached bake still re-unwraps UVs (~52 s on the street). That's the next thing to cache (save the bake UVs as .npy).
+**Real-time capture vs our method:** real-time screen capture would need 30 fps live. SwiftShader draws one 1080×1920 frame in ~300–450 ms per browser, so a live capture would drop or stretch frames. Deterministic frame stepping in 4 persistent browsers (≈9 frames/s total) IS the fastest correct method. FFmpeg (x264 veryfast) is not the bottleneck: 32 s for 46 s of video.
+**Recipe (EP03 "Next Door", the reference run):**
+1. `script.json` (≈18 lines, ≈46 s), then `python3 ../tts.py .` (Kokoro, 55 s).
+2. `epNN.py` = copy of ep03.py: new shots and staging only, on the existing ST/KT/BR/PK sets.
+3. Seed `/home/user/softgb_private/fast/epNN/<P>/tex` from ep02 (texture cache).
+4. `EP=epNN python bake_place.py -- <P>` for all places IN PARALLEL (88 s).
+5. QC: one still per shot with `run.cjs --list` (7 s), contact sheet, LOOK, fix cameras once (re-export 84 s).
+6. `EP=epNN PLACES=ST,KT,BR W=1080 H=1920 ./produce.sh` (render 165 s + post 32 s).
+**EP03 timings (execution only):** TTS 55.5 + export 88.4 + QC 7.4 + fix re-export 84.0 + render 165.4 + post/ffprobe 31.6 = **432 s**. Without the fix cycle it would have been 348 s. Authoring (writing the script and shots) is separate and is disclosed separately.

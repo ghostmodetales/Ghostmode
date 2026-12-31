@@ -1,0 +1,120 @@
+{
+ "id": "itt-ep03-next-door",
+ "title": "In this town, never look out your window after dark",
+ "voices": {
+  "n": [
+   "af_heart",
+   1.24
+  ]
+ },
+ "lines": [
+  [
+   "L01",
+   "n",
+   "In this town, you never look out your window after dark.",
+   0.18
+  ],
+  [
+   "L02",
+   "n",
+   "Because the house next door looks back.",
+   0.36
+  ],
+  [
+   "L03",
+   "n",
+   "At sunset, every family tapes newspaper over the glass.",
+   0.18
+  ],
+  [
+   "L04",
+   "n",
+   "Mr. Pell walks home with his eyes on his shoes.",
+   0.18
+  ],
+  [
+   "L05",
+   "n",
+   "Nobody has lived next door in forty years.",
+   0.3
+  ],
+  [
+   "L06",
+   "n",
+   "I'm Lily. My window is the only one Mom can't cover.",
+   0.18
+  ],
+  [
+   "L07",
+   "n",
+   "My little brother Theo draws with his left hand.",
+   0.18
+  ],
+  [
+   "L08",
+   "n",
+   "Last Tuesday, something tapped on my glass.",
+   0.18
+  ],
+  [
+   "L09",
+   "n",
+   "I didn't turn around. Theo did.",
+   0.25
+  ],
+  [
+   "L10",
+   "n",
+   "\"There's a girl on their porch,\" he whispered. \"She has your hoodie.\"",
+   0.18
+  ],
+  [
+   "L11",
+   "n",
+   "The next morning, he ate with his right hand.",
+   0.18
+  ],
+  [
+   "L12",
+   "n",
+   "And he called Mom by her first name.",
+   0.4
+  ],
+  [
+   "L13",
+   "n",
+   "That's when I understood. The house doesn't watch you. It trades you.",
+   0.18
+  ],
+  [
+   "L14",
+   "n",
+   "My real brother was over there. So tonight, I looked.",
+   0.35
+  ],
+  [
+   "L15",
+   "n",
+   "She was on their porch. My face. My hoodie. Smiling.",
+   0.18
+  ],
+  [
+   "L16",
+   "n",
+   "And holding her hand was Theo. The real one. Crying.",
+   0.45
+  ],
+  [
+   "L17",
+   "n",
+   "Now I'm the one next door. And she sleeps in my bed.",
+   0.4
+  ],
+  [
+   "L18",
+   "n",
+   "In this town, never look out your window after dark.",
+   0.18
+  ]
+ ]
+}

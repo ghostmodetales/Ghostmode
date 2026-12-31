@@ -4,7 +4,7 @@
 // (in-page PNG = 40 ms/frame for 4 browsers at 1080x1920; raw-pixel transfer was 480 ms/frame).
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const A = {}; process.argv.slice(2).forEach((v, i, a) => { if (v.startsWith('--')) A[v.slice(2)] = a[i + 1]; });
-const DATA = '/home/user/softgb_private/fast/ep02';
+const DATA = path.join('/home/user/softgb_private/fast', process.env.EP || 'ep02');
 const THREE_DIR = A.three || '/home/user/fastr/three';
 const OUT = path.resolve(A.out); fs.mkdirSync(OUT, {recursive: true});
 const NW = +(A.workers || 4), EVERY = +(A.every || 1);

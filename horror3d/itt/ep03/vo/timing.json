@@ -1,0 +1,221 @@
+{
+ "lines": [
+  {
+   "key": "L01",
+   "who": "n",
+   "text": "In this town, you never look out your window after dark.",
+   "file": "./vo/L01.wav",
+   "trim": [
+    0.023208333333333334,
+    2.5614583333333334
+   ],
+   "start": 0.0,
+   "dur": 2.538
+  },
+  {
+   "key": "L02",
+   "who": "n",
+   "text": "Because the house next door looks back.",
+   "file": "./vo/L02.wav",
+   "trim": [
+    0.03675,
+    1.596625
+   ],
+   "start": 2.718,
+   "dur": 1.56
+  },
+  {
+   "key": "L03",
+   "who": "n",
+   "text": "At sunset, every family tapes newspaper over the glass.",
+   "file": "./vo/L03.wav",
+   "trim": [
+    0.043083333333333335,
+    2.8531666666666666
+   ],
+   "start": 4.638,
+   "dur": 2.81
+  },
+  {
+   "key": "L04",
+   "who": "n",
+   "text": "Mr. Pell walks home with his eyes on his shoes.",
+   "file": "./vo/L04.wav",
+   "trim": [
+    0.04675,
+    2.263625
+   ],
+   "start": 7.628,
+   "dur": 2.217
+  },
+  {
+   "key": "L05",
+   "who": "n",
+   "text": "Nobody has lived next door in forty years.",
+   "file": "./vo/L05.wav",
+   "trim": [
+    0.045208333333333336,
+    2.095625
+   ],
+   "start": 10.025,
+   "dur": 2.05
+  },
+  {
+   "key": "L06",
+   "who": "n",
+   "text": "I'm Lily. My window is the only one Mom can't cover.",
+   "file": "./vo/L06.wav",
+   "trim": [
+    0.026,
+    2.854833333333333
+   ],
+   "start": 12.376,
+   "dur": 2.829
+  },
+  {
+   "key": "L07",
+   "who": "n",
+   "text": "My little brother Theo draws with his left hand.",
+   "file": "./vo/L07.wav",
+   "trim": [
+    0.04504166666666667,
+    2.251916666666667
+   ],
+   "start": 15.384,
+   "dur": 2.207
+  },
+  {
+   "key": "L08",
+   "who": "n",
+   "text": "Last Tuesday, something tapped on my glass.",
+   "file": "./vo/L08.wav",
+   "trim": [
+    0.05454166666666667,
+    2.1521666666666666
+   ],
+   "start": 17.771,
+   "dur": 2.098
+  },
+  {
+   "key": "L09",
+   "who": "n",
+   "text": "I didn't turn around. Theo did.",
+   "file": "./vo/L09.wav",
+   "trim": [
+    0.035208333333333335,
+    1.5792083333333333
+   ],
+   "start": 20.049,
+   "dur": 1.544
+  },
+  {
+   "key": "L10",
+   "who": "n",
+   "text": "\"There's a girl on their porch,\" he whispered. \"She has your hoodie.\"",
+   "file": "./vo/L10.wav",
+   "trim": [
+    0.043833333333333335,
+    2.734
+   ],
+   "start": 21.843,
+   "dur": 2.69
+  },
+  {
+   "key": "L11",
+   "who": "n",
+   "text": "The next morning, he ate with his right hand.",
+   "file": "./vo/L11.wav",
+   "trim": [
+    0.02425,
+    1.9280833333333334
+   ],
+   "start": 24.713,
+   "dur": 1.904
+  },
+  {
+   "key": "L12",
+   "who": "n",
+   "text": "And he called Mom by her first name.",
+   "file": "./vo/L12.wav",
+   "trim": [
+    0.043416666666666666,
+    1.626125
+   ],
+   "start": 26.797,
+   "dur": 1.583
+  },
+  {
+   "key": "L13",
+   "who": "n",
+   "text": "That's when I understood. The house doesn't watch you. It trades you.",
+   "file": "./vo/L13.wav",
+   "trim": [
+    0.03666666666666667,
+    3.0830416666666665
+   ],
+   "start": 28.78,
+   "dur": 3.046
+  },
+  {
+   "key": "L14",
+   "who": "n",
+   "text": "My real brother was over there. So tonight, I looked.",
+   "file": "./vo/L14.wav",
+   "trim": [
+    0.04670833333333333,
+    2.370458333333333
+   ],
+   "start": 32.006,
+   "dur": 2.324
+  },
+  {
+   "key": "L15",
+   "who": "n",
+   "text": "She was on their porch. My face. My hoodie. Smiling.",
+   "file": "./vo/L15.wav",
+   "trim": [
+    0.03945833333333333,
+    2.535458333333333
+   ],
+   "start": 34.68,
+   "dur": 2.496
+  },
+  {
+   "key": "L16",
+   "who": "n",
+   "text": "And holding her hand was Theo. The real one. Crying.",
+   "file": "./vo/L16.wav",
+   "trim": [
+    0.03208333333333333,
+    2.665875
+   ],
+   "start": 37.356,
+   "dur": 2.634
+  },
+  {
+   "key": "L17",
+   "who": "n",
+   "text": "Now I'm the one next door. And she sleeps in my bed.",
+   "file": "./vo/L17.wav",
+   "trim": [
+    0.042416666666666665,
+    2.4382083333333333
+   ],
+   "start": 40.439,
+   "dur": 2.396
+  },
+  {
+   "key": "L18",
+   "who": "n",
+   "text": "In this town, never look out your window after dark.",
+   "file": "./vo/L18.wav",
+   "trim": [
+    0.026041666666666668,
+    2.4738333333333333
+   ],
+   "start": 43.235,
+   "dur": 2.448
+  }
+ ],
+ "total": 45.86
+}

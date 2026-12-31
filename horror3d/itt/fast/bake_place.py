@@ -15,16 +15,17 @@ Coordinates: Blender Z-up -> glTF/Three Y-up, C = (x, y, z) -> (x, z, -y).
 """
 import sys, os, json, time, re, math, runpy, hashlib, struct
 HERE = os.path.dirname(os.path.abspath(__file__))
-EP = os.path.join(HERE, '..', 'ep02')
+EPN = os.environ.get('EP', 'ep02')                 # episode folder (EP=ep03 python bake_place.py -- ST)
+EP = os.path.join(HERE, '..', EPN)
 a = sys.argv[sys.argv.index('--') + 1:]
 PLACE = a[0].upper()
 OPT = dict(zip([x.lstrip('-') for x in a[1::2]], a[2::2]))
-OUT = os.path.join('/home/user/softgb_private/fast/ep02', PLACE)
+OUT = os.path.join('/home/user/softgb_private/fast', EPN, PLACE)
 os.makedirs(os.path.join(OUT, 'tex'), exist_ok=True)
 T0 = time.time()
-sys.argv = [os.path.join(EP, 'ep02.py'), '--', '--place', PLACE, '--engine', 'eevee', '--list', '1']
+sys.argv = [os.path.join(EP, EPN + '.py'), '--', '--place', PLACE, '--engine', 'eevee', '--list', '1']
 try:
-    runpy.run_path(os.path.join(EP, 'ep02.py'), run_name='__main__')
+    runpy.run_path(os.path.join(EP, EPN + '.py'), run_name='__main__')
 except SystemExit:
     pass
 import builtins, bpy
