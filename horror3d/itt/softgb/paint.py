@@ -99,6 +99,44 @@ def soft_noise(im, amt=6, seed=1):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+def cloth_shade(im, part, face_k, c):
+    """fabric material pass (2026-12-31, from the Roblox clothing-template look in the reference frames):
+    knit ribs (tops) / denim twill (jeans) / fine weave, soft top-light gradient, darker block edges (template AO),
+    and soft folds at the waist, elbows and knees. Skin areas (hands, head) keep their flat colour."""
+    if part == 'head' or face_k in ('top', 'bottom'):
+        return im
+    a = np.asarray(im).astype(np.float32); H, W = a.shape[:2]
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    skin = np.array(rgb(c['skin']), np.float32)
+    is_skin = (np.abs(a - skin).sum(2) < 18)
+    leg = part.startswith('leg'); top_kind = c['top']
+    if leg and c['pants'] == 'jeans':
+        tex = 1 + 0.06 * np.sin((x + y) * 2 * math.pi / 7.0)                         # denim twill
+    elif leg:
+        tex = 1 + 0.025 * np.sin(x * 2 * math.pi / 5.0)
+    elif top_kind in ('hoodie', 'cardigan'):
+        tex = 1 + 0.045 * np.sin(x * 2 * math.pi / 6.0) * (0.7 + 0.3 * np.sin(y * 2 * math.pi / 9.0))   # knit ribs
+    else:
+        tex = 1 + 0.025 * np.sin((x - y) * 2 * math.pi / 6.0)
+    grad = 1.06 - 0.14 * (y / H)                                                   # light from above
+    ex = np.minimum(x, W - 1 - x) / max(1.0, 0.09 * W)
+    edge = 0.88 + 0.12 * np.clip(ex, 0, 1)                                          # template edge shading
+    fold = np.ones_like(x)
+    def crease(cy, amp, width, wav=0.0):
+        nonlocal fold
+        yy = cy * H + wav * H * np.sin(x / W * math.pi * 2)
+        fold -= amp * np.exp(-((y - yy) / (width * H)) ** 2)
+    if part == 'torso' and face_k in ('front', 'back'):
+        crease(0.80, 0.10, 0.025, 0.02); crease(0.72, 0.06, 0.02, -0.015)
+    if part.startswith('arm'):
+        crease(0.48, 0.10, 0.03, 0.03); crease(0.53, 0.06, 0.02, -0.02)
+    if leg:
+        crease(0.42, 0.10, 0.025, 0.03); crease(0.62, 0.06, 0.02, -0.03)
+    k = tex * grad * edge * fold
+    k = np.where(is_skin, 0.98 + 0.04 * (1 - y / H), k)
+    return Image.fromarray(np.clip(a * k[..., None], 0, 255).astype(np.uint8))
+
+
 def seam(d, pts, col, w=3):
     d.line(pts, fill=col, width=w)
 
@@ -383,7 +421,7 @@ def build(uvw_path, out, chars):
             if key not in cache:
                 cache[key] = {'torso': lambda: torso_tiles(c), 'arm_l': lambda: arm_tiles(c, 'l'), 'arm_r': lambda: arm_tiles(c, 'r'),
                               'leg_l': lambda: leg_tiles(c, 'l'), 'leg_r': lambda: leg_tiles(c, 'r'), 'head': lambda: head_tiles(c)}[key]()
-                cache[key] = {k: soft_noise(v, 4, seed=hash(key) % 97) for k, v in cache[key].items()}
+                cache[key] = {k: soft_noise(cloth_shade(v, key, k, c), 3, seed=hash(key) % 97) for k, v in cache[key].items()}
             return cache[key]
         bake(uvw, tiles_for, f'{out}/{ch}_body.png', c['skin'])
         for e in EXPR:

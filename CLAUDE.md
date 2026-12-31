@@ -442,3 +442,28 @@ Differences found (and what limits each one):
 5. **Entities:** the refs use purpose-built monster models (porcelain doll head, a shadow creature with glowing eyes, a toothed mask, a stitched mascot). Ours: a normal avatar with stretched arms. **Limit: the asset library.**
 6. **Animation:** the refs have Moon-Animator-style exaggerated keyed poses. Ours: limb poses only reached the video from 2026-12-31 on (`rigidify`), still sparse.
 Render engine verdict: three.js/SwiftShader can draw this look (Roblox itself is a simple rasteriser); the gap is assets and art direction. Viable zero-cost route (needs the owner's approval as a one-time job > 10 min): our own catalog-quality accessory/clothing/face/entity library in Blender, plus CC0 set-dressing packs from allowlisted hosts (KayKit / Quaternius; licences to verify before download).
+
+## APPROVED LIGHTING: LOCKED (owner, 2026-12-31). Permanent default for every video
+The owner approved the AFTER soft facial lighting. **Do not modify the lighting system again unless a specific defect is detected** (and name the defect first). The config lives in `horror3d/itt/fast/player.html`, on by default:
+- Camera-riding soft key ("camfill"): DirectionalLight 0xfff4e8, intensity **1.1** (`CFG.camfill`), offset +1.2 up / −0.8 right / −1.0 back from the camera, aimed 4 m ahead, no shadow. It reads the camera from `cam.matrixWorld` (the camera is matrix-driven).
+- Ambient floor: `hemi.intensity = max(…, CFG.hemimin ?? 1.25)`; ground colour `hemi.groundColor.lerp(hemi.color, 0.45)`.
+- **Neutral** tone mapping (`CFG.agx` restores AgX), anisotropy 8.
+- `CFG.rbx=0` = the old look; use it only for diagnostics.
+A per-episode SKY colour (story time of day), practical lamps going on and off, and story light keys are staging, not the lighting system.
+
+## Visual corrections v7 (owner brief 2026-12-31, after the lighting approval). Built into the engine; automatic for every episode
+1. **Clean game environments (`fast/rbxmat.py`, run by `bake_place.py`, `--rbxmat 0` = off):** static surfaces whose material name matches a category (brick, siding, shingle, planks/floor/deck, paint/wallpaper/plaster, slabs/sidewalk/curb, asphalt, grass) get a generated tiling game texture plus world-scale box UVs. The tile size is in metres, and the tint is the surface's previous average colour. No blotchy noise bakes, no stretching, the same palette. Log: `RBXMAT n surfaces`. Add new set materials to `RULES` instead of baking noise.
+2. **Clothing materials (`itt/softgb/paint.py cloth_shade`):** knit ribs on hoodies/cardigans, denim twill on jeans, a fine weave elsewhere, top-light gradient, template edge shading, soft folds at the waist/elbows/knees; skin stays flat. Repaint: `python3 paint.py /home/user/softgb_private/peek/uvw.json /home/user/softgb_private/tex` (41 s). The previous textures are backed up in `softgb_private/tex_v6`.
+3. **Hair:** the export subdivides hair at level 2 (`--hair 1` = old), for smooth layered silhouettes. Matte strand texture as before.
+4. **Natural movement (`bake_place.py alive()`, `--alive 0` = off):** any bone hold of ≥ 24 frames on the head, upper torso or upper arms gets subtle in-between keys (breathing, head drift, arm sway; deterministic phase per character). Characters never freeze on screen.
+5. **Framing:** the QC (`--qc 1 --lead <everyone with a beat>`) still blocks the export plan. Fix every face BLOCKED/BACK/SMALL with a new ANGLE, not a nudge. What worked on EP05:
+   - a 2-person hug seen from the side and above the arms (arms at 45° around the back, not at head height)
+   - counting/inspection over the victim's head into the entity's face
+   - the "watcher" shot from outside a window (an auto-hidden pane, the camera offset from the mullion)
+   - an OTS from a doorway down a path for a run toward camera
+6. **Readable story props:** practical lights the story depends on must read at phone size: lamp heads scaled up (`slbulb` × 3), a night sky (recolour the EXISTING world ramp; `A.sky_world` adds a second ramp that the export ignores), and a flicker pattern (off/on/off/on/off over 7 frames) synced to a click SFX.
+7. **Scary ITT storytelling stays:** the rule in line 1, the town adapted, a clue in the first third shown as a picture (EP05: Mom smiling while "screaming"), a twist shown as a picture (the real Mom outside the window), the last shot = the frame-1 composition with the new meaning, and a final 0.5 s beat (the porch light clicks off).
+
+**EP05 "Ten Seconds" (reference, `horror3d/itt/ep05/`, ST + KT):** 16 lines, 40.8 s, 1238 frames, 1080×1920 @30.
+- Normal production run = `produce.sh` **163 s** (render 139 s at 112 ms/frame, post 24 s) + Kokoro 41 s + QC 7 s + export 60 s ≈ **4.5 min**.
+- This first build took 6 extra QC export cycles (~6 min) because of new staging: hug, counting, the window shot and lamp readability.

@@ -1,0 +1,108 @@
+{
+ "id": "itt-ep05-ten-seconds",
+ "title": "In this town, when the streetlights go out, you have ten seconds to get inside",
+ "voices": {
+  "n": [
+   "af_heart",
+   1.24
+  ]
+ },
+ "lines": [
+  [
+   "L01",
+   "n",
+   "In this town, when the streetlights go out, you have ten seconds to get inside.",
+   0.2
+  ],
+  [
+   "L02",
+   "n",
+   "Nobody knows what walks in the dark. Nobody who stayed out ever came back to tell us.",
+   0.3
+  ],
+  [
+   "L03",
+   "n",
+   "Every night, Mom counts the lights from the kitchen window.",
+   0.18
+  ],
+  [
+   "L04",
+   "n",
+   "Tonight I was late, walking home from Theo's.",
+   0.25
+  ],
+  [
+   "L05",
+   "n",
+   "The light at the end of our street went out first.",
+   0.2
+  ],
+  [
+   "L06",
+   "n",
+   "Then the next one.",
+   0.12
+  ],
+  [
+   "L07",
+   "n",
+   "So I ran.",
+   0.15
+  ],
+  [
+   "L08",
+   "n",
+   "Mom was holding the front door open, screaming my name.",
+   0.18
+  ],
+  [
+   "L09",
+   "n",
+   "Three. Two. One.",
+   0.35
+  ],
+  [
+   "L10",
+   "n",
+   "She slammed the door and hugged me so tight it hurt.",
+   0.2
+  ],
+  [
+   "L11",
+   "n",
+   "Then she held me at arm's length and counted me. Head. Hands. Feet.",
+   0.25
+  ],
+  [
+   "L12",
+   "n",
+   "And she smiled. Good. You're all here.",
+   0.4
+  ],
+  [
+   "L13",
+   "n",
+   "That's when I heard knocking on the kitchen window.",
+   0.25
+  ],
+  [
+   "L14",
+   "n",
+   "It was Mom. Out in the dark. Begging me not to let it in.",
+   0.35
+  ],
+  [
+   "L15",
+   "n",
+   "Because the ten seconds were never for us.",
+   0.25
+  ],
+  [
+   "L16",
+   "n",
+   "In this town, when the streetlights go out, something else gets ten seconds to get inside.",
+   0.6
+  ]
+ ]
+}

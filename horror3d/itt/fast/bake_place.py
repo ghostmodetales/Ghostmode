@@ -225,7 +225,44 @@ def rigidify():
     print('RIGID %d skinned parts attached to their bones' % n, flush=True)
 
 
+def alive():
+    """NATURAL MOVEMENT (2026-12-31): a held pose (same bone rotation for >= 24 frames) gets subtle in-between keys:
+    breathing on the upper torso, slow head drift, a little arm sway. Characters never freeze during narration.
+    Deterministic (phase from the name). Off with --alive 0."""
+    import hz
+    AMP = {'Head': (0.035, 0.05, 0.025), 'Uppertorso': (0.022, 0.0, 0.012), 'Upperarm.L': (0.05, 0.0, 0.03), 'Upperarm.R': (0.05, 0.0, 0.03)}
+    n = 0
+    for a in CAST.values():
+        ad = a.rig.animation_data
+        if not (ad and ad.action):
+            continue
+        ph = (sum(map(ord, a.name)) % 17) / 17 * 6.28
+        for fc in list(hz._fcurves(ad.action)):
+            dp = fc.data_path
+            if not dp.endswith('rotation_euler') or 'pose.bones' not in dp:
+                continue
+            bone = dp.split('"')[1]
+            if bone not in AMP:
+                continue
+            amp = AMP[bone][fc.array_index]
+            if not amp:
+                continue
+            kps = [(k.co.x, k.co.y, k.interpolation) for k in fc.keyframe_points]
+            for (f0, v0, i0), (f1, v1, _) in zip(kps[:-1], kps[1:]):
+                if f1 - f0 < 24 or abs(v1 - v0) > 1e-4 or i0 == 'CONSTANT':
+                    continue
+                f = f0 + 12
+                while f < f1 - 8:
+                    k = fc.keyframe_points.insert(f, v0 + amp * math.sin(ph + f * 0.21 + fc.array_index), options={'FAST'})
+                    k.interpolation = 'BEZIER'; n += 1
+                    f += 12
+            fc.update()
+    print('ALIVE %d idle keys added' % n, flush=True)
+
+
 rigidify()
+if OPT.get('alive', '1') == '1':
+    alive()
 LEAD = tuple(OPT.get('lead', 'lily').split(','))
 fix_first_keys()
 cast_qc()
@@ -292,6 +329,43 @@ def mat_info(m):
 
 
 CHARMAT = {a.mat.name: a for a in CAST.values()}
+# ---------------------------------------------------------------- clean game materials (2026-12-31)
+# static surfaces whose procedural material matches a category get a generated tiling texture + world-scale UVs instead
+# of a baked noise map (no blotches, no stretching, same palette: tint = the surface's previous average colour).
+if OPT.get('rbxmat', '1') == '1':
+    import rbxmat
+    t_ = time.time(); nrep = 0; rtex = os.path.join(OUT, 'rbxtex'); made = {}
+    def _avg(o):
+        pth = os.path.join(OUT, 'tex', sanitize(o.name) + '.jpg')
+        if not os.path.exists(pth):
+            return None
+        im = bpy.data.images.load(pth, check_existing=True)
+        import numpy as _np
+        a = _np.empty(len(im.pixels), _np.float32); im.pixels.foreach_get(a)
+        a = a.reshape(-1, 4)[:, :3].mean(0)
+        return tuple(float(x) for x in a)
+    for o in stat:
+        if o.type != 'MESH' or not o.data.materials or o.children or o.animation_data:
+            continue
+        cats = [rbxmat.category(m.name) if m else None for m in o.data.materials]
+        if not all(cats):
+            continue
+        col = _avg(o)
+        if col is None:
+            continue
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        if max(abs(x - 1) for x in o.scale) > 1e-3:
+            o.data.transform(Matrix.Diagonal(tuple(o.scale) + (1,))); o.scale = (1, 1, 1)
+        rbxmat.box_uv(o, cats[0][1])
+        for i, (m, (cat, tile)) in enumerate(zip(list(o.data.materials), cats)):
+            k = (m.name, cat)
+            if k not in made:
+                made[k] = rbxmat.material(m.name, cat, rbxmat.texture(cat, col, rtex))
+            o.data.materials[i] = made[k]
+        nrep += 1
+    print('RBXMAT %d surfaces -> clean game materials (%d) %.1fs' % (nrep, len(made), time.time() - t_), flush=True)
+
 used = {}
 for o in meshes:
     for s in getattr(o.data, 'materials', []):
@@ -392,7 +466,7 @@ for o in dyn + stat:
         pass
 sc.frame_set(frames[0])
 # triangle budget for the software rasteriser: hair subdivision 2 -> 1 (25k -> 6k tris per head of hair)
-HAIR_LEVEL = int(OPT.get('hair', '1'))
+HAIR_LEVEL = int(OPT.get('hair', '2'))          # 2026-12-31: smooth hair silhouette (was 1)
 for o in exp:
     for md in o.modifiers:
         if md.type == 'SUBSURF' and o.name.endswith('_hair'):

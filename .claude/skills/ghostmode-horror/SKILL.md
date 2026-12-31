@@ -198,3 +198,14 @@ Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashw
 ## Permanent production fix (2026-12-31): see CLAUDE.md "PERMANENT PRODUCTION FIX"
 - The fast export now carries limb poses (`rigidify`), matte strand-textured hair, Neutral tone mapping, unstretched and sharper textures, auto-hidden small blockers, frame-1 keys and proportion/missing-texture QC. All automatic.
 - Template for new episodes: `horror3d/itt/ep04/` (ep04.py + post.py). Use dotted bone names for any direct pose-bone access.
+
+## v7: locked lighting + visual corrections (2026-12-31)
+- **Lighting is LOCKED** (owner approved): camfill 1.1, hemimin 1.25, ground lerp 0.45, Neutral tone mapping, anisotropy 8 in `fast/player.html`. Change it only for a named, specific defect.
+- Engine defaults now on in `bake_place.py`:
+  - `rbxmat` clean tiling game materials with world UVs
+  - `alive` idle micro-motion on holds ≥ 24 f
+  - hair subdivision 2
+  - `rigidify`, `fix_first_keys`, `auto_clear`, framing QC (from the permanent fix)
+- Clothing: `paint.py cloth_shade` (knit/denim/weave, folds, edge shade).
+- Staging recipes that pass QC: side hug with arms low; over-the-victim's-head CU of the entity; watcher shot from outside a window; doorway OTS for a run toward camera; lamp heads ×3 + flicker for light-based rules; recolour the existing sky ramp for night.
+- Reference episode: `horror3d/itt/ep05` (copy `ep05.py` + `post.py` for new episodes).

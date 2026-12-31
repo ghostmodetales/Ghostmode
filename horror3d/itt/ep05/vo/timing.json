@@ -1,0 +1,197 @@
+{
+ "lines": [
+  {
+   "key": "L01",
+   "who": "n",
+   "text": "In this town, when the streetlights go out, you have ten seconds to get inside.",
+   "file": "./vo/L01.wav",
+   "trim": [
+    0.025583333333333333,
+    3.6379166666666665
+   ],
+   "start": 0.0,
+   "dur": 3.612
+  },
+  {
+   "key": "L02",
+   "who": "n",
+   "text": "Nobody knows what walks in the dark. Nobody who stayed out ever came back to tell us.",
+   "file": "./vo/L02.wav",
+   "trim": [
+    0.041125,
+    4.3722916666666665
+   ],
+   "start": 3.812,
+   "dur": 4.331
+  },
+  {
+   "key": "L03",
+   "who": "n",
+   "text": "Every night, Mom counts the lights from the kitchen window.",
+   "file": "./vo/L03.wav",
+   "trim": [
+    0.038125,
+    2.529
+   ],
+   "start": 8.444,
+   "dur": 2.491
+  },
+  {
+   "key": "L04",
+   "who": "n",
+   "text": "Tonight I was late, walking home from Theo's.",
+   "file": "./vo/L04.wav",
+   "trim": [
+    0.029333333333333333,
+    2.127666666666667
+   ],
+   "start": 11.114,
+   "dur": 2.098
+  },
+  {
+   "key": "L05",
+   "who": "n",
+   "text": "The light at the end of our street went out first.",
+   "file": "./vo/L05.wav",
+   "trim": [
+    0.043458333333333335,
+    2.08
+   ],
+   "start": 13.463,
+   "dur": 2.037
+  },
+  {
+   "key": "L06",
+   "who": "n",
+   "text": "Then the next one.",
+   "file": "./vo/L06.wav",
+   "trim": [
+    0.06275,
+    0.7785
+   ],
+   "start": 15.699,
+   "dur": 0.716
+  },
+  {
+   "key": "L07",
+   "who": "n",
+   "text": "So I ran.",
+   "file": "./vo/L07.wav",
+   "trim": [
+    0.0325,
+    0.648875
+   ],
+   "start": 16.535,
+   "dur": 0.616
+  },
+  {
+   "key": "L08",
+   "who": "n",
+   "text": "Mom was holding the front door open, screaming my name.",
+   "file": "./vo/L08.wav",
+   "trim": [
+    0.03766666666666667,
+    2.5072083333333333
+   ],
+   "start": 17.301,
+   "dur": 2.47
+  },
+  {
+   "key": "L09",
+   "who": "n",
+   "text": "Three. Two. One.",
+   "file": "./vo/L09.wav",
+   "trim": [
+    0.040791666666666664,
+    0.9367083333333334
+   ],
+   "start": 19.951,
+   "dur": 0.896
+  },
+  {
+   "key": "L10",
+   "who": "n",
+   "text": "She slammed the door and hugged me so tight it hurt.",
+   "file": "./vo/L10.wav",
+   "trim": [
+    0.034625,
+    2.245125
+   ],
+   "start": 21.197,
+   "dur": 2.21
+  },
+  {
+   "key": "L11",
+   "who": "n",
+   "text": "Then she held me at arm's length and counted me. Head. Hands. Feet.",
+   "file": "./vo/L11.wav",
+   "trim": [
+    0.034541666666666665,
+    3.496125
+   ],
+   "start": 23.607,
+   "dur": 3.462
+  },
+  {
+   "key": "L12",
+   "who": "n",
+   "text": "And she smiled. Good. You're all here.",
+   "file": "./vo/L12.wav",
+   "trim": [
+    0.043583333333333335,
+    1.5962916666666667
+   ],
+   "start": 27.319,
+   "dur": 1.553
+  },
+  {
+   "key": "L13",
+   "who": "n",
+   "text": "That's when I heard knocking on the kitchen window.",
+   "file": "./vo/L13.wav",
+   "trim": [
+    0.038125,
+    1.977375
+   ],
+   "start": 29.272,
+   "dur": 1.939
+  },
+  {
+   "key": "L14",
+   "who": "n",
+   "text": "It was Mom. Out in the dark. Begging me not to let it in.",
+   "file": "./vo/L14.wav",
+   "trim": [
+    0.022375,
+    2.69975
+   ],
+   "start": 31.461,
+   "dur": 2.677
+  },
+  {
+   "key": "L15",
+   "who": "n",
+   "text": "Because the ten seconds were never for us.",
+   "file": "./vo/L15.wav",
+   "trim": [
+    0.036708333333333336,
+    1.752375
+   ],
+   "start": 34.488,
+   "dur": 1.716
+  },
+  {
+   "key": "L16",
+   "who": "n",
+   "text": "In this town, when the streetlights go out, something else gets ten seconds to get inside.",
+   "file": "./vo/L16.wav",
+   "trim": [
+    0.047375,
+    4.132333333333333
+   ],
+   "start": 36.454,
+   "dur": 4.085
+  }
+ ],
+ "total": 41.14
+}
