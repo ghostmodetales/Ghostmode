@@ -49,6 +49,13 @@ for n in TESTS:
         # seqN+opts: render N consecutive frames as one animation job (steady state)
         N=int(n.split('+')[0][3:]); opts='+'.join(n.split('+')[1:])
         r.engine='BLENDER_EEVEE'; sys.path.insert(0, HERE); import eevee_cfg; eevee_cfg.lean_eevee(sc, 'lean0' not in opts)
+        if 'nosub' in opts:
+            for ob in sc.objects:
+                for m in getattr(ob,'modifiers',[]):
+                    if m.type=='SUBSURF': m.render_levels=0; m.levels=0
+                if ob.animation_data:
+                    for d in list(ob.animation_data.drivers):
+                        if 'Subdivision' in d.data_path: ob.driver_remove(d.data_path)
         if 'opt' in opts: print('OPT', eevee_cfg.lights_opt(sc), eevee_cfg.hide_offstage(sc), eevee_cfg.join_static(sc), flush=True)
         sc.frame_start, sc.frame_end = FRAME, FRAME+N-1; r.filepath=os.path.join(HERE,'out','seq_')
         t=time.time(); bpy.ops.render.render(animation=True); dt=time.time()-t
