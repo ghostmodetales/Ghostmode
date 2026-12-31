@@ -140,3 +140,34 @@ Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashw
 - **Render cost (measured):** the Test C street with 3 SoftGB characters, 32 lights and 2,000 objects takes about 70 s per frame at 1080×1920, spp 14, on this 4-core container.
   - 10 s ≈ 6 h here.
   - The free farm needs private rig access first; never upload the rig to the public repo, releases or artifacts.
+
+## v6 Roblox-style look (owner brief 2026-12-31). Verified on EP02 "The Count" stills; use for every new ITT episode
+- **Characters:** the SoftGB R6 rig (`lib/softgb.py`; personal+commercial use, NO redistribution: the .blend and textures live only in `/home/user/softgb_private`, never commit, upload or release them). We paint our own clothes and decals (`itt/softgb/paint.py`) and build our own hair (`lib/gamehair.py`). The "Roblox HD Faces" pack is not used.
+- **Hair:** `GH_STYLE=smooth` (the default): rounded layered clumps = smooth shading + Subsurf 2 per lock, thickness ×1.45, width ×1.12 (1.7 looked drippy), soft sheen. Styles: bob, bun, short (cap + 22 hanging locks + 6 fringe locks).
+- **Clothes:** `ptile()` prints on torso and sleeves: dots, gingham, hearts. One bright print per character so each one reads at a glance.
+- **Cast so far:** kid (Lily), mom, pell, theo, dad, plus the residents rman, rwoman, rboy, rgirl and rgran. Add a new character as a CAST entry plus HAIR/STUD, then repaint only that character.
+- **Light, LOOK D (golden dusk):** warm sun 3.2, sky fill 420, a warm street bounce 260 on faces, exposure 0.2, lamps on. Faces stay lit and the sky stays colourful. Day memories key the sun white and high, turn the sky blue and the lamps off (CONSTANT keys).
+- **Town kit (`itt/ep02/town.py`):**
+  - extra houses, trees and bushes, a car and a bus with doors
+  - seven-segment lamp `display()` + `digits()` (key None = blank, for flicker)
+  - `unseen()`: a shadow-only figure
+  - props: ladder, bell, mug with steam, grocery bag with apples, stairs, peas
+  - `park()`: swings, lamp, trees
+  - `attach()`: props on a bone
+- **Rig gotchas:**
+  - `G.walk()` sets every location key to LINEAR. After all animation, set every location/rotation key to CONSTANT except the walk start keys (`finish_cast()` in ep02.py).
+  - Off-stage = underground (z −60). A far spot like (40,40,0) is still inside the camera frustum.
+  - The first key of a channel holds from frame 1, so key every character's frame-1 position explicitly.
+  - A walk must end before the next `place()` key, or it interpolates into it.
+- **Place-based rendering (no farm needed):** `ep02.py --place ST|KT|BR|PK` builds only that place and renders only its shots' frame ranges into one shared `out/frames` (resumable). Measured about 50 s/frame at 1080×1920, spp 14, 4 cores. A 136 s episode ≈ 57 h here.
+  - Before starting, check that the folder has no frames from an older version: render_range skips any frame that exists.
+- **QC:**
+  - `--qc 1` lists which heads each shot sees (does not catch occlusion).
+  - `--stills 1 --pct 50 --spp 8 [--only tag,…]` renders one still per shot; make a sheet and LOOK at it.
+  - Typical misses: the camera behind a character's head, a counter insert too close, a prop out of frame.
+- **EEVEE headless:** about 100 s/frame on llvmpipe (slower than Cycles). Not used.
+- **Post (`itt/ep02/post.py`):**
+  - procedural sounds: lamp tick, bell, two-note whistle, bus, heartbeat, breath
+  - silences before the key words
+  - write the raw mix as FLOAT (16-bit clipped at 0 dBFS)
+  - numpy gain plus a 4× true-peak limiter (ffmpeg alimiter overshot by about 2.5 dB): −14.4 LUFS / −1.9 dBTP

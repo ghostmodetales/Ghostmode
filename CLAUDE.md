@@ -310,3 +310,13 @@ Measured: about 38 s/frame on a runner for a simple street. Scene build is about
   - Story and plan: `concepts.md` (20 rules, 3 scripts), `script.json`, `vo/`, `shotplan.md`.
   - The first 10 s demo: `demo10.py` + `post_demo.py`.
   - Do not render the full episode before the owner approves.
+
+## v6 Roblox look + EP02 full production (owner brief 2026-12-31)
+- Read the skill `.claude/skills/ghostmode-horror/SKILL.md`, section "v6 Roblox-style look". It covers:
+  - SoftGB R6 rig + our hair, prints and decals (the SoftGB files never leave `/home/user/softgb_private`)
+  - LOOK D golden dusk
+  - the town kit
+  - place-based rendering here, without the farm
+  - the true-peak limiter
+- EP02 "The Count": `horror3d/itt/ep02/ep02.py` (all 69 shots) + `post.py`; render with `render_all.sh` (resumable). The hook shows the consequence in the first second: a man under a lamp that reads 2 is gone, his bag drops and the lamp reads 0.
+- Still pending from the owner: the Version Six Animated Shorts Kit link (not reachable here). ytpuller.com is blocked.
