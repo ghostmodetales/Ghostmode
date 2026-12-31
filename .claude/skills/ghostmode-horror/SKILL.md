@@ -188,3 +188,9 @@ Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashw
 - Recipe and measured timings are in CLAUDE.md "FAST PRODUCTION MODE". Reference episode: `horror3d/itt/ep03/` (copy ep03.py and post.py; new shots and staging only, existing sets and cast).
 - Order: TTS → parallel `EP=epNN bake_place.py` (texture cache seeded from ep02) → per-shot QC stills → one camera fix → `produce.sh` (EP, PLACES, W, H). Keep 60 s for encode and verify.
 - Facing: for SoftGB rigs, R(180) faces −Y only on the street sets. In the bedroom, check the QC still; Lily in L06 came out back-on.
+
+## Quality corrections after EP03 (2026-12-31), see CLAUDE.md "ITT quality corrections"
+- Run `bake_place.py -- <P> --qc 1` for every place (≈6 s, parallel) and fix every BLOCKED/SMALL/BACK for the lead before exporting.
+- Key every character with `at(a, 1, ...)` at frame 1. Add hold keys before pose changes.
+- Layered clump hair for all. Lead prominent and facing camera. Scary entities through fixed smiles, head snaps and wrongness, never darkness.
+- Frame 0 shows the consequence in motion. The twist is shown as a picture, re-reads line 1 and loops to frame 1.

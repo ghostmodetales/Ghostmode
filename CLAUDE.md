@@ -385,3 +385,30 @@ Rules: no new research, skill installs, engine rebuilds, character models or env
 5. QC: one still per shot with `run.cjs --list` (7 s), contact sheet, LOOK, fix cameras once (re-export 84 s).
 6. `EP=epNN PLACES=ST,KT,BR W=1080 H=1920 ./produce.sh` (render 165 s + post 32 s).
 **EP03 timings (execution only):** TTS 55.5 + export 88.4 + QC 7.4 + fix re-export 84.0 + render 165.4 + post/ffprobe 31.6 = **432 s**. Without the fix cycle it would have been 348 s. Authoring (writing the script and shots) is separate and is disclosed separately.
+
+## ITT quality corrections (owner brief 2026-12-31, after EP03). Permanent; FAST PRODUCTION MODE and the 600 s cap stay unchanged
+Reuse all existing assets, skills and sets. No research, no engine rebuild, no new tools. Scary In This Town niche only, cloud-only, zero cost.
+1. **Framing QC is mandatory and automatic (built):** `EP=epNN python bake_place.py -- <P> --qc 1 [--lead lily]` builds the place and exits in ~6 s; run all places in parallel BEFORE the export. At 25/55/85 % of every shot it reports:
+   - `QC BLOCKED`: rays from the camera to a character's head are blocked by a tree, pole, porch post, shutter or another character.
+   - `QC SMALL`: the protagonist's head is < 6 % of the frame height.
+   - `QC BACK`: the protagonist faces away.
+   Fix every BLOCKED/SMALL/BACK for the lead before exporting. On EP03 it caught Theo behind a porch post, the copy behind a shutter, and Theo behind Mom.
+2. **Every character gets an explicit `at(a, 1, loc, rz)` key at frame 1.** A rig's first location key is held back to frame 1, so without it a character stands where it will be later. That was EP03's L06 bug: Lily sat on the bed at the frame edge instead of standing at her window. Also add a hold `pose(a, next_key - 1, ...)` before any pose change so BEZIER bones don't drift during the previous shot.
+3. **Protagonist prominent:** the lead's head is ≥ 6 % of the frame and inside the central 70 %. Never back-on unless the shot is deliberately "from behind" (then sell it with the head turned, not the full back). One protagonist close-up with a clear emotion every 3–4 shots.
+4. **Hair:** every character uses the reusable layered clump hair (`lib/gamehair.py` v6, scalp-covering layers, downward strands; never a smooth shiny helmet). The fast export caps hair subdivision at 1 for speed, so get smoothness from more and thinner clump layers in the asset, not from subdivision. Check hair in the QC close-ups.
+5. **Stretched textures:** baked procedural maps use a smart-project UV and a texture size chosen by area (max 1024). Long floors, porches and decks can come out stretched or blurry. For those, use the tiled image materials (`mat_wood`/`mat_plaster` with real tiling) or flat game colours instead of a low-resolution bake, and compare the QC still against the EEVEE/Cycles look. Not implemented yet: the next episode that uses such a surface fixes it in the set kit once, and the cache keeps it.
+6. **Faces and poses:**
+   - Use the full expression set (neutral, smile, uneasy, scared, terrified, blink) with contrast between characters in the same frame.
+   - One readable silhouette pose per line: arms off the body, head tilt 3–6° on the stressed word. Hold 7–14 f, change in 2–6 f. Big changes are staged in this order: brows/eyes (face swap), then head, then arms.
+   - Listeners breathe, never freeze. `tremble()` only for fear.
+7. **Frightening entities (PG-13, no gore):**
+   - Reuse the r6 Guest (scale 1.38, long arms, stitched grin, black-hole scream), `TW.unseen` shadows and the copy-double idea.
+   - What makes them scary: an unblinking fixed smile; a 3-frame head snap toward the camera; being slightly wrong (scale 1.05–1.1, arms too long, standing too still); being closer each time we cut back; under-lighting or one hard key from below; never fully shown until the reveal.
+   - The sound leads by 2–6 frames, and a silence drops out just before each scare.
+8. **Bright, crisp Roblox look:** keep LOOK D / bright sets and vibrant clothes. The horror comes from the rule, the staging, the entity and the sound, never from darkening the screen.
+9. **Opening 3 s:**
+   - Frame 0 shows the rule's consequence already in motion (someone taken, a head snapping round, something wrong in a familiar place).
+   - The rule line finishes by 3 s.
+   - A close-up of the protagonist reacting by 1 s, and a sound hit on f0.
+   - Something moves toward the camera.
+10. **Final twist:** it re-reads line 1. Plant the clue on screen in the first third (EP03: the left hand) and pay it off visibly. Show the twist as a picture, not only in narration. End on the exact composition of frame 1 with the new meaning, so the replay loops. Add one last unsettling beat in the final 0.5 s (a blink, a smile, a light turning on).

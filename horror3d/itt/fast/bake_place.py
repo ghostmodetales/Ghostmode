@@ -71,6 +71,62 @@ def moves(o):
     return False
 
 
+# ---------------------------------------------------------------- framing QC (OPT --qc 1: check and exit, ~build time only)
+def framing_qc(lead=('lily',)):
+    """per shot at 25/55/85 %: rays from the camera to every on-screen character's head (face centre + 4 offsets).
+    BLOCKED = something else covers it (tree, pole, post, prop); SMALL = the protagonist's head is < 6 % of frame height."""
+    from bpy_extras.object_utils import world_to_camera_view
+    dg = bpy.context.evaluated_depsgraph_get()
+    bad = 0
+    for s in MINE:
+        for frac in (0.25, 0.55, 0.85):
+            f = int(s['f0'] + frac * (s['f1'] - s['f0']))
+            sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+            cp = cam.matrix_world.translation
+            for n, a in CAST.items():
+                hp = a.head.matrix_world.translation
+                if hp.z < -10:                                   # parked off-stage underground
+                    continue
+                v = world_to_camera_view(sc, cam, hp)
+                if not (0.02 < v.x < 0.98 and 0.02 < v.y < 0.98 and v.z > 0):
+                    continue
+                mine = set(a.coll.all_objects) | set(a.rig.children_recursive)
+                hits = 0
+                for d in ((0, 0, 0), (0.06, 0, 0), (-0.06, 0, 0), (0, 0, 0.06), (0, 0, -0.06)):
+                    tgt = hp + Vector(d)
+                    dirv = tgt - cp
+                    o_, left = cp.copy(), dirv.length - 0.12
+                    while left > 0:                              # skip objects that never render (hidden helpers)
+                        ok, loc, nrm, idx, ob, mx = sc.ray_cast(dg, o_, dirv.normalized(), distance=left)
+                        if not ok:
+                            break
+                        if ob.original.hide_render or ob.original in mine or ob.name.endswith('_csh'):
+                            left -= (loc - o_).length + 0.002; o_ = loc + dirv.normalized() * 0.002
+                            continue
+                        hits += 1; blocker = ob.name
+                        break
+                if hits >= 3:
+                    bad += 1
+                    print('QC BLOCKED %-14s f%4d %s by %s' % (s['tag'], f, n, blocker), flush=True)
+                if n in lead and frac == 0.55:
+                    fwd = (a.head.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized()     # rig rest faces +Y
+                    tocam = (cp - hp).normalized()
+                    if fwd.dot(tocam) < -0.2:
+                        bad += 1
+                        print('QC BACK    %-14s f%4d %s faces away (dot %.2f)' % (s['tag'], f, n, fwd.dot(tocam)), flush=True)
+                    top = world_to_camera_view(sc, cam, hp + Vector((0, 0, 0.18))).y
+                    bot = world_to_camera_view(sc, cam, hp - Vector((0, 0, 0.18))).y
+                    if abs(top - bot) < 0.06:
+                        bad += 1
+                        print('QC SMALL   %-14s f%4d %s head %.0f%% of frame' % (s['tag'], f, n, 100 * abs(top - bot)), flush=True)
+    print('QC DONE %s problems %d' % (PLACE, bad), flush=True)
+
+
+if OPT.get('qc') == '1':
+    framing_qc(tuple(OPT.get('lead', 'lily').split(',')))
+    sys.exit(0)
+
+
 # ---------------------------------------------------------------- frames of this place
 frames = []
 for s in MINE:
