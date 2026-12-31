@@ -10,3 +10,6 @@ studio/episodes/*/timeline.js
 horror3d/itt/*/out/
 horror3d/itt/*/qc/
 horror3d/itt/*/qc*/
+horror3d/itt/*/bench/out/
+horror3d/itt/*/bench/f5/
+horror3d/itt/*/bench/*.log

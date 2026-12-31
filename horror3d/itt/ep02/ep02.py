@@ -213,7 +213,24 @@ def sit(a, f, seat_top, loc_xy, rz, **b):
 
 
 def hide_char(a, spans_visible):
-    objs = [ob for ob in a.coll.all_objects if ob.type == 'MESH']
+    """key the whole character (incl. its contact shadow) visible only inside the spans.
+    The SoftGB rig DRIVES hide_render of its head variants and a driver beats keyframes (the 'floating head'
+    bug of the first EP02 render): the head in use loses its driver, unused variants stay hidden."""
+    objs = []
+    for ob in set(a.coll.all_objects) | set(a.rig.children_recursive):
+        if ob.type != 'MESH':
+            continue
+        ad = ob.animation_data
+        if ad and any(d.data_path == 'hide_render' for d in ad.drivers):
+            if ob.hide_render:
+                continue
+            ob.driver_remove('hide_render')
+            try:
+                ob.driver_remove('hide_viewport')
+            except TypeError:
+                pass
+        if not ob.hide_render:
+            objs.append(ob)
     TW.vis(objs, spans_visible)
 
 
@@ -639,6 +656,33 @@ def build_PK():
 {'ST': build_ST, 'KT': build_KT, 'BR': build_BR, 'PK': build_PK}[PLACE]()
 finish_cast()
 
+
+def offstage_hide():
+    """a character parked underground (z < -30) is not drawn at all: llvmpipe still rasterises and shadows it"""
+    for a in CAST.values():
+        if any(ob.animation_data and ob.animation_data.action and any(fc.data_path == 'hide_render'
+               for fc in hz._fcurves(ob.animation_data.action)) for ob in a.coll.all_objects):
+            continue                                   # already has explicit visibility keys
+        fcz = None
+        ad = a.rig.animation_data
+        if ad and ad.action:
+            fcz = next((fc for fc in hz._fcurves(ad.action) if fc.data_path == 'location' and fc.array_index == 2), None)
+        zs = [fcz.evaluate(f) if fcz else a.rig.location.z for f in range(1, END + 2)]
+        spans, f0 = [], None
+        for i, z in enumerate(zs):
+            f = i + 1
+            if z > -30 and f0 is None:
+                f0 = f
+            if (z <= -30 or f == END + 1) and f0 is not None:
+                spans.append((f0, f - 1)); f0 = None
+        if spans != [(1, END)]:
+            hide_char(a, spans)
+
+
+ENGINE = ARGS.get('engine', 'cycles')
+if ENGINE == 'eevee':
+    offstage_hide()
+
 # ================================================================ camera (quaternion keys, sign-matched; linear moves)
 cam = D.objects.new('cam', D.cameras.new('cam')); hz.link(cam); sc.camera = cam
 cam.data.dof.use_dof = False
@@ -688,6 +732,9 @@ sc.frame_start, sc.frame_end = 1, END
 if o['spp']:
     sc.cycles.samples = o['spp']
 sc.render.resolution_percentage = o['pct']
+if ENGINE == 'eevee':
+    import fastlook
+    fastlook.lean_eevee(sc)
 os.makedirs(o['out'], exist_ok=True)
 if o.get('stills'):
     want = ARGS.get('only', '')
@@ -698,6 +745,11 @@ if o.get('stills'):
         sc.frame_set(f)
         sc.render.filepath = os.path.join(o['out'], 's%02d_%s.png' % (s['i'], s['tag']))
         bpy.ops.render.render(write_still=True)
+elif ENGINE == 'eevee':
+    import fastlook
+    print('FAST', fastlook.optimise(sc, skip_prefix=('dA', 'dB', 'dC', 'dP', 'd_')), flush=True)
+    fastlook.render_ranges([(max(s['f0'], o['start'] or 1), min(s['f1'], o['end'] or END)) for s in MINE
+                            if min(s['f1'], o['end'] or END) >= max(s['f0'], o['start'] or 1)], o['out'])
 else:
     for s in MINE:
         hz.render_range(max(s['f0'], o['start'] or 1), min(s['f1'], o['end'] or END), o['out'], 1)

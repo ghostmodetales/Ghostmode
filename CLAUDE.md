@@ -320,3 +320,23 @@ Measured: about 38 s/frame on a runner for a simple street. Scene build is about
   - the true-peak limiter
 - EP02 "The Count": `horror3d/itt/ep02/ep02.py` (all 69 shots) + `post.py`; render with `render_all.sh` (resumable). The hook shows the consequence in the first second: a man under a lamp that reads 2 is gone, his bag drops and the lamp reads 0.
 - Still pending from the owner: the Version Six Animated Shorts Kit link (not reachable here). ytpuller.com is blocked.
+
+## Fast render config (owner brief 2026-12-31: "58 h is unacceptable", target ≤ 30 min, max 60 min)
+**Bottleneck (measured, EP02 street, 1080×1920, this 4-core cloud box, no GPU):**
+- Cycles path tracing is ~96 % of the 48–50 s per frame (scene build 6 s once, per-frame sync ~2 s). 4 spp still costs 19 s. Cycles is never used for full episodes again.
+- EEVEE runs on Mesa llvmpipe (software GL). Its default settings cost ~100 s/frame. It is bound by **geometry × shadow passes**, not pixels: 50 % resolution only saved ~20 %.
+  - 36 shadow-casting lights (each point light is a 6-face shadow cube)
+  - 2,353 objects
+  - 411 k subdivided tris (10 characters incl. off-stage ones underground)
+**Config = `horror3d/lib/fastlook.py`, `ep02.py --engine eevee`:**
+- `lean_eevee`: 1 TAA sample, no raytracing, no AO, no motion blur (game look), shadow resolution 0.25, PNG compression 15.
+- `lights_opt`: shadows only on the key lights (`KEY_SHADOW`: sun/moon, street lamps, kitchen pendant + shadow key, park lamp). Window glows, porch lamps and digit glows light the scene without shadow maps.
+- `join_static`: static, unanimated meshes are merged per material (1,228 joins on the street).
+- `offstage_hide()`: characters parked at z < −30 get hide keys instead of being drawn underground.
+- `render_ranges`: each shot renders as ONE animation job (shaders compile once, saves ~20 %). `use_overwrite=False` skips finished frames, so a stopped render resumes per shot (scene-level cache).
+**Benchmark (5 s hook, frames 1–150, native 1080×1920): 565 s incl. build = 3.8 s/frame**, 13× faster than Cycles. Skins, hair, prints, decals and colours are kept. Lost: the bloom halo on emissive digits, lamp light pools and bounce light (no GI). Full EP02 = 4,097 frames ≈ **4.3 h here**: the 60-min target is NOT reachable on one 4-core box (it needs ≤ 0.88 s/frame).
+**Only free way to ≤ 60 min = parallel runners:**
+- Public repo, 20 × 4-vCPU runners: ~20 min. Impossible, because the SoftGB rig/textures may not be redistributed.
+- A private repo holding the SoftGB files: GitHub Free gives 2-vCPU runners and 2,000 min/month. Estimated (NOT measured) ~35–40 min wall clock and ~600 runner-min per episode.
+- Either way needs the owner's explicit OK to store the SoftGB files there.
+**Rules:** `ep02.py hide_char` now removes the SoftGB head's `hide_render` DRIVER (a driver beats keyframes). That bug left a floating head + contact shadow after the hook vanish in the first 362 Cycles frames (kept in `out/frames/`, not reused). Benchmark any new scene with `bench/profile.py -- <PLACE> <frame> eevee+lean,seq20+opt` before a full render, and never start a full render whose estimate exceeds the owner's limit without their OK.
