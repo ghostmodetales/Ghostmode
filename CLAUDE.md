@@ -309,7 +309,7 @@ Measured: about 38 s/frame on a runner for a simple street. Scene build is about
 - **EP02 "The Count":**
   - Story and plan: `concepts.md` (20 rules, 3 scripts), `script.json`, `vo/`, `shotplan.md`.
   - The first 10 s demo: `demo10.py` + `post_demo.py`.
-  - Do not render the full episode before the owner approves.
+  - The owner asked for the full episode on 2026-12-31 ("complete Episode 2", "Render here only"). Publishing still needs their approval.
 
 ## v6 Roblox look + EP02 full production (owner brief 2026-12-31)
 - Read the skill `.claude/skills/ghostmode-horror/SKILL.md`, section "v6 Roblox-style look". It covers:
