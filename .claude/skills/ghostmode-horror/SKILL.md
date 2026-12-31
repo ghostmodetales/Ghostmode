@@ -171,3 +171,9 @@ Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashw
   - silences before the key words
   - write the raw mix as FLOAT (16-bit clipped at 0 dBFS)
   - numpy gain plus a 4× true-peak limiter (ffmpeg alimiter overshot by about 2.5 dB): −14.4 LUFS / −1.9 dBTP
+
+## Fast render (2026-12-31): use EEVEE, not Cycles, for full episodes
+- `ep02.py -- --place P --engine eevee --out out/frames_eevee` (config `lib/fastlook.py`): 3.8 s/frame at native 1080×1920 here, versus 48–50 s for Cycles.
+- Bottleneck: llvmpipe geometry × shadow passes. Keep shadow-casting lights to the key lights, merge static meshes, and hide off-stage characters (never park them underground for EEVEE).
+- SoftGB heads have a `hide_render` driver: hide characters only via `hide_char` (it removes the driver).
+- Before any full render, benchmark with `bench/profile.py` and a 150-frame range, and check the estimate against the owner's limit. Full numbers are in CLAUDE.md, "Fast render config".
