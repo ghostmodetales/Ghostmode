@@ -73,6 +73,7 @@ def spawn(name, char, tex_dir, loc=(0, 0, 0), rot_z=0.0, stud=None, face='neutra
         h.matrix_parent_inverse = head.matrix_world.inverted()
     s = stud or STUD[char]
     arm.scale = (s, s, s); arm.location = loc; arm.rotation_euler = (0, 0, rot_z)
+    arm['spawn_loc'] = tuple(loc); arm['spawn_rz'] = rot_z          # read by the fast export's frame-1 key fix
     for pb in arm.pose.bones:
         pb.rotation_mode = 'XYZ'
     a = type('Char', (), {})()

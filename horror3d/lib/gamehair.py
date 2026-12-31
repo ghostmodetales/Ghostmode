@@ -14,22 +14,54 @@ CX, CZ, HR, ZTOP = 0.0, 4.5, 0.6, 5.1
 # v6 (owner brief 2026-12-31: "replace angular, artificial hairstyles with detailed, layered" hair): the same lock layout,
 # but every lock is a puffier rounded clump (subdivided, smooth shaded, satin material). GH_STYLE=facet restores the v5 prisms.
 SMOOTH = os.environ.get('GH_STYLE', 'smooth') != 'facet'
-TK = 1.45 if SMOOTH else 1.0          # clump thickness factor
-WK = 1.12 if SMOOTH else 1.0         # clump width factor
+TK = 1.18 if SMOOTH else 1.0          # clump thickness factor
+WK = 1.0         # clump width factor
+
+
+STRANDS = {}
+
+
+def strand_img(col):
+    """our own 256x256 strand map, tinted by col: fine lengthwise strands (u), darker roots and lighter tips (v).
+    Gives layered game hair a combed, matte texture instead of a moulded plastic blob (fix 2026-12-31)."""
+    key = tuple(round(c, 3) for c in col)
+    if key in STRANDS:
+        return STRANDS[key]
+    import random
+    W = 256; rnd = random.Random(hash(key) & 0xffff)
+    lines = [0.82 + 0.3 * rnd.random() for _ in range(W)]
+    for i in range(W):
+        if i % 9 in (0, 1):
+            lines[i] *= 0.72                     # strand grooves
+    px = []
+    for j in range(W):
+        v = j / (W - 1)
+        g = 0.7 + 0.35 * min(1.0, v * 2.2)       # root shade -> lit mid
+        g *= 1.0 + 0.18 * max(0.0, (v - 0.75) / 0.25)   # lighter tips
+        for i in range(W):
+            k = lines[i] * g
+            px += [min(1.0, col[0] * k), min(1.0, col[1] * k), min(1.0, col[2] * k), 1.0]
+    im = D.images.new('strands_%d' % len(STRANDS), W, W)
+    im.pixels.foreach_set(px)
+    import tempfile
+    path = os.path.join(os.environ.get('GH_TEXDIR', tempfile.gettempdir()), 'gh_strands_%02x%02x%02x.png' % tuple(int(c * 255) for c in key))
+    im.filepath_raw = path; im.file_format = 'PNG'; im.save()
+    STRANDS[key] = im
+    return im
 
 
 def hmat(name, col, rough=0.62):
     m = D.materials.new(name); m.use_nodes = True
-    b = m.node_tree.nodes['Principled BSDF']
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = tuple(col) + (1,)
-    b.inputs['Roughness'].default_value = rough
-    b.inputs['Specular IOR Level'].default_value = 0.3
-    if SMOOTH:                        # satin game-hair look: soft highlight band, slight sheen, no strand noise
-        b.inputs['Roughness'].default_value = min(rough, 0.48)
-        b.inputs['Specular IOR Level'].default_value = 0.42
-        for k in ('Sheen Weight', 'Sheen Roughness'):
-            if k in b.inputs:
-                b.inputs[k].default_value = 0.35 if 'Weight' in k else 0.4
+    b.inputs['Roughness'].default_value = max(rough, 0.8)          # matte game hair, no plastic highlight
+    b.inputs['Specular IOR Level'].default_value = 0.22
+    if SMOOTH:
+        tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = strand_img(col); tn.interpolation = 'Cubic'
+        uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'strand'
+        nt.links.new(uvn.outputs['UV'], tn.inputs['Vector'])
+        nt.links.new(tn.outputs['Color'], b.inputs['Base Color'])
     return m
 
 
@@ -67,13 +99,21 @@ def lock(bm, pts, w0, w1, th, mi, twist=0.0):
             break
         rings.append([bm.verts.new(p - side * w * 0.5), bm.verts.new(p + out * h), bm.verts.new(p + side * w * 0.5),
                       bm.verts.new(p - out * h * 0.25)])
-    for a, b in zip(rings[:-1], rings[1:]):
+    uvl = bm.loops.layers.uv.get('strand') or bm.loops.layers.uv.new('strand')
+    nr = len(rings) - 1
+    u0 = (hash((round(pts[0].x, 3), round(pts[0].y, 3))) % 97) / 97.0          # each lock samples its own strands
+    def _uv(f, ks, i):
+        for lp, (k, di) in zip(f.loops, ks):
+            lp[uvl].uv = (u0 + 0.22 * (k / 4.0), (i + di) / nr)
+    for i, (a, b) in enumerate(zip(rings[:-1], rings[1:])):
         if len(b) == 1:
             for k in range(4):
                 f = bm.faces.new((a[k], a[(k + 1) % 4], b[0])); f.material_index = mi
+                _uv(f, ((k, 0), (k + 1, 0), (k + 0.5, 1)), i)
         else:
             for k in range(4):
                 f = bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k])); f.material_index = mi
+                _uv(f, ((k, 0), (k + 1, 0), (k + 1, 1), (k, 1)), i)
     f = bm.faces.new(list(reversed(rings[0]))); f.material_index = mi
 
 

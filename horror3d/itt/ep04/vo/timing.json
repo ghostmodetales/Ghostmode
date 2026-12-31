@@ -1,0 +1,197 @@
+{
+ "lines": [
+  {
+   "key": "L01",
+   "who": "n",
+   "text": "In this town, if your dad comes home after midnight, you never open the door.",
+   "file": "./vo/L01.wav",
+   "trim": [
+    0.044083333333333335,
+    3.5957083333333335
+   ],
+   "start": 0.0,
+   "dur": 3.552
+  },
+  {
+   "key": "L02",
+   "who": "n",
+   "text": "Because the real ones are always home by twelve.",
+   "file": "./vo/L02.wav",
+   "trim": [
+    0.036875,
+    2.2247083333333335
+   ],
+   "start": 3.732,
+   "dur": 2.188
+  },
+  {
+   "key": "L03",
+   "who": "n",
+   "text": "Every house on our street has three locks on the front door.",
+   "file": "./vo/L03.wav",
+   "trim": [
+    0.03654166666666667,
+    2.6702916666666665
+   ],
+   "start": 6.279,
+   "dur": 2.634
+  },
+  {
+   "key": "L04",
+   "who": "n",
+   "text": "I'm Lily. My dad always gets home at 11:59. Always.",
+   "file": "./vo/L04.wav",
+   "trim": [
+    0.022625,
+    3.5972916666666666
+   ],
+   "start": 9.093,
+   "dur": 3.575
+  },
+  {
+   "key": "L05",
+   "who": "n",
+   "text": "Last night, the clock hit midnight. His car never came.",
+   "file": "./vo/L05.wav",
+   "trim": [
+    0.046375,
+    2.6803333333333335
+   ],
+   "start": 12.848,
+   "dur": 2.634
+  },
+  {
+   "key": "L06",
+   "who": "n",
+   "text": "At 12:14, three slow knocks.",
+   "file": "./vo/L06.wav",
+   "trim": [
+    0.036583333333333336,
+    1.763625
+   ],
+   "start": 15.782,
+   "dur": 1.727
+  },
+  {
+   "key": "L07",
+   "who": "n",
+   "text": "\"Lily, it's Dad. The car broke down. Please, open up.\"",
+   "file": "./vo/L07.wav",
+   "trim": [
+    0.05175,
+    2.771916666666667
+   ],
+   "start": 17.959,
+   "dur": 2.72
+  },
+  {
+   "key": "L08",
+   "who": "n",
+   "text": "Mom pulled me away from the door. \"That's not him.\"",
+   "file": "./vo/L08.wav",
+   "trim": [
+    0.042416666666666665,
+    2.3025416666666665
+   ],
+   "start": 20.929,
+   "dur": 2.26
+  },
+  {
+   "key": "L09",
+   "who": "n",
+   "text": "But he knew my name. He knew my birthday. He was crying.",
+   "file": "./vo/L09.wav",
+   "trim": [
+    0.04454166666666667,
+    2.460583333333333
+   ],
+   "start": 23.389,
+   "dur": 2.416
+  },
+  {
+   "key": "L10",
+   "who": "n",
+   "text": "Then he whispered, \"Lily, look at your mom's arms.\"",
+   "file": "./vo/L10.wav",
+   "trim": [
+    0.03679166666666667,
+    2.32375
+   ],
+   "start": 26.005,
+   "dur": 2.287
+  },
+  {
+   "key": "L11",
+   "who": "n",
+   "text": "I looked. They were too long. And she was smiling.",
+   "file": "./vo/L11.wav",
+   "trim": [
+    0.041291666666666664,
+    2.101958333333333
+   ],
+   "start": 28.742,
+   "dur": 2.061
+  },
+  {
+   "key": "L12",
+   "who": "n",
+   "text": "Ten years ago, Mom came home after midnight. And Dad let her in.",
+   "file": "./vo/L12.wav",
+   "trim": [
+    0.03308333333333333,
+    3.321125
+   ],
+   "start": 31.303,
+   "dur": 3.288
+  },
+  {
+   "key": "L13",
+   "who": "n",
+   "text": "\"Don't open it,\" she said. Her smile never moved.",
+   "file": "./vo/L13.wav",
+   "trim": [
+    0.03854166666666667,
+    2.4019166666666667
+   ],
+   "start": 34.891,
+   "dur": 2.363
+  },
+  {
+   "key": "L14",
+   "who": "n",
+   "text": "So I unlocked the first lock. Then the second.",
+   "file": "./vo/L14.wav",
+   "trim": [
+    0.03241666666666667,
+    2.1458333333333335
+   ],
+   "start": 37.504,
+   "dur": 2.113
+  },
+  {
+   "key": "L15",
+   "who": "n",
+   "text": "Behind me, she started to laugh.",
+   "file": "./vo/L15.wav",
+   "trim": [
+    0.036333333333333336,
+    1.5334166666666667
+   ],
+   "start": 39.868,
+   "dur": 1.497
+  },
+  {
+   "key": "L16",
+   "who": "n",
+   "text": "In this town, never open the door after midnight. Unless it's already inside.",
+   "file": "./vo/L16.wav",
+   "trim": [
+    0.025875,
+    3.839
+   ],
+   "start": 41.665,
+   "dur": 3.813
+  }
+ ],
+ "total": 45.68
+}

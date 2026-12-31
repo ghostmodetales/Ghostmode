@@ -18,7 +18,7 @@ const fsurl = p => '/fs' + p;
 const r = new THREE.WebGLRenderer({antialias: CFG.aa !== 0, preserveDrawingBuffer: true});
 r.setSize(W, H); r.setPixelRatio(1);
 r.shadowMap.enabled = CFG.shadows !== 0; r.shadowMap.type = CFG.soft === 0 ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping;
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = CFG.agx ? THREE.AgXToneMapping : THREE.NeutralToneMapping;   // fix 2026-12-31: AgX washed game colours out
 document.body.appendChild(r.domElement);
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 600); cam.matrixAutoUpdate = false;
@@ -31,7 +31,7 @@ const texL = new THREE.TextureLoader();
 const texCache = new Map();
 function tex(p, srgb = true) {
   if (!texCache.has(p)) { const t = texL.load(fsurl(p)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.anisotropy = CFG.aniso ?? 1; t.flipY = false; if (CFG.nomip) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } texCache.set(p, t); }
+    t.anisotropy = CFG.aniso ?? 8; t.flipY = false; if (CFG.nomip) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } texCache.set(p, t); }
   return texCache.get(p);
 }
 const lin = c => new THREE.Color().setRGB(c[0], c[1], c[2]);

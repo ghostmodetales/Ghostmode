@@ -1,0 +1,108 @@
+{
+ "id": "itt-ep04-after-midnight",
+ "title": "In this town, never open the door after midnight",
+ "voices": {
+  "n": [
+   "af_heart",
+   1.24
+  ]
+ },
+ "lines": [
+  [
+   "L01",
+   "n",
+   "In this town, if your dad comes home after midnight, you never open the door.",
+   0.18
+  ],
+  [
+   "L02",
+   "n",
+   "Because the real ones are always home by twelve.",
+   0.36
+  ],
+  [
+   "L03",
+   "n",
+   "Every house on our street has three locks on the front door.",
+   0.18
+  ],
+  [
+   "L04",
+   "n",
+   "I'm Lily. My dad always gets home at 11:59. Always.",
+   0.18
+  ],
+  [
+   "L05",
+   "n",
+   "Last night, the clock hit midnight. His car never came.",
+   0.3
+  ],
+  [
+   "L06",
+   "n",
+   "At 12:14, three slow knocks.",
+   0.45
+  ],
+  [
+   "L07",
+   "n",
+   "\"Lily, it's Dad. The car broke down. Please, open up.\"",
+   0.25
+  ],
+  [
+   "L08",
+   "n",
+   "Mom pulled me away from the door. \"That's not him.\"",
+   0.2
+  ],
+  [
+   "L09",
+   "n",
+   "But he knew my name. He knew my birthday. He was crying.",
+   0.2
+  ],
+  [
+   "L10",
+   "n",
+   "Then he whispered, \"Lily, look at your mom's arms.\"",
+   0.45
+  ],
+  [
+   "L11",
+   "n",
+   "I looked. They were too long. And she was smiling.",
+   0.5
+  ],
+  [
+   "L12",
+   "n",
+   "Ten years ago, Mom came home after midnight. And Dad let her in.",
+   0.3
+  ],
+  [
+   "L13",
+   "n",
+   "\"Don't open it,\" she said. Her smile never moved.",
+   0.25
+  ],
+  [
+   "L14",
+   "n",
+   "So I unlocked the first lock. Then the second.",
+   0.25
+  ],
+  [
+   "L15",
+   "n",
+   "Behind me, she started to laugh.",
+   0.3
+  ],
+  [
+   "L16",
+   "n",
+   "In this town, never open the door after midnight. Unless it's already inside.",
+   0.2
+  ]
+ ]
+}

@@ -31,6 +31,8 @@ except SystemExit:
 import builtins, bpy
 from mathutils import Matrix, Vector
 E = builtins.EP02
+if os.environ.get('BP_HOOK'):
+    exec(open(os.environ['BP_HOOK']).read()); sys.exit(0)
 sc = bpy.context.scene
 MINE, END, CAST, FACE, TEX = E['MINE'], E['END'], E['CAST'], E['FACE'], E['TEX']
 cam = sc.camera
@@ -72,7 +74,7 @@ def moves(o):
 
 
 # ---------------------------------------------------------------- framing QC (OPT --qc 1: check and exit, ~build time only)
-def framing_qc(lead=('lily',)):
+def framing_qc(lead=('lily',), found=None):
     """per shot at 25/55/85 %: rays from the camera to every on-screen character's head (face centre + 4 offsets).
     BLOCKED = something else covers it (tree, pole, post, prop); SMALL = the protagonist's head is < 6 % of frame height."""
     from bpy_extras.object_utils import world_to_camera_view
@@ -108,6 +110,8 @@ def framing_qc(lead=('lily',)):
                 if hits >= 3:
                     bad += 1
                     print('QC BLOCKED %-14s f%4d %s by %s' % (s['tag'], f, n, blocker), flush=True)
+                    if found is not None:
+                        found.append((s, n, bpy.data.objects.get(blocker) or bpy.data.objects.get(blocker.split('.')[0])))
                 if n in lead and frac == 0.55:
                     fwd = (a.head.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized()     # rig rest faces +Y
                     tocam = (cp - hp).normalized()
@@ -120,10 +124,115 @@ def framing_qc(lead=('lily',)):
                         bad += 1
                         print('QC SMALL   %-14s f%4d %s head %.0f%% of frame' % (s['tag'], f, n, 100 * abs(top - bot)), flush=True)
     print('QC DONE %s problems %d' % (PLACE, bad), flush=True)
+    return bad
 
 
+def fix_first_keys():
+    """a rig's first location key is held back to frame 1, so a character keyed later starts where it will be later
+    (EP03 L06 bug). Key every rig at frame 1 at its spawn position, CONSTANT until its first own key."""
+    n = 0
+    for a in CAST.values():
+        r = a.rig; ad = r.animation_data
+        if not (ad and ad.action) or 'spawn_loc' not in r:
+            continue
+        import hz
+        fcs = [fc for fc in hz._fcurves(ad.action) if fc.data_path in ('location', 'rotation_euler')]
+        if not fcs or min(fc.keyframe_points[0].co.x for fc in fcs if len(fc.keyframe_points)) <= 1:
+            continue
+        for fc in fcs:
+            val = r['spawn_loc'][fc.array_index] if fc.data_path == 'location' else (r['spawn_rz'] if fc.array_index == 2 else 0.0)
+            k = fc.keyframe_points.insert(1, val); k.interpolation = 'CONSTANT'
+        n += 1
+    print('AUTO first-frame keys added for %d characters' % n, flush=True)
+
+
+def auto_clear(lead):
+    """permanent obstruction fix: a SMALL scenery object (tree, pole, post, shutter, bush, fence, prop; world size < 4.5 m)
+    that blocks a character's face is hidden for exactly the shots where it blocks (a standard film cheat, keyed
+    hide_render so it exports as visibility). Walls, houses and other characters are reported for a camera fix."""
+    found = []
+    framing_qc(lead, found)
+    castobjs = set()
+    for a in CAST.values():
+        castobjs |= set(a.coll.all_objects)
+    spans = {}
+    for shot, who, ob in found:
+        if ob is None or ob in castobjs:
+            continue
+        dims = ob.dimensions * max(ob.matrix_world.to_scale())
+        if max(dims) > 4.5:
+            continue
+        spans.setdefault(ob, []).append((shot['f0'], shot['f1']))
+    for ob, rr in spans.items():
+        rr = sorted(set(rr)); merged = []
+        for a0, a1 in rr:
+            if merged and a0 <= merged[-1][1] + 1:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], a1))
+            else:
+                merged.append((a0, a1))
+        ob.hide_render = False; ob.keyframe_insert('hide_render', frame=0)
+        for a0, a1 in merged:
+            ob.hide_render = True; ob.keyframe_insert('hide_render', frame=a0)
+            ob.hide_render = False; ob.keyframe_insert('hide_render', frame=a1 + 1)
+        print('AUTO hide %-18s for %s' % (ob.name, merged), flush=True)
+    sc.frame_set(1)
+    return len(spans)
+
+
+def cast_qc():
+    bad = 0
+    import softgb as G_
+    for n, a in CAST.items():
+        want = G_.STUD.get(a.char)
+        k = a.rig.scale[0] / want if want else 1.0
+        if not 0.9 <= k <= 1.12:
+            bad += 1; print('QC PROPORTION %s scale %.2fx of the %s standard' % (n, k, a.char), flush=True)
+    for im in bpy.data.images:
+        if im.source == 'FILE' and im.users and not im.packed_file and not os.path.exists(bpy.path.abspath(im.filepath)):
+            bad += 1; print('QC MISSING texture %s (%s)' % (im.name, im.filepath), flush=True)
+    return bad
+
+
+def rigidify():
+    """ROOT-CAUSE FIX 2026-12-31: SoftGB limbs are SKINNED (Armature modifier) and the GLB export never carried the
+    skeleton, so every arm/leg/torso pose was lost and characters slid around stiff. R6 parts are rigid blocks, so each
+    part is re-parented to its dominant bone (in rest pose); its world matrix then follows the pose (incl. bone scale)
+    and is recorded per frame like any moving object."""
+    n = 0
+    for a in CAST.values():
+        rig = a.rig
+        rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
+        for o in list(a.coll.all_objects):
+            md = next((m for m in o.modifiers if m.type == 'ARMATURE'), None) if o.type == 'MESH' else None
+            if not md:
+                continue
+            w = {}
+            for v in o.data.vertices:
+                for g in v.groups:
+                    w[g.group] = w.get(g.group, 0.0) + g.weight
+            names = [(wt, o.vertex_groups[i].name) for i, wt in w.items() if o.vertex_groups[i].name in rig.pose.bones]
+            if not names:
+                continue
+            bone = max(names)[1]
+            mw = o.matrix_world.copy()
+            o.modifiers.remove(md)
+            o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = bone
+            bpy.context.view_layer.update()
+            o.matrix_world = mw
+            n += 1
+        rig.data.pose_position = 'POSE'
+    bpy.context.view_layer.update()
+    print('RIGID %d skinned parts attached to their bones' % n, flush=True)
+
+
+rigidify()
+LEAD = tuple(OPT.get('lead', 'lily').split(','))
+fix_first_keys()
+cast_qc()
+if OPT.get('autoclear', '1') == '1':
+    auto_clear(LEAD)
 if OPT.get('qc') == '1':
-    framing_qc(tuple(OPT.get('lead', 'lily').split(',')))
+    framing_qc(LEAD)
     sys.exit(0)
 
 
@@ -207,9 +316,16 @@ if BAKE:
             continue
         if o.data.users > 1:
             o.data = o.data.copy()
-        key = hashlib.md5(('%s|%s|%d' % (o.name, ','.join(s.name for s in o.data.materials if s), len(o.data.vertices))).encode()).hexdigest()
+        # fix 2026-12-31: procedural wood/brick/plaster use OBJECT coordinates, so on a scaled box the pattern stretches
+        # with the scale (huge porch grain). Apply the scale into the mesh so 1 unit = 1 m on every static object.
+        if o in stat and not o.children and max(abs(x - 1) for x in o.scale) > 1e-3 and not o.animation_data:
+            o.data.transform(Matrix.Diagonal(tuple(o.scale) + (1,))); o.scale = (1, 1, 1)
+        key = hashlib.md5(('v2|%s|%s|%d' % (o.name, ','.join(s.name for s in o.data.materials if s), len(o.data.vertices))).encode()).hexdigest()
         area = sum(p.area for p in o.data.polygons) * max(o.matrix_world.to_scale()) ** 2
-        size = 128 if area < 0.5 else 256 if area < 3 else 512 if area < 15 else 1024
+        # texel density, not area classes: ~300 px per metre (smart-project packs ~60 %), 128..2048
+        size = 128
+        while size < 2048 and size < (area ** 0.5) * 300:
+            size *= 2
         path = os.path.join(OUT, 'tex', sanitize(o.name) + '.jpg')
         hit = cache.get(o.name, {}).get('key') == key and os.path.exists(path)
         # deterministic unwrap (same result every build, so a cached image still fits)

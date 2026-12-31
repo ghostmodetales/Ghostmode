@@ -194,3 +194,7 @@ Do not rebuild the system: these are additions to `r6.py`, `r6_tex.py` and `ashw
 - Key every character with `at(a, 1, ...)` at frame 1. Add hold keys before pose changes.
 - Layered clump hair for all. Lead prominent and facing camera. Scary entities through fixed smiles, head snaps and wrongness, never darkness.
 - Frame 0 shows the consequence in motion. The twist is shown as a picture, re-reads line 1 and loops to frame 1.
+
+## Permanent production fix (2026-12-31): see CLAUDE.md "PERMANENT PRODUCTION FIX"
+- The fast export now carries limb poses (`rigidify`), matte strand-textured hair, Neutral tone mapping, unstretched and sharper textures, auto-hidden small blockers, frame-1 keys and proportion/missing-texture QC. All automatic.
+- Template for new episodes: `horror3d/itt/ep04/` (ep04.py + post.py). Use dotted bone names for any direct pose-bone access.
