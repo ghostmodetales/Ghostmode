@@ -528,3 +528,16 @@ Lighting is NOT touched (still locked). Each item is a source or asset fix, not 
 2. Kokoro: `pip3 install kokoro-onnx soundfile`; the model files `kokoro-v1.0.onnx` and `voices-v1.0.bin` come from `github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/` and go in `~/.cache/kokoro` (5 s).
 3. Player: `npm pack three@0.188.0` unpacked to `/home/user/fastr/three` (MIT, 1 s). Playwright Chromium is preinstalled.
 4. **SoftGB (only the owner can restore it):** the owner attaches the purchased "Roblox Starter Rigs" zip in chat, and it is unpacked to `/home/user/softgb_private/in/`. Then repaint with `itt/softgb/paint.py` and do the first street bake (~6 min, cached afterwards). It is never committed.
+
+## Own R6 body: no SoftGB needed (2027-01-01, owner: "make a video and send it here without anything")
+- `horror3d/lib/blockrig.py` is our own classic-R6 block body, built entirely in code and kept in the repo, so it survives container resets. Proportions in studs: legs 1×1×2, torso 2×1×2, arms 1×1×2, and a rounded-cylinder head 1.2×1.2.
+- It copies SoftGB's interface exactly: the same object names, bones (Root, Uppertorso, Head, Upperarm.L/R, Upperleg.L/R), axes, Armature-modifier skinning and material nodes ('Image Texture', 'Face Texture', 'Mix.001'). The episodes, `paint.py`, `bake_place.py` and `player.html` all run unchanged.
+- `softgb.spawn()` uses it automatically when the SoftGB .blend is missing, or with `RIG=block`, and logs `RIG=block`.
+- Textures: `blockrig.dump_uvw('/home/user/softgb_private/block_uvw.json')` (bpy), then `python3 itt/softgb/paint.py /home/user/softgb_private/block_uvw.json /home/user/softgb_private/tex` (70 s, all 10 characters).
+- Post needs `pip3 install scipy` after a reset.
+- **EP06 "Wave Back" rendered on it (2027-01-01):**
+  - framing QC: 0 problems on ST and KT
+  - export: ST 342 s (first street bake, cached now), KT 32 s
+  - render: 197 s at 158 ms/frame, 1248 frames at 1080×1920
+  - post: 33 s, −14.3 LUFS, true peak −2.0 dBTP, ffprobe 1080,1920,30, 41.17 s
+  - The glowing entity eyes show in the render (copy close-up and the end loop).

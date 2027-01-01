@@ -14,6 +14,9 @@ import gamehair
 D = bpy.data
 RIG_DIR = os.environ.get('SOFTGB_DIR', '/home/user/softgb_private/in/Roblox Starter Rigs v1.2/Roblox Starter Rigs/Rigs')
 RIG = os.path.join(RIG_DIR, 'Starter_Blocky_Rig.blend')
+# RIG=block, or no SoftGB pack on this machine: use lib/blockrig.py, our own R6 body with the same interface
+BLOCK = os.environ.get('RIG') == 'block' or not os.path.isfile(RIG)
+print('RIG=%s' % ('block (lib/blockrig.py, ours)' if BLOCK else 'softgb'), flush=True)
 
 HAIR = {'kid': ('bob', (0.2, 0.1, 0.05), (0.85, 0.08, 0.1)),
         'mom': ('bun', (0.16, 0.07, 0.035), (0.6, 0.12, 0.14)),
@@ -33,11 +36,14 @@ def _img(path):
 
 
 def spawn(name, char, tex_dir, loc=(0, 0, 0), rot_z=0.0, stud=None, face='neutral', coll=None):
-    if not os.path.isfile(RIG):
-        raise SystemExit('SOFTGB rig not found at %s (set SOFTGB_DIR; the pack is not redistributable, see lib/softgb.py)' % RIG)
-    with D.libraries.load(RIG, link=False) as (src, dst):
-        dst.collections = ['Starter Blocky Rig']
-    cc = dst.collections[0]; cc.name = name
+    if BLOCK:
+        import blockrig                  # our own R6 body (same interface), used when the SoftGB pack is absent
+        cc = blockrig.build()
+    else:
+        with D.libraries.load(RIG, link=False) as (src, dst):
+            dst.collections = ['Starter Blocky Rig']
+        cc = dst.collections[0]
+    cc.name = name
     (coll or bpy.context.scene.collection).children.link(cc)
     arm = [o for o in cc.objects if o.type == 'ARMATURE'][0]; arm.name = name + '_rig'
     m0 = None

@@ -237,3 +237,6 @@ Lighting stays LOCKED. Full rationale is in CLAUDE.md → "Visual corrections v8
   - faces `grin` / `hollow`
   Show the scare (a hand raise rippling down the street, eyes lighting one by one, the double in the window), with the sound leading by 2–6 frames and a silence drop before it.
 - **Hair:** `gamehair` crown layer + curled tips (own procedural asset).
+
+## Own R6 body (2027-01-01)
+When the SoftGB pack is absent, `lib/blockrig.py` (ours, same interface) is used automatically. The rebuild after a reset is: bpy venv + Kokoro + `pip3 install scipy` + `blockrig.dump_uvw` + `paint.py`. See CLAUDE.md "Own R6 body". Never tell the owner a video needs the SoftGB zip.
