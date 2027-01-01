@@ -1,0 +1,337 @@
+[
+ {
+  "text": "IN THIS TOWN,",
+  "in": 0.05,
+  "out": 0.907
+ },
+ {
+  "text": "EVERY FAMILY",
+  "in": 0.907,
+  "out": 1.415
+ },
+ {
+  "text": "LEAVES ONE CHAIR",
+  "in": 1.415,
+  "out": 2.227
+ },
+ {
+  "text": "EMPTY AT DINNER.",
+  "in": 2.227,
+  "out": 3.151
+ },
+ {
+  "text": "NOBODY SITS",
+  "in": 3.151,
+  "out": 3.785
+ },
+ {
+  "text": "IN IT.",
+  "in": 3.785,
+  "out": 4.16
+ },
+ {
+  "text": "NOBODY LOOKS",
+  "in": 4.16,
+  "out": 4.873
+ },
+ {
+  "text": "AT IT.",
+  "in": 4.873,
+  "out": 5.373
+ },
+ {
+  "text": "AT SEVEN",
+  "in": 5.373,
+  "out": 5.788
+ },
+ {
+  "text": "O'CLOCK,",
+  "in": 5.788,
+  "out": 6.35
+ },
+ {
+  "text": "EVERY EMPTY",
+  "in": 6.35,
+  "out": 6.807
+ },
+ {
+  "text": "CHAIR SLIDES",
+  "in": 6.807,
+  "out": 7.328
+ },
+ {
+  "text": "OUT BY ITSELF.",
+  "in": 7.328,
+  "out": 8.436
+ },
+ {
+  "text": "THE MILLERS HEAR",
+  "in": 8.436,
+  "out": 9.068
+ },
+ {
+  "text": "THEIRS CREAK.",
+  "in": 9.068,
+  "out": 9.691
+ },
+ {
+  "text": "THE PARKS",
+  "in": 9.691,
+  "out": 10.262
+ },
+ {
+  "text": "FIND THEIR SPARE",
+  "in": 10.262,
+  "out": 11.047
+ },
+ {
+  "text": "PLATE",
+  "in": 11.047,
+  "out": 11.313
+ },
+ {
+  "text": "LICKED CLEAN.",
+  "in": 11.313,
+  "out": 12.11
+ },
+ {
+  "text": "MY FAMILY",
+  "in": 12.11,
+  "out": 12.767
+ },
+ {
+  "text": "IS CAREFUL.",
+  "in": 12.767,
+  "out": 13.25
+ },
+ {
+  "text": "MOM SETS",
+  "in": 13.25,
+  "out": 13.878
+ },
+ {
+  "text": "THREE PLATES.",
+  "in": 13.878,
+  "out": 14.576
+ },
+ {
+  "text": "DAD NEVER SITS",
+  "in": 14.576,
+  "out": 15.35
+ },
+ {
+  "text": "ON THAT SIDE.",
+  "in": 15.35,
+  "out": 16.196
+ },
+ {
+  "text": "LAST NIGHT,",
+  "in": 16.196,
+  "out": 16.688
+ },
+ {
+  "text": "THE POWER",
+  "in": 16.688,
+  "out": 17.074
+ },
+ {
+  "text": "WENT OUT.",
+  "in": 17.074,
+  "out": 17.595
+ },
+ {
+  "text": "MOM FELT",
+  "in": 17.595,
+  "out": 18.031
+ },
+ {
+  "text": "FOR HER SEAT",
+  "in": 18.031,
+  "out": 18.664
+ },
+ {
+  "text": "IN THE DARK,",
+  "in": 18.664,
+  "out": 19.198
+ },
+ {
+  "text": "AND SAT",
+  "in": 19.198,
+  "out": 19.549
+ },
+ {
+  "text": "IN OURS.",
+  "in": 19.549,
+  "out": 20.207
+ },
+ {
+  "text": "THE CANDLES",
+  "in": 20.207,
+  "out": 20.715
+ },
+ {
+  "text": "LIT THEMSELVES.",
+  "in": 20.715,
+  "out": 21.543
+ },
+ {
+  "text": "SHE WENT COLD.",
+  "in": 21.543,
+  "out": 22.348
+ },
+ {
+  "text": "SHE STOPPED",
+  "in": 22.348,
+  "out": 22.807
+ },
+ {
+  "text": "BLINKING.",
+  "in": 22.807,
+  "out": 23.341
+ },
+ {
+  "text": "DAD SCREAMED,",
+  "in": 23.341,
+  "out": 24.052
+ },
+ {
+  "text": "GET UP!",
+  "in": 24.052,
+  "out": 24.575
+ },
+ {
+  "text": "SHE COULDN'T.",
+  "in": 24.575,
+  "out": 25.163
+ },
+ {
+  "text": "SOMETHING",
+  "in": 25.163,
+  "out": 25.397
+ },
+ {
+  "text": "WAS HOLDING",
+  "in": 25.397,
+  "out": 25.817
+ },
+ {
+  "text": "HER DOWN.",
+  "in": 25.817,
+  "out": 26.479
+ },
+ {
+  "text": "THEN I SAW",
+  "in": 26.479,
+  "out": 27.045
+ },
+ {
+  "text": "HER FACE.",
+  "in": 27.045,
+  "out": 27.551
+ },
+ {
+  "text": "SHE",
+  "in": 27.551,
+  "out": 27.63
+ },
+ {
+  "text": "WASN'T SCARED.",
+  "in": 27.63,
+  "out": 28.391
+ },
+ {
+  "text": "SHE WAS CRYING.",
+  "in": 28.391,
+  "out": 29.268
+ },
+ {
+  "text": "SWEETHEART,",
+  "in": 29.268,
+  "out": 29.922
+ },
+ {
+  "text": "SHE WHISPERED.",
+  "in": 29.922,
+  "out": 30.583
+ },
+ {
+  "text": "YOU'RE SO COLD.",
+  "in": 30.583,
+  "out": 31.648
+ },
+ {
+  "text": "SHE WASN'T",
+  "in": 31.818,
+  "out": 32.256
+ },
+ {
+  "text": "SITTING IN",
+  "in": 32.256,
+  "out": 32.675
+ },
+ {
+  "text": "AN EMPTY CHAIR.",
+  "in": 32.675,
+  "out": 33.439
+ },
+ {
+  "text": "SHE WAS",
+  "in": 33.439,
+  "out": 33.738
+ },
+ {
+  "text": "SITTING IN MINE.",
+  "in": 33.738,
+  "out": 34.615
+ },
+ {
+  "text": "NOBODY HAS SEEN",
+  "in": 34.785,
+  "out": 35.715
+ },
+ {
+  "text": "ME SINCE",
+  "in": 35.715,
+  "out": 36.099
+ },
+ {
+  "text": "THE WINTER",
+  "in": 36.099,
+  "out": 36.33
+ },
+ {
+  "text": "I TURNED SEVEN.",
+  "in": 36.33,
+  "out": 37.379
+ },
+ {
+  "text": "THIS MORNING,",
+  "in": 37.379,
+  "out": 38.025
+ },
+ {
+  "text": "DAD SET",
+  "in": 38.025,
+  "out": 38.413
+ },
+ {
+  "text": "ONE PLATE.",
+  "in": 38.413,
+  "out": 39.1
+ },
+ {
+  "text": "NOW OUR FAMILY",
+  "in": 39.1,
+  "out": 39.79
+ },
+ {
+  "text": "LEAVES TWO",
+  "in": 39.79,
+  "out": 40.217
+ },
+ {
+  "text": "CHAIRS EMPTY.",
+  "in": 40.217,
+  "out": 41.103
+ }
+]

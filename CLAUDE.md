@@ -580,3 +580,21 @@ What was added (source and asset fixes, automatic for every episode):
 - `produce.sh` **410 s** (render 324 s at 128 ms/frame, post 86 s).
 - −14.4 LUFS, true peak −2.0 dBTP; ffprobe h264 High 1080×1920, 30 fps, 83.97 s.
 - Story: rule → the town adapted (Pell, rules board, burning) → 4 prints with the Guest closer (trees → fence → lawn → steps) → twelve: he is gone → 1987 → the photo under the door → the faceless girl in her hoodie → the final shot repeats frame 1's composition with Lily where the Guest stood. In the last 0.5 s she wears his grin and her eyes light.
+
+## roblox-reels horror method (owner brief 2027-01-01: "stop modifying our engine, adopt playlikemen/roblox-reels-skill")
+Production folder `reels/empty-chair/` = a copy of `skills/roblox-reels/templates/hat-town/` from **playlikemen/roblox-reels-skill, MIT, pinned rev fd5397d9f4dd28640caabd70c4ccf7bcf8c03047** (clone in `/home/user/rr_src`, not in the repo). The skill's SKILL.md, references and scripts are copied to `reels/skill/` with its LICENSE. The old engine (`horror3d/`, `studio/`) is untouched.
+- **Kept from the template (unchanged machinery):** Remotion 4.0.553 + @react-three/fiber + three 0.170, `kit.ts` (toon ramp, ink hulls, canvas textures), `chars.ts` Char rig (6-block R6 proportions, painted faces, blink/talk), the Director/SHOTS/camAt camera grammar (smootherstep keys, creep, flip-kicks, flash), `W(line, word)` voice clock, stills.mjs, captions.py, short_qa.py, sheet.sh.
+- **Added (additive only):** expressions blank/cry/scared/sad; `hoodie` look option (folded hood, pocket, drawstrings, ghost emblem; no proportion change); `world.ts` dining rooms (ours + Millers + Parks, 34×26 room, moods evening/dark/candle/morning); `story.ts` shots via `aim(look, yaw, dist, rise, fov)` plus `sit`, `chairOut`, `eat`, `walk`; stills.mjs reads `BROWSER_EXECUTABLE`.
+- **Cloud deviations (disclose every time):**
+  - Kokoro via kokoro-onnx (same v1.0 voice af_heart): `tools/tts_onnx.py`. The PyTorch `kokoro` package and the faster-whisper model both need huggingface.co, which this environment blocks.
+  - Word times: `tools/words_kokoro.py`. Line spans are exact (each line is synthesised alone); words are placed by phoneme count and snapped to energy minima. The output format is the same words.json.
+  - Sound: `tools/mix_chair.py`, all synthesised. The template's bundled mp3s have NO licence, so never use them.
+  - Remotion's own browser download (remotion.media) is blocked: use `--browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+- **Run:** `cd reels/empty-chair && npm install && SCALE=0.6666667 KEYS="EMPTY,CHAIR,..." bash tools/build_chair.sh af_heart 1.2`. That's the template's 7 steps, with captions made before a single caption-overlay encode (x264 CRF 16 slow, AAC 256k). Stills QC: `BROWSER_EXECUTABLE=... node stills.mjs out/stills/a_ <frames> 0.5` (25 stills in 15 s), then `sheet.sh` and LOOK.
+- **Measured on this box (4 cores, 15 GB, no GPU, swangle software GL):**
+  - Template Hat Town at 1080: 0.27 s/frame.
+  - Our room at 1080: 0.355 s/frame; at 720: about 0.31 s/frame (render time is mostly fixed per-frame cost, not pixels).
+  - Full "The Empty Chair" run at 720×1280 @30, 1290 frames: **575.6 s total** (voice 17.7, words 0.5, sound 4.5, captions 39.8, frames 467, encode 36, QA 10).
+  - 1080×1920 @30 does NOT fit 600 s (frames about 475 s + encode about 80 s + captions about 80 s + voice about 20 s). **Bottleneck = CPU software-GL rasterising in Remotion.** 1080 needs an ≈40 s story, fewer meshes/draw calls or more cores.
+  - Perf rules already in: draw only the room in shot; one candle point light; lights that are off are removed from the shader.
+- `deliver/` holds the master MP4, QA report, build log, captions.json and the sound cue sheet. `node_modules/` and `out/` are not committed.
