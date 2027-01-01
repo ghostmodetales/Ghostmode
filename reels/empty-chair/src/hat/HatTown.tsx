@@ -25,7 +25,7 @@ export const HatTown: React.FC = () => {
   const flash = f >= FLASH_AT && f < FLASH_AT + 4 ? [0.9, 0.65, 0.4, 0.15][f - FLASH_AT] : 0;
   return (
     <AbsoluteFill style={{ background: SKY_HOR }}>
-      <ThreeCanvas width={1080} height={1920} shadows gl={{ antialias: true, preserveDrawingBuffer: true }} camera={{ fov: 50, near: 0.2, far: 1500 }}>
+      <ThreeCanvas width={1080} height={1920} dpr={typeof window !== "undefined" ? window.devicePixelRatio : 1} shadows gl={{ antialias: true, preserveDrawingBuffer: true }} camera={{ fov: 50, near: 0.2, far: 1500 }}>
         <Inner />
       </ThreeCanvas>
       {flash > 0 && <AbsoluteFill style={{ background: "#ffffff", opacity: flash }} />}

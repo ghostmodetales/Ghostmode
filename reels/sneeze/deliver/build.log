@@ -1,0 +1,26 @@
+1/7 voice
+story/voice/voice.wav 37.46 s 133 words -> 213 wpm
+PHASE voice 15.5 s
+2/7 word times
+FRAMES=1160 @ 30 fps
+PHASE words 15.9 s
+3/7 sound
+28 cues; mix 38.67 s
+PHASE sound 19.1 s
+4/7 captions
+PHASE captions 53.9 s
+5/7 frames (software GL: swangle)
+PHASE frames 392.3 s
+6/7 encode (frames + caption overlay + mix, one pass)
+PHASE encode 436.7 s
+7/7 QA
+SPECS 720x1280 30/1 fps, 1160 frames, 38.667 s; audio: aac 48000 Hz 2ch
+LOUDNESS I:         -14.1 LUFS | LRA:         4.1 LU | Peak:       -1.0 dBFS
+SILENCES none
+FRAMES 1160; black []; unplanned white []; frozen spans >=12f []
+POPS (unplanned frame-diff spikes > 3x local median): [4, 88, 126, 147, 148, 149, 150, 151, 152, 204, 258, 285, 324, 348, 352, 391, 395, 424, 428, 474, 478, 515, 569, 573, 599, 616, 620, 667, 671, 708, 712, 729, 763, 764, 765, 766, 767, 768, 780, 823]
+MOTION mean diff 3.98; frames with diff<0.3 (held): 0 (0%)
+
+PER SHOT  (luma mean / std / p2 / p98 / saturation mean, medians over the shot)
+PHASE qa 445.7 s
+done: out/final/captioned.mp4

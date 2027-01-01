@@ -598,3 +598,39 @@ Production folder `reels/empty-chair/` = a copy of `skills/roblox-reels/template
   - 1080×1920 @30 does NOT fit 600 s (frames about 475 s + encode about 80 s + captions about 80 s + voice about 20 s). **Bottleneck = CPU software-GL rasterising in Remotion.** 1080 needs an ≈40 s story, fewer meshes/draw calls or more cores.
   - Perf rules already in: draw only the room in shot; one candle point light; lights that are off are removed from the shader.
 - `deliver/` holds the master MP4, QA report, build log, captions.json and the sound cue sheet. `node_modules/` and `out/` are not committed.
+
+## R6 cast on the roblox-reels engine (owner brief 2027-01-01, after "The Empty Chair"). PERMANENT production system
+The template's square-head block characters looked like Minecraft, not Roblox. The owner's rule: keep the template's workflow, narration sync, camera system and render efficiency, and swap in the best character assets from our R6 system. Never build another generic block-character system. Reference production: **`reels/sneeze/`** ("Don't Sneeze"). Copy it for every new episode: new `story/script.txt`, `src/hat/world.ts` (sets) and `src/hat/story.ts` (shots and acting), plus a `tools/mix_<ep>.py`.
+- **Characters = our R6 cast:**
+  - Sources: `horror3d/lib/blockrig.py` (rounded R6 head, correct R6 proportions), `lib/gamehair.py` (layered clump hair + strand texture, subdivision 2), `itt/softgb/paint.py` (clothing prints with knit/denim/fabric shading, classic face decals: neutral, smile, uneasy, scared, terrified, panic, shock, scream, confused, blank, blink, grin, hollow, void).
+  - Exported by `horror3d/itt/fast/export_r6.py -- <out> <chars>` (9 s, RIG=block, no SoftGB files).
+  - Loaded by `reels/*/src/hat/r6.ts`. A `Char` with `Look.r6 = "<char>"` hangs our meshes on the template's pivots (hips/head/armL/armR/legL/legR), so all template poses work unchanged.
+  - `setFace()` maps template expression names to our decals. The face decal is blended through uv1, like player.html.
+  - Cast heights follow the R6 studs: `root.scale = STUD[char] / 0.254`. `Look.tint` multiplies the body texture (e.g. the straw scarecrow).
+- **Game look, no outlines:**
+  - `kit.ts SOFT = true`: `toon()` returns Lambert and `ink()` does nothing, so there's no toon ramp and no black outlines anywhere.
+  - `kit.gmat(colour, cat, rx, ry)` uses our v8 game surface maps: `fast/rbxmat.py` pattern × Poly Haven CC0 detail, exported by `itt/fast/export_gamemat.py` to `public/mat/`. Categories: planks, floor, paint, brick, siding, shingle, grass, slabs, bark, leaves, asphalt.
+- **Approved soft facial lighting (locked) is reproduced in `HatTown.tsx`:**
+  - a camera-riding shadowless DirectionalLight 0xfff4e8 × 1.1, offset +1.2 up / −0.8 right / −1.0 back in metres (× 1/0.254 studs), aimed 4 m ahead
+  - ambient floor `hemi ≥ 1.25`
+  - Neutral tone mapping
+- **Assets after a container reset:** `bash reels/sneeze/tools/assets.sh` rebuilds `public/r6` and `public/mat` in about 2 min. They are gitignored because they're regenerable.
+- **Build:** `cd reels/sneeze && npm install && FPS=30 SCALE=0.6666667 KEYS="..." bash tools/build_r6.sh af_heart 1.23`:
+  - voice (Kokoro, kokoro-onnx) → word times → FRAMES computed from the voice → synthesised mix → captions → frames → one encode → short_qa
+  - QC stills first: `node tools/shot_frames.mjs` prints one frame per shot, then `BROWSER_EXECUTABLE=... node stills.mjs out/stills/a_ <frames> 0.5`, then `sheet.sh` and LOOK.
+- **ROOT-CAUSE SPEED FIX (the canvas DPR):**
+  - react-three-fiber clamps the canvas DPR to [1, 2], so with Remotion `--scale 0.667` the 3D was still rendered at 1080×1920 and downscaled. That's why "720" cost the same as 1080, in the Empty Chair as well.
+  - `HatTown.tsx` now passes `dpr={window.devicePixelRatio}`. It halved the frame cost (0.47 → 0.23–0.29 s/frame at 720).
+  - Measured first and ruled out as the cause: hair triangles (level 1 vs 2), anisotropy, 1024 vs 2048 textures, character shadows and browser count (2/3/4).
+- **Measured, "Don't Sneeze" (19 lines, 133 words, 213 wpm, 1160 frames, 720×1280 @30):** **446 s total** (voice 15.5, words 0.4, sound 3.2, captions 34.8, frames 338, encode 44, QA 9). ffprobe h264 High 720×1280 30/1 yuv420p, AAC 48 kHz, 38.67 s. Loudness −14.1 LUFS, peak −1.0 dBFS. No silences and no held frames.
+  - 1080×1920 @30 still doesn't fit: a real 1080 render is about 0.5 s/frame, about 580 s of frames alone.
+  - The 24 fps fallback exists (`FPS=24`) but wasn't needed.
+- **Staging rules learned (R6 has no elbows):**
+  - Never put a hand at the nose or mouth: the arm block covers the face. Fear = both hands clutching the blanket (`nose()`), plus the face decal.
+  - Sitting and lying in bed pivot at the hip joint (`inBed(c, a)`: `hips.position.y = -2`, `root.rotation.x = a`, legs `-PI/2 - a`).
+  - Prone under a bed: `prone()`.
+  - Kneel to look under something: `kneel()`.
+  - `place()` must set `root.visible = true`, because `park()` hides.
+  - Keep porch roofs above window tops.
+  - Cameras must never sit inside a character (the "alone" POV was inside the kid's head).
+- **Word timing:** faster-whisper 1.1.1 (MIT) is installed, but its model download needs `cas-server.xethub.hf.co` / `us.aws.cdn.hf.co` (still blocked; huggingface.co itself is allowed). Until those are allowed, `tools/words_kokoro.py` is used (exact line spans, phoneme-weighted words).
