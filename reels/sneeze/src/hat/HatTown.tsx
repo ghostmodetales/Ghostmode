@@ -8,7 +8,7 @@ import { World, SKY_HOR } from "./world";
 import { Director, FLASH_AT } from "./story";
 import { loadCast } from "./r6";
 
-const CAST = ["kid", "mom", "guest", "rman", "rwoman", "rgirl", "rboy"];
+const CAST = ["kid", "mom", "rman", "rwoman", "rgirl", "rboy"];
 let ready = false;
 loadCast(CAST, () => { ready = true; });
 
@@ -29,6 +29,7 @@ const Inner: React.FC = () => {
   }, [gl, scene]);
   dir.update(f, camera as THREE.PerspectiveCamera);
   const fill = (dir as any).fill as THREE.DirectionalLight, S = 1 / 0.254;
+  camera.updateMatrixWorld(true);   // v10 fix: the key used last frame's camera (wrong light on every cut and in stills)
   const m = camera.matrixWorld, fw = new THREE.Vector3(), up = new THREE.Vector3(), rt = new THREE.Vector3();
   m.extractBasis(rt, up, fw); fw.negate();
   fill.position.copy(camera.position).addScaledVector(up, 1.2 * S).addScaledVector(rt, -0.8 * S).addScaledVector(fw, -1.0 * S);

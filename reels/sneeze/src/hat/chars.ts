@@ -3,6 +3,8 @@
 import * as THREE from "three";
 import { box, toon, canvasTex, geo, ink, INK } from "./kit";
 import { buildR6, tex as r6tex, R6Rig } from "./r6";
+import { addHair, HairSpec } from "./hairmesh";
+import { Under, EntityKind } from "./entity";
 
 export type Expr = "neutral" | "smile" | "smug" | "grin" | "suspicious" | "proud" | "shocked" | "awe" | "nervous" | "bored" | "wink" | "worried" | "blank" | "cry" | "scared" | "sad"
   | "terrified" | "panic" | "scream" | "hollow" | "void" | "confused" | "uneasy" | "shock" | "blink" | "grin";
@@ -79,7 +81,9 @@ export const faceTex = (skin: string, e0: Expr, talk: boolean, blink: boolean) =
 export type Look = {
   skin: string; shirt: string; pants: string; hair: string; hat: string; hat2?: string;
   hairStyle?: "short" | "pony" | "messy" | "bald"; apron?: string; sash?: string; hatW?: number;
-  r6?: string; tint?: string; // R6 cast character (public/r6/<r6>.json); tint multiplies the body texture
+  entity?: EntityKind; // v10: purpose-built monster model (entity.ts) instead of an avatar
+  r6?: string; tint?: string; hairMesh?: HairSpec; // hairMesh = v10 faceted game hair (replaces the exported strand hair)
+  // R6 cast character (public/r6/<r6>.json); tint multiplies the body texture
   hoodie?: string; // GhostModeTales hoodie: hood folded behind the neck, kangaroo pocket, drawstrings, ghost emblem (no proportion change)
 };
 export const HAT_H = 0.55;
@@ -99,6 +103,14 @@ export class Char {
     this.look = look;
     const L = look;
     this.root.add(this.hips);
+    if (L.entity) {
+      for (const [g, x] of [[this.legL, -0.5], [this.legR, 0.5]] as const) { g.position.set(x, 2, 0); this.hips.add(g); }
+      for (const [g, x] of [[this.armL, -1.5], [this.armR, 1.5]] as const) { g.position.set(x, 3.9, 0); this.hips.add(g); }
+      this.armR.add(this.prop); this.head.position.set(0, 4.3, 0); this.hips.add(this.head); this.head.add(this.hat);
+      this.faceMat = new THREE.MeshToonMaterial();
+      this.under = new Under({ hips: this.hips, head: this.head, armL: this.armL, armR: this.armR, legL: this.legL, legR: this.legR });
+      return;
+    }
     if (L.r6) {
       // R6 production cast: same pivots as the template rig, our meshes/materials (no ink outline, no toon ramp)
       for (const [g, x] of [[this.legL, -0.5], [this.legR, 0.5]] as const) { g.position.set(x, 2, 0); this.hips.add(g); }
@@ -107,7 +119,8 @@ export class Char {
       this.head.position.set(0, 4, 0); this.hips.add(this.head);
       this.hat.position.y = 1.3; this.head.add(this.hat);
       this.faceMat = new THREE.MeshToonMaterial();
-      this.rig = buildR6(L.r6, { hips: this.hips, head: this.head, armL: this.armL, armR: this.armR, legL: this.legL, legR: this.legR }, L.tint);
+      this.rig = buildR6(L.r6, { hips: this.hips, head: this.head, armL: this.armL, armR: this.armR, legL: this.legL, legR: this.legR }, L.tint, !!L.hairMesh);
+      if (L.hairMesh) addHair(this.head, L.hairMesh);
       return;
     }
     // legs, pivot at hip
@@ -181,8 +194,9 @@ export class Char {
     const v = new THREE.Vector3(0, this.hat.position.y + n * HAT_H + 0.4, 0);
     return this.head.localToWorld(v);
   }
-  rig?: R6Rig;
+  rig?: R6Rig; under?: Under;
   setFace(e: Expr, talk = false, blink = false) {
+    if (this.under) { this.under.setFace(e); return; }
     if (this.rig) {
       const d = blink ? "blink" : (R6FACE[e] ?? e);
       const f = `${this.rig.char}_face_${this.rig.faces.has(d) ? d : "neutral"}.png`;

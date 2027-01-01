@@ -5,8 +5,9 @@
 import * as THREE from "three";
 import { box, toon, canvasTex, geo, gmat, INK } from "./kit";
 import { Char, Look } from "./chars";
+import { HairSpec } from "./hairmesh";
 
-export const SKY_TOP = "#0e1733", SKY_HOR = "#2c3d6e";
+export const SKY_TOP = "#04050d", SKY_HOR = "#15183a";   // v10: reference night = near-black navy sky
 export const YX = 100;
 
 const skyMat = new THREE.ShaderMaterial({
@@ -37,6 +38,13 @@ const posterTex = (kind: number) => canvasTex(256, 360, (g) => {
   } else if (kind === 1) { g.font = "900 64px DejaVu Sans"; g.textAlign = "center"; g.fillText("ROCKET", 128, 90); g.fillRect(108, 130, 40, 150); g.beginPath(); g.moveTo(98, 140); g.lineTo(128, 96); g.lineTo(158, 140); g.fill(); }
   else { for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(50 + (i % 3) * 78, 110 + Math.floor(i / 3) * 120, 30, 0, 7); g.fill(); } }
 });
+const dotTex = () => canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.6, "rgba(235,245,255,0.8)"); r.addColorStop(1, "rgba(235,245,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+const ruleTex = () => canvasTex(520, 400, (g) => {
+  g.fillStyle = "#f3ecd8"; g.fillRect(0, 0, 520, 400); g.strokeStyle = "#8a1c1c"; g.lineWidth = 14; g.strokeRect(10, 10, 500, 380);
+  g.textAlign = "center"; g.fillStyle = "#8a1c1c"; g.font = "900 46px DejaVu Sans"; g.fillText("TOWN LAW", 260, 80);
+  g.fillStyle = "#221a14"; g.font = "700 34px DejaVu Sans";
+  ["SLEEP ALONE", "LOCK YOUR DOOR", "NO SNEEZING", "AFTER MIDNIGHT"].forEach((t, i) => g.fillText(t, 260, 150 + i * 60));
+});
 const sign = (text: string, bg: string, fg: string) => canvasTex(512, 160, (g) => {
   g.fillStyle = bg; g.fillRect(0, 0, 512, 160); g.fillStyle = fg; g.font = "900 64px DejaVu Sans"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 256, 84);
 });
@@ -55,8 +63,8 @@ export class World {
   constructor() {
     const R = this.root;
     R.add(sky());
-    this.hemi = new THREE.HemisphereLight("#c9d6ff", "#5a4e66", 1.25); R.add(this.hemi);
-    this.moon = new THREE.DirectionalLight("#9fb8ff", 1.2);
+    this.hemi = new THREE.HemisphereLight("#b9a8ff", "#4b3c6e", 1.25);   // v10 Roblox night: violet ambient (reference) R.add(this.hemi);
+    this.moon = new THREE.DirectionalLight("#a79cff", 1.2);
     this.moon.castShadow = true; this.moon.shadow.mapSize.set(1024, 1024);
     const sc = this.moon.shadow.camera; sc.left = -18; sc.right = 18; sc.top = 18; sc.bottom = -18; sc.near = 1; sc.far = 80;
     this.moon.shadow.bias = -0.0008; this.moon.shadow.normalBias = 0.04;
@@ -64,8 +72,8 @@ export class World {
 
     // ---------------- bedroom (x 0): walls x +-14, back z -8, front z 16, ceiling 10.5
     const B = new THREE.Group(); R.add(B);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(28, 24), gmat("#a8764a", "planks", 7, 6)); fl.rotation.x = -Math.PI / 2; fl.position.z = 4; fl.receiveShadow = true; B.add(fl);
-    const wall = gmat("#7f93bf", "paint", 5, 2);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(28, 24), gmat("#8a4a2c", "woodgrain", 5, 7)); fl.rotation.x = -Math.PI / 2; fl.position.z = 4; fl.receiveShadow = true; B.add(fl);
+    const wall = gmat("#e6ad97", "plastic", 1, 1);   // v10: flat pastel smooth-plastic walls (reference), no noisy paint map
     box(B, 28, 10.5, 0.4, wall, 0, 5.25, -8.2); box(B, 0.4, 10.5, 24, wall, -14.2, 5.25, 4); box(B, 0.4, 10.5, 24, wall, 14.2, 5.25, 4);
     box(B, 28, 10.5, 0.4, wall, 0, 5.25, 16.2); box(B, 28, 0.3, 24, toon("#d9dbe6"), 0, 10.6, 4);
     box(B, 28, 0.5, 0.2, toon("#eef0f6"), 0, 0.25, -7.95); box(B, 0.2, 0.5, 24, toon("#eef0f6"), -13.95, 0.25, 4); box(B, 0.2, 0.5, 24, toon("#eef0f6"), 13.95, 0.25, 4);
@@ -76,14 +84,14 @@ export class World {
     box(B, 1.2, 6.4, 0.3, toon("#3e4f8a"), 1.2, 5.9, -7.6); box(B, 1.2, 6.4, 0.3, toon("#3e4f8a"), 7.2, 5.9, -7.6);
     // bed: x -7.8..-0.2, z -7.7..-3.3, gap under it 1.7 high (the thing lives there)
     const bed = new THREE.Group(); bed.position.set(-4, 0, -5.5); B.add(bed); this.bed = bed;
-    const wood = gmat("#8b5a34", "planks", 1, 1);
+    const wood = gmat("#6e2f1c", "woodgrain", 1, 1);   // v10: dark reddish grained wood (reference bed frames)
     for (const [x, z] of [[-3.7, -2.1], [3.7, -2.1], [-3.7, 2.1], [3.7, 2.1]]) box(bed, 0.4, 1.8, 0.4, wood, x, 0.9, z);
     box(bed, 7.8, 0.45, 4.6, wood, 0, 1.95, 0);
-    box(bed, 7.5, 0.55, 4.3, toon("#f1f1f4"), 0, 2.45, 0);                  // mattress, top y 2.72
+    box(bed, 7.5, 0.55, 4.3, gmat("#e9e4f4", "fabric", 6, 1), 0, 2.45, 0);                  // mattress, top y 2.72
     box(bed, 0.45, 5.6, 4.6, wood, -3.95, 2.8, 0); box(bed, 0.45, 3.2, 4.6, wood, 3.95, 1.6, 0);
-    box(bed, 1.6, 0.6, 3.0, toon("#e9edf7"), -3.0, 3.0, 0);               // pillow
-    this.blanket = box(bed, 4.9, 0.5, 4.5, gmat("#4b6fc4", "paint", 2, 2), 1.15, 3.0, 0);
-    box(bed, 4.9, 1.2, 0.12, gmat("#4b6fc4", "paint", 2, 1), 1.15, 2.4, 2.3);  // blanket drape over the front edge
+    box(bed, 1.6, 0.6, 3.0, gmat("#ece8f6", "fabric", 2, 1), -3.0, 3.0, 0);               // pillow
+    this.blanket = box(bed, 4.9, 0.5, 4.5, gmat("#2f55c8", "fabric", 4, 4), 1.15, 3.0, 0);
+    box(bed, 4.9, 1.2, 0.12, gmat("#2f55c8", "fabric", 4, 1), 1.15, 2.4, 2.3);  // blanket drape over the front edge
     quad(bed, 7.4, 1.7, glow("#07080c"), 0, 0.85, -1.9);                    // darkness under the bed (back)
     // Boo plush (the narrator's ghost toy) on the pillow
     const boo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), toon("#f7f7fb")); boo.scale.set(1, 1.2, 0.9); boo.position.set(-3.2, 3.75, -1.3); bed.add(boo);
@@ -106,7 +114,9 @@ export class World {
     box(B, 0.5, 7.6, 0.4, toon("#eef0f6"), 13.9, 3.8, 3.8); box(B, 0.5, 7.6, 0.4, toon("#eef0f6"), 13.9, 3.8, 8.2); box(B, 0.5, 0.4, 4.8, toon("#eef0f6"), 13.9, 7.6, 6);
     quad(B, 4.0, 7.4, glow("#20222c"), 14.15, 3.7, 6, -Math.PI / 2);          // dark hallway behind the door
     this.door = new THREE.Group(); this.door.position.set(13.75, 0, 4.15); B.add(this.door);
-    box(this.door, 0.25, 7.3, 3.9, gmat("#d6c4a4", "planks", 1, 2), 0, 3.65, 1.95);
+    box(this.door, 0.25, 7.3, 3.9, gmat("#b0683f", "woodgrain", 1, 2), 0, 3.65, 1.95);
+    // v10 world-building (reference: the town's posted law): the rule card on the inside of her door
+    quad(this.door, 2.6, 2.0, new THREE.MeshLambertMaterial({ map: ruleTex() }), -0.14, 5.0, 1.95, -Math.PI / 2);
     box(this.door, 0.35, 0.35, 0.35, toon("#c9a24a"), -0.2, 3.5, 3.4);
     this.torch = new THREE.PointLight("#fff2c4", 0, 14, 1.6); B.add(this.torch);
     // dressing: rug, desk + chair, posters, toy box, shelf with books
@@ -164,24 +174,47 @@ export class World {
     // ---------------- cast: our R6 characters (public/r6)
     const L = (o: Partial<Look>): Look => ({ skin: "#e8b48f", shirt: "#7d8a99", pants: "#3d4352", hair: "#3b2a20", hat: "#a07c5b", ...o });
     const c = this.cast;
-    const mk = (k: string, r6: string, s: number, tint?: string) => { c[k] = new Char(L({ r6, tint }), 0); c[k].root.scale.setScalar(s); };
-    mk("kid", "kid", 1);                    // the narrator: blue GhostModeTales hoodie
-    mk("mom", "mom", 0.3 / 0.254);
-    mk("thing", "guest", 1.0);              // the thing under the bed (the Guest's face set: void / grin / hollow)
-    mk("cole", "rman", 0.31 / 0.254);
-    mk("scare", "rman", 0.31 / 0.254, "#d9b26a");   // the scarecrow = Mr. Cole's body, stuffed with straw
-    mk("wife", "rwoman", 0.29 / 0.254); mk("girl", "rgirl", 0.25 / 0.254); mk("boy", "rboy", 0.23 / 0.254);
+    // v10: faceted game hair (hairmesh.ts) on every R6 character; the entity is a purpose-built model (entity.ts)
+    const mk = (k: string, r6: string, s: number, hair: HairSpec, tint?: string) => { c[k] = new Char(L({ r6, tint, hairMesh: hair }), 0); c[k].root.scale.setScalar(s); };
+    mk("kid", "kid", 1, { style: "messy", color: "#6e3517", seed: 3, clip: "#e0283a" });   // the narrator: blue GhostModeTales hoodie
+    mk("mom", "mom", 0.3 / 0.254, { style: "bun", color: "#3b2216", seed: 5 });
+    mk("cole", "rman", 0.31 / 0.254, { style: "short", color: "#1e1714", seed: 7 });
+    mk("scare", "rman", 0.31 / 0.254, { style: "short", color: "#1e1714", seed: 7 }, "#d9b26a");   // the scarecrow = Mr. Cole's body, stuffed with straw
+    mk("wife", "rwoman", 0.29 / 0.254, { style: "long", color: "#e2b24c", seed: 9 });
+    mk("girl", "rgirl", 0.25 / 0.254, { style: "bob", color: "#1c1517", seed: 11 });
+    mk("boy", "rboy", 0.23 / 0.254, { style: "curly", color: "#2a1c14", seed: 13 });
+    c.thing = new Char(L({ entity: "under" }), 0); c.thing.root.scale.setScalar(0.8);   // the Under-Thing
     Object.values(c).forEach((ch) => R.add(ch.root));
     // the thing's eyes (emissive, inside its void face) and the scarecrow's straw hat
-    for (const [arr, ch, y] of [[this.eyes, c.thing, 0.62], [this.sEyes, c.scare, 0.62], [this.kEyes, c.kid, 0.62]] as const) for (const x of [-0.24, 0.24]) {
+    for (const [arr, ch, y] of [[this.sEyes, c.scare, 0.62], [this.kEyes, c.kid, 0.62]] as const) for (const x of [-0.24, 0.24]) {
       const e = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), this.eyeMat); e.position.set(x, y, 0.6); ch.head.add(e); arr.push(e);
     }
+    for (const p of c.thing.under!.eyePos) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), this.eyeMat); e.position.copy(p); c.thing.head.add(e); this.eyes.push(e); }
     const hat = new THREE.Group(); hat.position.y = 1.15; c.scare.head.add(hat);
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.45, 0.12, 24), gmat("#c9a45a", "bark", 1, 1)); hat.add(brim);
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.8, 20), gmat("#c9a45a", "bark", 1, 1)); crown.position.y = 0.4; hat.add(crown);
     for (const [x, y, z, r] of [[-0.75, -2.1, 0.2, 0.5], [0.8, -2.0, -0.1, -0.4], [0, -0.1, 0.55, 0.1]] as const) { const st = box(c.scare.hips, 0.12, 0.7, 0.12, toon("#e4c36f"), x, 2 + y + 0.1, z); st.rotation.z = r; }
   }
   blanket: THREE.Mesh;
+  /** v10 VFX: the sneeze spray (deterministic burst of droplets from the face) */
+  spray: THREE.Points = (() => {
+    const n = 90, g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ color: "#eef6ff", size: 0.09, map: dotTex(), alphaTest: 0.3, transparent: true, opacity: 0.9, depthWrite: false }));
+    p.frustumCulled = false; p.visible = false; this.root.add(p); return p;
+  })();
+  sprayAt(o: THREE.Vector3, dir: THREE.Vector3, age: number) {
+    const a = this.spray.geometry.getAttribute("position") as THREE.BufferAttribute, n = a.count;
+    this.spray.visible = age >= 0 && age < 14;
+    if (!this.spray.visible) return;
+    const side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    for (let i = 0; i < n; i++) {
+      const r1 = ((i * 7919) % 97) / 97, r2 = ((i * 104729) % 89) / 89, r3 = ((i * 1299709) % 83) / 83;
+      const sp = 0.35 + r1 * 0.55, t = age;
+      const v = dir.clone().multiplyScalar(sp * t).addScaledVector(side, (r2 - 0.5) * 0.6 * t).add(new THREE.Vector3(0, (r3 - 0.5) * 0.5 * t - 0.012 * t * t, 0));
+      a.setXYZ(i, o.x + v.x, o.y + v.y, o.z + v.z);
+    }
+    a.needsUpdate = true; (this.spray.material as THREE.PointsMaterial).opacity = 0.95 * (1 - age / 14);
+  }
 
   light(place: "bed" | "yard", f: number, lampOn: boolean, torchAt?: THREE.Vector3) {
     const ox = place === "yard" ? YX : 0;
@@ -190,6 +223,6 @@ export class World {
     this.lamp.visible = lampOn; this.lamp.intensity = lampOn ? 14 : 0;
     (this.lampShade.material as THREE.MeshLambertMaterial).emissiveIntensity = lampOn ? 0.8 : 0.05;
     this.torch.visible = !!torchAt; if (torchAt) { this.torch.position.copy(torchAt); this.torch.intensity = 10; }
-    this.hemi.color.set(place === "yard" ? "#b9c9ff" : "#c9d6ff");
+    this.hemi.color.set(place === "yard" ? "#aea2ff" : "#b9a8ff");
   }
 }

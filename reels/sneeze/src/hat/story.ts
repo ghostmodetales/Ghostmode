@@ -38,21 +38,21 @@ export const SHOTS: Shot[] = [
   { a: W(4, 4) - 2, name: "padlock", yard: true, keys: [aim(0, Y(-2.4, 3.6, -13.3), -14, 6.0, 0.3, 40)], creep: 0.006 },
   { a: W(5, 0) - 2, name: "mom-door", keys: [aim(0, [12.2, 5.9, 6.2], -58, 12, 0.3, 42)], creep: 0.004 },
   { a: W(5, 5) - 2, name: "mom-checks", keys: [k(0, [-2.6, 0.9, -7.2], [-2.6, 2.2, 1.5], 46)], creep: 0.002 },
-  { a: W(6, 0) - 2, name: "allergic", keys: [aim(0, FACE, 62, 9, 0.2, 42)], creep: 0.004 },
+  { a: W(6, 0) - 2, name: "allergic", keys: [aim(0, FACE, 62, 5.6, 0.3, 42)], creep: 0.004 },
   { a: W(7, 0) - 2, name: "clock-1159", keys: [aim(0, [-9.75, 3.3, -5.4], 24, 4.6, 0.5, 40)], creep: 0.006 },
-  { a: W(7, 4) - 2, name: "pills", keys: [aim(0, FACE, 38, 7.5, 0.1, 40)], creep: 0.004 },
+  { a: W(7, 4) - 2, name: "pills", keys: [aim(0, FACE, 38, 6.0, 0.1, 40)], creep: 0.004 },
   { a: W(8, 0) - 2, name: "forgot", keys: [aim(0, [-4.5, 2.6, -4.2], 32, 21, 7.5, 50)], creep: 0.002 },
   { a: W(9, 0) - 2, name: "clock-300", keys: [aim(0, [-9.65, 3.2, -5.6], 10, 3.2, 0.1, 36)], creep: 0.008 },
   { a: W(9, 3) - 2, name: "eyes-open", keys: [k(0, [-5.0, 9.4, -3.0], [-6.6, 3.6, -5.5], 40)], creep: 0.004 },
-  { a: W(10, 0) - 2, name: "sits-up", keys: [aim(0, FACE, 70, 11, 0.6, 44)], creep: 0.003 },
+  { a: W(10, 0) - 2, name: "sits-up", keys: [aim(0, FACE, 64, 7.0, 0.6, 44)], creep: 0.003 },
   { a: W(10, 6) - 2, name: "alone", keys: [k(0, [11.5, 8.5, 13.5], [-2.5, 3.2, -4.5], 48)], creep: 0.003 },
   { a: W(11, 0) - 2, name: "breathed", keys: [k(0, [-2.6, 0.75, 3.2], [-2.6, 0.8, -5], 40)], creep: 0.004 },
   { a: W(12, 0) - 2, name: "waiting", keys: [k(0, [-2.6, 0.8, 1.2], [-2.6, 0.75, -5], 38), k(W(13, 0), [-2.6, 0.8, -0.6], [-2.6, 0.75, -5], 36)] },
-  { a: W(13, 0) - 2, name: "pinch", keys: [aim(0, FACE, 48, 6.2, 0.2, 40)], creep: 0.005 },
-  { a: W(14, 0) - 2, name: "sneeze", keys: [aim(0, FACE, 56, 8.5, 0.6, 44)], creep: 0.002 },
+  { a: W(13, 0) - 2, name: "pinch", keys: [aim(0, [-4.0, 5.75, -5.4], 76, 3.9, 0.2, 40)], creep: 0.005 },
+  { a: W(14, 0) - 2, name: "sneeze", keys: [aim(0, FACE, 70, 6.0, -1.6, 44)], creep: 0.002 },
   { a: W(15, 0) - 2, name: "under", keys: [k(0, [-2.6, 0.95, 1.6], [-2.6, 0.75, -3.6], 38)], creep: 0.004 },
-  { a: W(16, 0) - 2, name: "kid-sits", keys: [aim(0, [-4.0, 5.0, -5.4], 58, 10, 0.4, 44), aim(W(17, 0), FACE, 58, 7.6, 0.2, 42)] },
-  { a: W(17, 0) - 2, name: "door-look", keys: [aim(0, FACE, 78, 8, 0.3, 42)], creep: 0.004 },
+  { a: W(16, 0) - 2, name: "kid-sits", keys: [aim(0, [-4.0, 5.0, -5.4], 58, 10, 0.4, 44), aim(W(17, 0), [-4.0, 5.75, -5.4], 72, 4.2, 0.2, 42)] },
+  { a: W(17, 0) - 2, name: "door-look", keys: [aim(0, FACE, 72, 5.2, 0.3, 42)], creep: 0.004 },
   { a: W(18, 0) - 2, name: "loop", keys: [aim(0, HOOK, 42, 12.5, 0.4, 50), aim(TOTAL, HOOK, 40, 11, 0.2, 48)] },
 ];
 const KICKS = [W(2, 2), W(14, 1), W(11, 5)];
@@ -174,7 +174,7 @@ export class Director {
 
     // ---- the thing under the bed (the Guest's face set). Before the sneeze: it; after: her, in its body
     const th = c.thing;
-    let te: Expr = "void", tEyes = false;
+    let te: Expr = shot === "hook" || shot === "loop" ? "grin" : shot === "waiting" ? "grin" : "void", tEyes = false;
     const thShots = ["hook", "closest", "breathed", "waiting", "pinch", "sneeze", "under", "loop", "kid-sits"];
     if (yard || !thShots.includes(shot)) park(th);
     else {
@@ -182,12 +182,17 @@ export class Director {
       if (shot === "breathed") z = f < W(11, 5) ? -3.6 : -3.6 + 0.4 * ramp(f, W(11, 5), 20);
       if (shot === "waiting") z = -3.2 + 0.7 * ramp(f, W(12, 0), W(13, 0) - W(12, 0));
       if (shot === "pinch" || shot === "sneeze" || shot === "kid-sits") z = -3.0;
-      prone(th, -2.6, z, shot === "breathed" ? 1.3 : 1.4);
+      prone(th, -2.6, z, 1.15); th.root.position.y = 0.32;   // the Under-Thing: flat under the frame, head lifted
+      th.under!.curl(shot === "waiting" ? ramp(f, W(12, 0), 20) : shot === "breathed" ? 0.3 : 0.6, f);
+      if (shot === "breathed" && f >= W(11, 5)) te = "shock";   // it breathes in
       tEyes = f < SWAP ? (shot !== "breathed" || f >= W(11, 5)) : true;
       if (f >= SWAP) { te = "terrified"; tEyes = shot === "loop"; th.head.rotation.z = Math.sin(f * 0.21) * 0.05; }
       if (shot === "breathed" && f >= W(11, 5)) th.hips.position.y += Math.sin((f - W(11, 5)) * 0.15) * 0.05;   // the slow breath
     }
     th.setFace(te, false, false);
+    // ---- the sneeze spray (v10 VFX), from her face toward the camera side
+    const sa = f - (W(14, 1) - 1);
+    if (!yard && sa >= 0 && sa < 14) { w.sprayAt(new THREE.Vector3(-3.4, 5.45, -5.2), new THREE.Vector3(0.75, -0.08, 0.6).normalize(), sa); } else w.sprayAt(new THREE.Vector3(), new THREE.Vector3(1, 0, 0), -1);
     for (const e of w.eyes) e.visible = tEyes;
 
     // ---- Mom: locks the door, checks under the bed

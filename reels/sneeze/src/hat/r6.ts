@@ -22,7 +22,7 @@ const texP = (f: string) => new Promise<THREE.Texture>((res, rej) => {
 export const tex = (f: string) => TEX.get(f)!;
 
 /** load every character's mesh + all its textures (bodies, every face decal, hair strands) before frame 0 */
-export const MATS = ["planks", "floor", "paint", "brick", "siding", "shingle", "grass", "slabs", "bark", "leaves", "asphalt"];
+export const MATS = ["planks", "floor", "paint", "brick", "siding", "shingle", "grass", "slabs", "bark", "leaves", "asphalt", "fabric", "woodgrain", "plastic"];
 const matP = (cat: string) => new Promise<void>((res, rej) => loader.load(staticFile(`mat/${cat}.png`), (t) => {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; gameTexReady(t, cat); res();
 }, undefined, rej));
@@ -80,13 +80,14 @@ const hairMat = (f: string | null, col: number[]) => {
 
 export type R6Rig = { faceU: { value: THREE.Texture }; char: string; faces: Set<string> };
 /** hang the character's parts on the template pivots; returns the face uniform */
-export const buildR6 = (char: string, groups: Record<string, THREE.Object3D>, tint?: string): R6Rig => {
+export const buildR6 = (char: string, groups: Record<string, THREE.Object3D>, tint?: string, noHair = false): R6Rig => {
   const c = CAST.get(char);
   if (!c) throw new Error("r6 cast not loaded: " + char);
   const faceU = { value: tex(`${char}_face_neutral.png`) };
   const bm = bodyMat(c, faceU, tint);
   for (const p of c.parts) {
     const md = c.mats[p.mat];
+    if (noHair && md.kind !== "body") continue;   // v10: faceted hair mesh (hairmesh.ts) replaces the strand hair
     const mat = md.kind === "body" ? bm : hairMat(md.tex, md.color);
     const m = new THREE.Mesh(geoOf(c, p), mat);
     // perf (software GL): hair pieces are ~90 % of the triangles; they stay out of the shadow pass

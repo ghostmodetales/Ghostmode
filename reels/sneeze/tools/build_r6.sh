@@ -10,6 +10,7 @@
 set -euo pipefail
 SKILL="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../skill" && pwd)"
 PY="${PYTHON:-python3}"; VOICE="${1:-af_heart}"; SPEED="${2:-1.2}"
+GRADE="${GRADE:-eq=gamma=1.32:saturation=1.3:contrast=1.05,colorbalance=rs=-0.07:gs=-0.02:bs=0.13:rm=-0.05:gm=0:bm=0.11:rh=-0.02:bh=0.05,unsharp=5:5:0.4:5:5:0}"   # v10 Roblox-night grade: calibrated 2027-01-01 to the Gneef reference frames (median value 0.17-0.6 vs ref 0.38-0.72; blue lifted)
 SCALE="${SCALE:-0.6666667}"; CONC="${CONCURRENCY:-4}"; COMP="${COMP:-HatTown}"; FPS="${FPS:-30}"; MIX="${MIX:-tools/mix_sneeze.py}"
 BROWSER="${BROWSER_EXECUTABLE:-/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell}"
 FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
@@ -27,6 +28,6 @@ echo "5/7 frames (software GL: swangle)"
 rm -rf out/frames
 REMOTION_FPS=$FPS npx remotion render src/index.ts "$COMP" out/frames --sequence --image-format=jpeg --jpeg-quality=95 --scale "$SCALE" --gl=swangle --concurrency "$CONC" --timeout 240000 --browser-executable="$BROWSER" --log=error; ph frames
 echo "6/7 encode (frames + caption overlay + mix, one pass)"
-ffmpeg -y -v error -framerate "$FPS" -pattern_type glob -i 'out/frames/element-*.jpeg' -i out/captions/captions_alpha.mov -i audio/mix.wav -filter_complex "[0:v][1:v]overlay=format=auto,format=yuv420p[v]" -map "[v]" -map 2:a:0 -c:v libx264 -crf 16 -preset slow -profile:v high -c:a aac -b:a 256k -shortest -movflags +faststart out/final/captioned.mp4; ph encode
+ffmpeg -y -v error -framerate "$FPS" -pattern_type glob -i 'out/frames/element-*.jpeg' -i out/captions/captions_alpha.mov -i audio/mix.wav -filter_complex "[0:v]${GRADE}[g];[g][1:v]overlay=format=auto,format=yuv420p[v]" -map "[v]" -map 2:a:0 -c:v libx264 -crf 16 -preset slow -profile:v high -c:a aac -b:a 256k -shortest -movflags +faststart out/final/captioned.mp4; ph encode
 echo "7/7 QA"; "$PY" "$SKILL/scripts/short_qa.py" out/final/captioned.mp4 out/qa | head -8; ph qa
 echo "done: out/final/captioned.mp4"

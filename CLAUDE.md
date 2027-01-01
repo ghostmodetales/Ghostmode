@@ -634,3 +634,38 @@ The template's square-head block characters looked like Minecraft, not Roblox. T
   - Keep porch roofs above window tops.
   - Cameras must never sit inside a character (the "alone" POV was inside the kid's head).
 - **Word timing:** faster-whisper 1.1.1 (MIT) is installed, but its model download needs `cas-server.xethub.hf.co` / `us.aws.cdn.hf.co` (still blocked; huggingface.co itself is allowed). Until those are allowed, `tools/words_kokoro.py` is used (exact line spans, phoneme-weighted words).
+
+## v10 reference-matched look (owner brief 2027-01-01: "stop interpreting the style from descriptions; use Gneef's *Never Be Caught Awake At Night* as the primary visual reference"). PERMANENT for the reels engine
+- **Reference evidence:** YouTube Short `J0OQXSo1chk` (Gneef, 174 s, about 36 M views).
+  - Accessible frames: the 3 full-resolution previews `i.ytimg.com/vi/<id>/oar1-3.jpg` (1080×1920) and the player storyboard (89 frames, one every 2 s, 101×180, spec in the watch page's `playerStoryboardSpecRenderer`).
+  - The video stream (`*.googlevideo.com`) is blocked, so the video itself was NOT watched.
+  - Frames live in the scratchpad only. Never commit another creator's frames.
+  - Method for future references: fetch oar1-3 + the storyboard, make a REF-vs-OURS sheet of matching shot types, measure colour, and fix from the differences.
+- **Differences measured and fixed, with the asset replaced rather than tweaked:**
+  1. **Hair:** the reference uses chunky faceted solid-colour meshes. Our strand-textured locks were replaced by `reels/sneeze/src/hat/hairmesh.ts`: procedural low-poly hair, one saturated colour, flat shading, a cap plus pointed locks. Styles: messy, bob, short, long, bun, spiky, curly; `noFringe` for entities. Set per character with `Look.hairMesh = {style, color, seed, clip}`. The exported strand hair is skipped, which also removes ~130 k vertices per character.
+     - QC rules: fringe tips stop at the brow line. The cap stays at crown height on the sides, because a low cap crossed the cheeks in 3/4 views. Side locks start ≥ 1.2 rad from the face direction.
+  2. **Faces:** the reference uses bold classic decals. `reels/sneeze/tools/faces_rbx.py` (our own drawings) gives:
+     - solid black eyes with one glint, no lashes, no white sclera in fear faces
+     - thick rounded strokes; "o" mouths and outlined white-teeth mouths
+     - "u" closed eyes and "> <" squeezed eyes
+     - features 1.5× the old size (the reference's eyes are ~14 % of the head width)
+     Same 14 names and the same uv1 canvas, so the engine is unchanged.
+  3. **Entity:** the reference uses a designed monster. The recoloured R6 "Guest" was replaced by `src/hat/entity.ts` "the Under-Thing": a smooth ivory porcelain head 1.5× an R6 head, hairline cracks, round glossy black eyes, nose slits, a too-wide stitched smile, lank black faceted hair, a thin dark body and very long arms with four fingers. `under.curl(t)` makes the fingers creep.
+     - Faces are canvas-texture swaps: hunt, breath, grin, void, trapped (her pupils and tears inside it after the swap).
+     - Use it with `new Char(L({ entity: "under" }))`; all pose helpers work.
+     - QC history: a grey almond-eyed first version read as an "alien" and was redesigned.
+  4. **Materials:** `tools/make_rbxmat.py` (pure numpy) adds `fabric` (soft stockinette knit for bedding and soft furnishings), `woodgrain` (dark reddish planks with drifting rings, pores, seams and butt joints) and `plastic` (flat smooth walls). Walls are flat pastel (`#e6ad97`), not the noisy paint map. Bed and floor use woodgrain; mattress, pillow and blanket use fabric.
+  5. **Light and grade:**
+     - Night is a violet ambient (hemi `#b9a8ff`/`#4b3c6e`, moon `#a79cff`) with a near-black navy sky. The locked camera key is unchanged.
+     - The post grade `GRADE` in `tools/build_r6.sh` was calibrated on frames: ours measured median value 0.11–0.45 with low blue vs the reference's 0.38–0.72. Grade: `eq=gamma=1.32:saturation=1.3:contrast=1.05,colorbalance=rs=-0.07:gs=-0.02:bs=0.13:rm=-0.05:bm=0.11:rh=-0.02:bh=0.05,unsharp`.
+     - **Bug fixed:** `HatTown.tsx` read `camera.matrixWorld` before it was updated, so the soft key used the previous frame's camera (wrong light on the first frame of every cut, and in every still). It now calls `camera.updateMatrixWorld(true)` first.
+  6. **Framing:** reaction close-ups now fill the frame with the head, like the reference. Pinch 3.9, sneeze 6.0 from a low angle (rise −1.6) so the face stays visible as the head snaps forward, final 4.2. The face is turned ≥ 70° toward the lens unless the character is looking at something.
+  7. **Animation / VFX:** a deterministic sneeze-spray particle burst (`World.sprayAt`, round droplet sprites) and the entity's finger creep.
+  8. **Horror storytelling:** a posted town law on her door ("TOWN LAW: SLEEP ALONE / LOCK YOUR DOOR / NO SNEEZING AFTER MIDNIGHT"), like the reference's posted bedtime law. The scare is a designed monster face in CU, not narration.
+- **Assets after a reset:** `bash tools/assets.sh` now also runs `faces_rbx.py` and `make_rbxmat.py`. Hair and entity are code, so no files are needed.
+- **Measured "Don't Sneeze" v10 (same script, voice and captions):** full `build_r6.sh` **464 s** (voice 19.4, sound 4.2, captions 36, frames 328, encode 66, QA 10). The final grade re-encode alone took 65 s, the same cost as the encode phase. 720×1280 @30, 1160 frames, 38.67 s, −14.1 LUFS, no held frames. Master: `reels/sneeze/deliver/itt-dont-sneeze-v10-720p30.mp4`; the earlier cut is kept beside it.
+- **Still different from the reference (honest):**
+  - 720p, not 1080: 1080 doesn't fit 600 s on this box.
+  - Our sets are smaller and less dressed: no street with lamps and crosswalks, no large set pieces like the reference's factory.
+  - The reference is lit brighter in the engine itself, while ours reaches it partly through the post grade.
+  - No Moon-Animator-style keyed acting library yet (poses are code).
