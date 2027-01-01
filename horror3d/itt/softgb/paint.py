@@ -49,6 +49,9 @@ CAST = {
                   shoe='#FFFFFF', stripe='#F26A8A', face=dict(lash=True, brow='#2A1A10', mouth='#4A1A16')),
     'rgran': dict(skin='#E8BFA0', top='cardigan', top_c='#9C7BD0', pat=('dots', '#FFFFFF'), trim='#F4EBDD', pants='trousers', pants_c='#4A4A56',
                   shoe='#3A2A20', stripe=None, face=dict(lash=True, glasses=True, brow='#B0B0B0', mouth='#4A1A16', lips='#B05A60')),
+    # v9 the Guest (EP01): a too-tall pale man in a black suit, white shirt, thin dark-red tie (original design)
+    'guest': dict(skin='#D6D2CA', top='vest', top_c='#14141A', trim='#ECE8E0', tie='#5A0F14', sleeve='#17171E', sleeve_pat=None, pants='trousers', pants_c='#101014',
+                  shoe='#0A0A0C', stripe=None, face=dict(lash=False, brow='#1A1A1A', mouth='#2A1010')),
     # Dad: only ever seen from behind or as a tall shape - his old brown jacket over a grey tee
     'dad': dict(skin='#D9A27A', top='cardigan', top_c='#6A4428', trim='#8A8F96', pants='jeans', pants_c='#2E3A52',
                 shoe='#2A1C14', stripe=None, face=dict(lash=False, brow='#2A1810', mouth='#2A1410', stache='#3A2416')),
@@ -232,7 +235,7 @@ def torso_tiles(c):
 
 def arm_tiles(c, side):
     top = rgb(c['top_c']); skin = rgb(c['skin'])
-    sleeve = rgb(c['trim']) if c['top'] == 'vest' else top          # Mr. Pell: white shirt sleeves under the waistcoat
+    sleeve = rgb(c['sleeve']) if c.get('sleeve') else (rgb(c['trim']) if c['top'] == 'vest' else top)          # Mr. Pell: white shirt sleeves under the waistcoat
     T = {}
     for k in ('front', 'back', 'left', 'right'):
         t = ptile(1, 2, sleeve, c.get('sleeve_pat') if c['top'] == 'vest' else c.get('pat')); d = ImageDraw.Draw(t); W, H = t.size
@@ -279,7 +282,8 @@ def head_tiles(c):
 
 
 # ------------------------------------------------------------------ face decals (classic style, original drawings)
-EXPR = ('neutral', 'smile', 'uneasy', 'scared', 'terrified', 'blink', 'hollow', 'grin')   # v8: hollow/grin = entity faces
+EXPR = ('neutral', 'smile', 'uneasy', 'scared', 'terrified', 'blink', 'hollow', 'grin',       # v8: hollow/grin = entity faces
+        'shock', 'panic', 'confused', 'scream', 'blank', 'void')   # v9 (2027-01-01): reactions + faceless + the Guest's black-hole face
 
 
 def entity_face(c, expr):
@@ -288,6 +292,13 @@ def entity_face(c, expr):
     grin   = unblinking eyes with a white ring and the same too-wide smile (the 'copy' tell)."""
     S = 2000; im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     ink = (10, 8, 10, 255); cx, ey = 981, 860; gap = 160
+    if expr == 'void':                       # the Guest's scream: two black holes and a black-hole mouth, nothing else
+        for sx in (-1, 1):
+            x = cx + sx * gap
+            d.ellipse([x - 96, ey - 150, x + 96, ey + 170], fill=ink)
+        d.ellipse([cx - 170, 1080, cx + 170, 1560], fill=ink)
+        k = 1.6; c0 = (981, 1010)
+        return im.transform((S, S), Image.AFFINE, (1 / k, 0, c0[0] - c0[0] / k, 0, 1 / k, c0[1] - c0[1] / k), resample=Image.BICUBIC)
     for sx in (-1, 1):
         x = cx + sx * gap
         if expr == 'hollow':
@@ -315,20 +326,27 @@ def face(c, expr):
     F = c['face']; S = 2000
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     ink = (18, 16, 18, 255); cx, ey = 981, 860
-    if expr in ('hollow', 'grin'):
+    if expr in ('hollow', 'grin', 'void'):
         return entity_face(c, expr)
+    if expr == 'blank':                      # faceless: the skin only (the twist in EP01)
+        return im
     ew, eh, gap = 62, 118, 150
-    if expr in ('scared', 'terrified'):
-        ew, eh = (74, 138) if expr == 'scared' else (84, 156)
+    if expr in ('scared', 'terrified', 'shock', 'panic', 'scream'):
+        ew, eh = {'scared': (74, 138), 'terrified': (84, 156), 'shock': (82, 150), 'panic': (86, 158), 'scream': (90, 164)}[expr]
+    ring = expr in ('terrified', 'shock', 'panic', 'scream')
     for sx in (-1, 1):
         x = cx + sx * gap
         if expr == 'blink':
             d.line([x - 60, ey + 20, x + 60, ey + 20], fill=ink, width=22)
             continue
-        if expr == 'terrified':                                     # white ring of panic around a small pupil
+        if expr in ('scared', 'terrified', 'panic', 'scream'):       # v9: dark under-eye rings (fear reads at phone size)
+            d.arc([x - ew - 26, ey - eh + 40, x + ew + 26, ey + eh + 46], 30, 150, fill=(60, 40, 50, 150), width=16)
+        if ring:                                                    # white ring of panic around a small pupil
             d.ellipse([x - ew - 22, ey - eh - 22, x + ew + 22, ey + eh + 22], fill=ink)
             d.ellipse([x - ew, ey - eh, x + ew, ey + eh], fill=(255, 255, 255, 255))
-            d.ellipse([x - 30, ey - 34, x + 30, ey + 34], fill=ink)
+            pr = 18 if expr == 'shock' else 30
+            py = ey - 10 if expr != 'panic' else ey + 6 * sx
+            d.ellipse([x - pr + (10 * sx if expr == 'panic' else 0), py - pr - 4, x + pr + (10 * sx if expr == 'panic' else 0), py + pr + 4], fill=ink)
         else:
             d.ellipse([x - ew, ey - eh, x + ew, ey + eh], fill=ink)
             d.ellipse([x - ew * 0.55, ey - eh * 0.62, x - ew * 0.05, ey - eh * 0.2], fill=(255, 255, 255, 255))
@@ -337,8 +355,13 @@ def face(c, expr):
         # brows
         by = ey - eh - 70
         bc = rgb(F['brow']) + (255,)
-        if expr in ('uneasy', 'scared', 'terrified'):              # worried: inner ends up
-            d.line([x - sx * 70, by - 26, x + sx * 70, by + 14], fill=bc, width=30)
+        if expr in ('uneasy', 'scared', 'terrified', 'panic', 'scream'):   # worried: inner ends up
+            lift = 46 if expr in ('panic', 'scream') else 26
+            d.line([x - sx * 70, by - lift, x + sx * 70, by + 14], fill=bc, width=30)
+        elif expr == 'shock':                                       # both brows shot up, straight
+            d.line([x - 70, by - 50, x + 70, by - 58], fill=bc, width=28)
+        elif expr == 'confused':                                    # one up, one down
+            d.line([x - 70, by - (44 if sx > 0 else -10), x + 70, by - (60 if sx > 0 else -18)], fill=bc, width=28)
         else:
             d.line([x - 70, by, x + 70, by], fill=bc, width=28)
     if F.get('glasses'):
@@ -366,6 +389,17 @@ def face(c, expr):
         d.rectangle([cx - 120, my + 40, cx + 120, my + 50], fill=(0, 0, 0, 0))
         d.ellipse([cx - 120, my - 40, cx + 120, my + 150], fill=mc)
         d.rectangle([cx - 80, my - 40, cx + 80, my - 8], fill=(250, 250, 250, 255))
+    elif expr == 'shock':                                           # tall small 'o'
+        d.ellipse([cx - 44, my - 40, cx + 44, my + 110], fill=mc)
+    elif expr == 'confused':                                        # wavy, pulled to one side
+        d.line([(cx - 90, my), (cx - 40, my - 16), (cx + 10, my + 6), (cx + 60, my - 12), (cx + 100, my - 4)], fill=mc, width=22, joint='curve')
+    elif expr in ('panic', 'scream'):                               # wide open, teeth on top; scream is huge
+        w_, h_ = (110, 150) if expr == 'panic' else (150, 250)
+        d.ellipse([cx - w_, my - 60, cx + w_, my - 60 + h_ + 60], fill=mc)
+        d.chord([cx - w_ + 24, my - 52, cx + w_ - 24, my + 30], 180, 360, fill=(250, 250, 250, 255))
+        if expr == 'panic':                                         # a sweat drop
+            d.polygon([(cx + 300, ey - 60), (cx + 330, ey + 20), (cx + 270, ey + 20)], fill=(150, 210, 255, 230))
+            d.ellipse([cx + 268, ey, cx + 332, ey + 62], fill=(150, 210, 255, 230))
     k = 1.6; c0 = (981, 1010)                   # enlarge about the face centre: features fill the front like classic decals
     return im.transform((S, S), Image.AFFINE, (1 / k, 0, c0[0] - c0[0] / k, 0, 1 / k, c0[1] - c0[1] / k), resample=Image.BICUBIC)
 

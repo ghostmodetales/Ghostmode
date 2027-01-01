@@ -27,8 +27,9 @@ HAIR = {'kid': ('bob', (0.2, 0.1, 0.05), (0.85, 0.08, 0.1)),
         'rboy': ('short', (0.55, 0.3, 0.1), None),
         'rgirl': ('bob', (0.05, 0.04, 0.04), (0.95, 0.35, 0.55)),
         'rgran': ('bun', (0.62, 0.6, 0.62), (0.4, 0.3, 0.7)),
-        'dad': ('short', (0.12, 0.07, 0.04), None)}
-STUD = {'kid': 0.254, 'mom': 0.3, 'pell': 0.306, 'theo': 0.2, 'rman': 0.31, 'rwoman': 0.29, 'rboy': 0.23, 'rgirl': 0.25, 'rgran': 0.29, 'dad': 0.335}          # metres per stud -> heights 1.30 / 1.53 / 1.56 m
+        'dad': ('short', (0.12, 0.07, 0.04), None),
+        'guest': ('short', (0.03, 0.03, 0.035), None)}          # v9 the Guest: slicked black hair
+STUD = {'kid': 0.254, 'mom': 0.3, 'pell': 0.306, 'theo': 0.2, 'rman': 0.31, 'rwoman': 0.29, 'rboy': 0.23, 'rgirl': 0.25, 'rgran': 0.29, 'dad': 0.335, 'guest': 0.41}          # metres per stud -> heights 1.30 / 1.53 / 1.56 m
 
 
 def _img(path):

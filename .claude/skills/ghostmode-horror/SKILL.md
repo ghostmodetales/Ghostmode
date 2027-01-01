@@ -240,3 +240,10 @@ Lighting stays LOCKED. Full rationale is in CLAUDE.md → "Visual corrections v8
 
 ## Own R6 body (2027-01-01)
 When the SoftGB pack is absent, `lib/blockrig.py` (ours, same interface) is used automatically. The rebuild after a reset is: bpy venv + Kokoro + `pip3 install scipy` + `blockrig.dump_uvw` + `paint.py`. See CLAUDE.md "Own R6 body". Never tell the owner a video needs the SoftGB zip.
+
+## Premium v9 refinement + EP01 remake (2027-01-01): see CLAUDE.md "Premium refinement v9"
+- Reference episode: `horror3d/itt/ep01r/` (ep01r.py, post.py, photos.py). Copy it for any episode with in-story photos, several places, or an entity that moves closer between cuts.
+- Faces: shock, panic, confused, scream, blank (faceless), void (entity), plus the earlier ones. Reactions: `lib/acting.py react()`.
+- The Guest: cast 'guest' (stud 0.41), `long_limbs()`, `EN.glow_eyes`. Scares that worked: a 3-frame head snap to the camera with the void face; closer in every photo; looming beside the narrator while her eyes are shut; the faceless double holding her plush.
+- Fast-mode grade `eq=saturation=1.2:contrast=1.08:gamma=1.02,unsharp=5:5:0.35:5:5:0`.
+- Workflow: QC `--qc 1 --lead lily,pell,mom,dad,guest` on all places in parallel → export → one still per shot (`run.cjs --list`, 8 s) → one fix cycle → `produce.sh` (EP01: 410 s) → ffprobe → deliver. Never publish before the owner approves.

@@ -1,0 +1,389 @@
+{
+ "lines": [
+  {
+   "key": "L01",
+   "who": "n",
+   "text": "In this town, every photo has one extra person in it.",
+   "file": "./vo/L01.wav",
+   "trim": [
+    0.04525,
+    3.019458333333333
+   ],
+   "start": 0.0,
+   "dur": 2.974
+  },
+  {
+   "key": "L02",
+   "who": "n",
+   "text": "Birthdays. Weddings. School pictures. He's always there, somewhere in the back.",
+   "file": "./vo/L02.wav",
+   "trim": [
+    0.025375,
+    3.7310833333333333
+   ],
+   "start": 3.194,
+   "dur": 3.706
+  },
+  {
+   "key": "L03",
+   "who": "n",
+   "text": "Nobody knows who he is. We just call him... the Guest.",
+   "file": "./vo/L03.wav",
+   "trim": [
+    0.051708333333333335,
+    2.895583333333333
+   ],
+   "start": 7.12,
+   "dur": 2.844
+  },
+  {
+   "key": "L04",
+   "who": "n",
+   "text": "The town has three rules.",
+   "file": "./vo/L04.wav",
+   "trim": [
+    0.03975,
+    1.22225
+   ],
+   "start": 10.314,
+   "dur": 1.182
+  },
+  {
+   "key": "L05",
+   "who": "n",
+   "text": "Never take a photo after dark.",
+   "file": "./vo/L05.wav",
+   "trim": [
+    0.04695833333333333,
+    1.68375
+   ],
+   "start": 11.716,
+   "dur": 1.637
+  },
+  {
+   "key": "L06",
+   "who": "n",
+   "text": "Never look for him in the room.",
+   "file": "./vo/L06.wav",
+   "trim": [
+    0.04554166666666667,
+    1.3355416666666666
+   ],
+   "start": 13.573,
+   "dur": 1.29
+  },
+  {
+   "key": "L07",
+   "who": "n",
+   "text": "And never, ever let him reach the front.",
+   "file": "./vo/L07.wav",
+   "trim": [
+    0.03883333333333333,
+    1.8386666666666667
+   ],
+   "start": 15.083,
+   "dur": 1.8
+  },
+  {
+   "key": "L08",
+   "who": "n",
+   "text": "Mr. Pell at the photo shop checks every picture in Ashwood. If the Guest gets too close... he burns it.",
+   "file": "./vo/L08.wav",
+   "trim": [
+    0.04691666666666667,
+    5.583541666666667
+   ],
+   "start": 17.233,
+   "dur": 5.537
+  },
+  {
+   "key": "L09",
+   "who": "n",
+   "text": "Every birthday, my mom takes one photo of me on our porch.",
+   "file": "./vo/L09.wav",
+   "trim": [
+    0.027125,
+    3.1521666666666666
+   ],
+   "start": 23.17,
+   "dur": 3.125
+  },
+  {
+   "key": "L10",
+   "who": "n",
+   "text": "When I was eight, he stood by the trees.",
+   "file": "./vo/L10.wav",
+   "trim": [
+    0.041125,
+    1.8524166666666666
+   ],
+   "start": 26.515,
+   "dur": 1.811
+  },
+  {
+   "key": "L11",
+   "who": "n",
+   "text": "At nine, by the fence.",
+   "file": "./vo/L11.wav",
+   "trim": [
+    0.044208333333333336,
+    1.1504583333333334
+   ],
+   "start": 28.546,
+   "dur": 1.106
+  },
+  {
+   "key": "L12",
+   "who": "n",
+   "text": "At ten, on the lawn.",
+   "file": "./vo/L12.wav",
+   "trim": [
+    0.02625,
+    1.0270833333333333
+   ],
+   "start": 29.872,
+   "dur": 1.001
+  },
+  {
+   "key": "L13",
+   "who": "n",
+   "text": "At eleven... on the steps.",
+   "file": "./vo/L13.wav",
+   "trim": [
+    0.068625,
+    1.42525
+   ],
+   "start": 31.093,
+   "dur": 1.357
+  },
+  {
+   "key": "L14",
+   "who": "n",
+   "text": "Yesterday, I turned twelve.",
+   "file": "./vo/L14.wav",
+   "trim": [
+    0.06145833333333333,
+    1.418
+   ],
+   "start": 32.95,
+   "dur": 1.357
+  },
+  {
+   "key": "L15",
+   "who": "n",
+   "text": "Mom didn't want to take it. Dad said skipping it was worse.",
+   "file": "./vo/L15.wav",
+   "trim": [
+    0.043708333333333335,
+    2.983833333333333
+   ],
+   "start": 34.526,
+   "dur": 2.94
+  },
+  {
+   "key": "L16",
+   "who": "n",
+   "text": "And for the first time in my life... he wasn't in the picture.",
+   "file": "./vo/L16.wav",
+   "trim": [
+    0.02575,
+    2.7532916666666667
+   ],
+   "start": 37.966,
+   "dur": 2.728
+  },
+  {
+   "key": "L17",
+   "who": "n",
+   "text": "I thought it was over. Mr. Pell didn't.",
+   "file": "./vo/L17.wav",
+   "trim": [
+    0.04729166666666667,
+    2.1270416666666665
+   ],
+   "start": 41.144,
+   "dur": 2.08
+  },
+  {
+   "key": "L18",
+   "who": "p",
+   "text": "He's always in the picture, kid. If he isn't in the picture... then where is he?",
+   "file": "./vo/L18.wav",
+   "trim": [
+    0.06095833333333334,
+    4.417541666666667
+   ],
+   "start": 43.444,
+   "dur": 4.357
+  },
+  {
+   "key": "L19",
+   "who": "n",
+   "text": "He showed me one more photo. Nineteen eighty-seven. The Guest was missing from that one too.",
+   "file": "./vo/L19.wav",
+   "trim": [
+    0.06745833333333333,
+    4.7272083333333335
+   ],
+   "start": 48.2,
+   "dur": 4.66
+  },
+  {
+   "key": "L20",
+   "who": "n",
+   "text": "That family's daughter disappeared the same night.",
+   "file": "./vo/L20.wav",
+   "trim": [
+    0.0365,
+    2.224375
+   ],
+   "start": 53.08,
+   "dur": 2.188
+  },
+  {
+   "key": "L21",
+   "who": "n",
+   "text": "That night, I heard it.",
+   "file": "./vo/L21.wav",
+   "trim": [
+    0.04858333333333333,
+    1.0357916666666667
+   ],
+   "start": 55.868,
+   "dur": 0.987
+  },
+  {
+   "key": "L22",
+   "who": "n",
+   "text": "Something slid under my door.",
+   "file": "./vo/L22.wav",
+   "trim": [
+    0.03,
+    1.3549583333333333
+   ],
+   "start": 57.655,
+   "dur": 1.325
+  },
+  {
+   "key": "L23",
+   "who": "n",
+   "text": "A photo of me, asleep. Taken from the corner of my room.",
+   "file": "./vo/L23.wav",
+   "trim": [
+    0.042708333333333334,
+    3.077375
+   ],
+   "start": 59.33,
+   "dur": 3.035
+  },
+  {
+   "key": "L24",
+   "who": "n",
+   "text": "Rule two. Never look for him in the room.",
+   "file": "./vo/L24.wav",
+   "trim": [
+    0.050333333333333334,
+    1.9615
+   ],
+   "start": 62.715,
+   "dur": 1.911
+  },
+  {
+   "key": "L25",
+   "who": "n",
+   "text": "So I didn't look.",
+   "file": "./vo/L25.wav",
+   "trim": [
+    0.03795833333333333,
+    0.843875
+   ],
+   "start": 64.846,
+   "dur": 0.806
+  },
+  {
+   "key": "L26",
+   "who": "n",
+   "text": "In the morning, there was a new photo on the fridge.",
+   "file": "./vo/L26.wav",
+   "trim": [
+    0.040625,
+    2.2788333333333335
+   ],
+   "start": 66.452,
+   "dur": 2.238
+  },
+  {
+   "key": "L27",
+   "who": "n",
+   "text": "Mom. Dad. And a girl in my hoodie, holding my ghost.",
+   "file": "./vo/L27.wav",
+   "trim": [
+    0.04816666666666667,
+    2.8695416666666667
+   ],
+   "start": 68.91,
+   "dur": 2.821
+  },
+  {
+   "key": "L28",
+   "who": "n",
+   "text": "She had no face.",
+   "file": "./vo/L28.wav",
+   "trim": [
+    0.049125,
+    0.9084166666666667
+   ],
+   "start": 71.951,
+   "dur": 0.859
+  },
+  {
+   "key": "L29",
+   "who": "m",
+   "text": "Isn't it perfect? Our first normal family photo.",
+   "file": "./vo/L29.wav",
+   "trim": [
+    0.040791666666666664,
+    2.979041666666667
+   ],
+   "start": 73.261,
+   "dur": 2.938
+  },
+  {
+   "key": "L30",
+   "who": "n",
+   "text": "I screamed. Mom looked right through me.",
+   "file": "./vo/L30.wav",
+   "trim": [
+    0.043458333333333335,
+    1.99475
+   ],
+   "start": 76.419,
+   "dur": 1.951
+  },
+  {
+   "key": "L31",
+   "who": "n",
+   "text": "In this town, every photo has one extra person in it.",
+   "file": "./vo/L31.wav",
+   "trim": [
+    0.04525,
+    3.019458333333333
+   ],
+   "start": 78.92,
+   "dur": 2.974
+  },
+  {
+   "key": "L32",
+   "who": "n",
+   "text": "Now... it's me.",
+   "file": "./vo/L32.wav",
+   "trim": [
+    0.051458333333333335,
+    0.9283333333333333
+   ],
+   "start": 82.194,
+   "dur": 0.877
+  }
+ ],
+ "total": 84.07
+}

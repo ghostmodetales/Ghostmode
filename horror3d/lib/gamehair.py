@@ -14,6 +14,7 @@ CX, CZ, HR, ZTOP = 0.0, 4.5, 0.6, 5.1
 # v6 (owner brief 2026-12-31: "replace angular, artificial hairstyles with detailed, layered" hair): the same lock layout,
 # but every lock is a puffier rounded clump (subdivided, smooth shaded, satin material). GH_STYLE=facet restores the v5 prisms.
 SMOOTH = os.environ.get('GH_STYLE', 'smooth') != 'facet'
+PIECES = os.environ.get('GH_PIECES', '1') == '1'     # v9 top layer of separated pieces (0 = the v8 hair)
 TK = 1.18 if SMOOTH else 1.0          # clump thickness factor
 WK = 1.0         # clump width factor
 
@@ -259,6 +260,30 @@ def build(name, style, col, coll, seed=1, accent=None):
             if abs(th) < R(40):
                 continue                                         # keep the fringe clean
             lock(bm, crown(th, reach=0.55 if style == 'bob' else 0.35, lift=0.1 + 0.02 * (i % 2)), 0.32 * WK, 0.1, 0.075, (i + 1) % 2)
+    if style in ('bob', 'short') and PIECES:
+        # v9 (owner brief 2027-01-01 "replace helmet-like hair"): a helmet reads from an EVEN hem and a closed surface.
+        # Catalog-style hair breaks both: a top layer of thinner twisted "pieces" with uneven lengths (+-0.14 studs),
+        # lifted off the layer below (dark gaps = depth), tips flicking outward, plus a few wisps at the nape.
+        k_ = 26 if style == 'bob' else 18
+        for i in range(k_):
+            th = R(50) + (2 * math.pi - R(100)) * (i + rnd.uniform(0.1, 0.9)) / k_
+            th = (th + math.pi) % (2 * math.pi) - math.pi
+            back = abs(abs(th) - math.pi) < R(60)
+            if style == 'bob':
+                z_end = (3.98 if back else 4.08) + rnd.uniform(-0.14, 0.1)
+            else:
+                z_end = (4.46 if back else 4.56) + rnd.uniform(-0.08, 0.06)
+            lock(bm, hanging(th, z_end, flare=0.11 + rnd.uniform(0, 0.06), lift=0.085 + 0.025 * (i % 3), root_rho=0.2 + 0.08 * rnd.random()),
+                 0.17 + 0.05 * rnd.random(), 0.02, 0.06, i % 3 == 0, twist=rnd.uniform(-0.5, 0.5))
+        for i in range(5 if style == 'bob' else 3):              # nape wisps: short, thin, pointing down and out
+            th = math.pi + R(-36 + 18 * i)
+            th = (th + math.pi) % (2 * math.pi) - math.pi
+            z0 = (4.2 if style == 'bob' else 4.55)
+            lock(bm, [on_head(th, z0 + 0.12, lift=0.06), on_head(th + R(3), z0 - 0.04, lift=0.1), on_head(th + R(6), z0 - 0.18 - 0.05 * (i % 2), lift=0.16)],
+                 0.12, 0.02, 0.045, 0)
+        for i, th in enumerate((R(-34), R(-14), R(6), R(24))):  # two-tone fringe pieces over the fringe (separated strands)
+            z_ = (4.82 if style == 'bob' else 4.96) + 0.05 * (i % 2)
+            lock(bm, fringe(th + R(4), R(26), z_, lift=0.1), 0.15, 0.02, 0.06, 1 if i % 2 else 0, twist=0.3 * (1 if i % 2 else -1))
     me = D.meshes.new(name + '_hair'); bm.to_mesh(me); bm.free()
     for m in mats:
         me.materials.append(m)

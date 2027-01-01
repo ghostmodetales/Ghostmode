@@ -1,7 +1,44 @@
 {
-  "_note": "10-minute mode, measured 2026-12-31 (4-core box, SwiftShader, 4 browsers): 720x1280 @30 fps. Shadows only where the story needs them.",
-  "ST": {"aa": 1, "minlight": 1, "noglow": 1, "keepl": ["skyfill", "bounce"], "soft": 0, "shadowon": ["sun"], "shevery": 2},
-  "KT": {"aa": 1, "soft": 0, "shadowon": ["kshadowkey"], "shevery": 2},
-  "BR": {"aa": 1, "shadowon": []},
-  "PK": {"aa": 1, "soft": 0, "shadowon": ["pkLsl", "pklong"], "shevery": 2}
+ "_note": "10-minute mode, measured 2026-12-31 (4-core box, SwiftShader, 4 browsers): 720x1280 @30 fps. Shadows only where the story needs them.",
+ "ST": {
+  "aa": 1,
+  "minlight": 1,
+  "noglow": 1,
+  "keepl": [
+   "skyfill",
+   "bounce"
+  ],
+  "soft": 0,
+  "shadowon": [
+   "sun"
+  ],
+  "shevery": 2
+ },
+ "KT": {
+  "aa": 1,
+  "soft": 0,
+  "shadowon": [
+   "kshadowkey"
+  ],
+  "shevery": 2
+ },
+ "BR": {
+  "aa": 1,
+  "shadowon": []
+ },
+ "PK": {
+  "aa": 1,
+  "soft": 0,
+  "shadowon": [
+   "pkLsl",
+   "pklong"
+  ],
+  "shevery": 2
+ },
+ "PS": {
+  "aa": 1,
+  "soft": 0,
+  "shadowon": [],
+  "shevery": 2
+ }
 }

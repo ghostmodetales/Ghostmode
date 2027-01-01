@@ -541,3 +541,42 @@ Lighting is NOT touched (still locked). Each item is a source or asset fix, not 
   - render: 197 s at 158 ms/frame, 1248 frames at 1080×1920
   - post: 33 s, −14.3 LUFS, true peak −2.0 dBTP, ffprobe 1080,1920,30, 41.17 s
   - The glowing entity eyes show in the render (copy close-up and the end loop).
+
+## Premium refinement v9 + EP01 "The Guest" remake (owner brief 2027-01-01). Permanent for every ITT episode
+The approved R6 demo (EP06 on our own `lib/blockrig.py` body) is the permanent visual foundation. Don't replace the renderer, skills or rig. Refine them only.
+What was added (source and asset fixes, automatic for every episode):
+1. **Hair (`lib/gamehair.py` v9, `GH_PIECES=1` default):** on top of the clump layers, bob/short get 26/18 thin twisted separate locks with uneven tips, lift and flare, plus nape wisps and 4 two-tone fringe pieces. Outcome in this render: the fringe and side locks read as separate pieces in the close-ups, but the top still reads partly as a cap. The next step is more crown pieces (not yet done).
+2. **Faces (`itt/softgb/paint.py`):**
+   - New decals: `shock` (ring eyes, tiny pupils, tall O mouth), `panic` (ring eyes, lifted inner brows, open mouth with top teeth, sweat drop), `confused` (one brow up, wavy mouth), `scream`, `blank` (faceless: transparent decal) and `void` (the Guest's black-hole eyes and mouth).
+   - Dark under-eye rings on scared/terrified/panic/scream.
+   - Repaint: `python3 itt/softgb/paint.py /home/user/softgb_private/block_uvw.json /home/user/softgb_private/tex` (90 s).
+3. **The Guest (cast 'guest'):** stud 0.41 (≈2.1 m), black suit with red tie, grin/void faces, `EN.glow_eyes`. `long_limbs()` scales both arm bones ×1.32 (rigidify records bone scale).
+4. **Reactions (`lib/acting.py`):**
+   - `react(pose, face, a, f, name)`: the face leads, then anticipation, then +15 % overshoot at f+5, settling at f+9. Names: flinch, cower, panic, shock, confused, scream, freeze, backstep.
+   - `run()` sprint and `grab()` reach.
+   - No elbows on R6: never use arms-up (≥110°) for "hands over face". It reads as cheering. Fear while sitting = head down (-22) and arms 60–70° forward.
+5. **Grade (post, fast mode):** `eq=saturation=1.2:contrast=1.08:gamma=1.02,unsharp=5:5:0.35:5:5:0`. It gives richer contrast without darkening; the lighting system is untouched.
+6. **In-story photos are real renders:**
+   - PHOTO shots are single frames after the story (`END_STORY < f ≤ END`) in the episode file.
+   - Render them with `node run.cjs --places ST --list <frames> --w 1080 --h 1440`, then age them with `ep01r/photos.py` (crop to 4:3, fade, warm cast, vignette, grain, orange date stamp, sepia + scratches for old prints).
+   - The result is `assets/ph_*.png`, which the shop wall, counter prints, the slid photo and the fridge photo use.
+   - Build order: ST → photos → PS/KT/BR → BR photo → BR again.
+   - Use `ph(tag)` for placeholders on the first build.
+7. **New set pieces:**
+   - a rules board with readable text (`A.text`, rot `(R(90),0,R(90))` for a left wall)
+   - the photo shop needs a front wall (the room shell has none, and reverse shots saw a grey void)
+   - a picket fence
+   - `lie_key()` (lying pose: euler (90°,0,−90°))
+   - `scale_key()` (age a child by stud, CONSTANT)
+8. **Staging rules learned:**
+   - Only put a character in the shots they belong to (`park_off` per shot). Otherwise they stand between the lens and the subject (QC NEAR/BLOCKED).
+   - A photographer POV camera needs the photographer parked.
+   - A porch post between the camera and the entity: move the entity, not the camera.
+   - An OTS in a small kitchen: back 0.75, shoulder 0.55.
+**EP01 "The Guest" remake (`horror3d/itt/ep01r/`, places ST/PS/BR/KT):** 32 lines, 84.0 s, 2,520 story frames, 49 shots, 1080×1920 @30.
+- Narration: Kokoro at speed 1.16, 84 s (the old cut was 96 s).
+- QC: 3 framing cycles.
+- Export: ST 110 s, others ≈ 60 s in parallel (texture caches seeded from ep06).
+- `produce.sh` **410 s** (render 324 s at 128 ms/frame, post 86 s).
+- −14.4 LUFS, true peak −2.0 dBTP; ffprobe h264 High 1080×1920, 30 fps, 83.97 s.
+- Story: rule → the town adapted (Pell, rules board, burning) → 4 prints with the Guest closer (trees → fence → lawn → steps) → twelve: he is gone → 1987 → the photo under the door → the faceless girl in her hoodie → the final shot repeats frame 1's composition with Lily where the Guest stood. In the last 0.5 s she wears his grin and her eyes light.
