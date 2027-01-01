@@ -1,0 +1,197 @@
+{
+ "lines": [
+  {
+   "key": "L01",
+   "who": "n",
+   "text": "In this town, if a neighbour waves at you after dark, you never wave back.",
+   "file": "./vo/L01.wav",
+   "trim": [
+    0.025833333333333333,
+    3.3537916666666665
+   ],
+   "start": 0.0,
+   "dur": 3.328
+  },
+  {
+   "key": "L02",
+   "who": "n",
+   "text": "Theo waved back last night. Nobody has seen him since.",
+   "file": "./vo/L02.wav",
+   "trim": [
+    0.05229166666666667,
+    2.762208333333333
+   ],
+   "start": 3.528,
+   "dur": 2.71
+  },
+  {
+   "key": "L03",
+   "who": "n",
+   "text": "So after sunset, everyone on our street keeps their hands at their sides.",
+   "file": "./vo/L03.wav",
+   "trim": [
+    0.04125,
+    3.5215833333333335
+   ],
+   "start": 6.538,
+   "dur": 3.48
+  },
+  {
+   "key": "L04",
+   "who": "n",
+   "text": "Mom makes me practise. Hands down. Eyes on the floor.",
+   "file": "./vo/L04.wav",
+   "trim": [
+    0.046375,
+    2.789083333333333
+   ],
+   "start": 10.218,
+   "dur": 2.743
+  },
+  {
+   "key": "L05",
+   "who": "n",
+   "text": "Tonight she sent me out to drag the bins to the curb.",
+   "file": "./vo/L05.wav",
+   "trim": [
+    0.035708333333333335,
+    2.2591666666666668
+   ],
+   "start": 13.211,
+   "dur": 2.223
+  },
+  {
+   "key": "L06",
+   "who": "n",
+   "text": "That's when I saw Mr. Hale across the street.",
+   "file": "./vo/L06.wav",
+   "trim": [
+    0.036125,
+    2.113958333333333
+   ],
+   "start": 15.634,
+   "dur": 2.078
+  },
+  {
+   "key": "L07",
+   "who": "n",
+   "text": "He was smiling. Too wide.",
+   "file": "./vo/L07.wav",
+   "trim": [
+    0.05279166666666667,
+    1.3019166666666666
+   ],
+   "start": 17.862,
+   "dur": 1.249
+  },
+  {
+   "key": "L08",
+   "who": "n",
+   "text": "And slowly, he raised his hand.",
+   "file": "./vo/L08.wav",
+   "trim": [
+    0.04695833333333333,
+    1.5192083333333333
+   ],
+   "start": 19.311,
+   "dur": 1.472
+  },
+  {
+   "key": "L09",
+   "who": "n",
+   "text": "Then every neighbour on the street raised theirs.",
+   "file": "./vo/L09.wav",
+   "trim": [
+    0.03979166666666667,
+    1.9080833333333334
+   ],
+   "start": 20.934,
+   "dur": 1.868
+  },
+  {
+   "key": "L10",
+   "who": "n",
+   "text": "I kept my hands down. I stared at the ground. And I ran.",
+   "file": "./vo/L10.wav",
+   "trim": [
+    0.037625,
+    2.9676666666666667
+   ],
+   "start": 23.102,
+   "dur": 2.93
+  },
+  {
+   "key": "L11",
+   "who": "n",
+   "text": "Mom grabbed my wrists and checked my hands.",
+   "file": "./vo/L11.wav",
+   "trim": [
+    0.0535,
+    1.997875
+   ],
+   "start": 26.232,
+   "dur": 1.944
+  },
+  {
+   "key": "L12",
+   "who": "n",
+   "text": "Good girl. You didn't wave.",
+   "file": "./vo/L12.wav",
+   "trim": [
+    0.027375,
+    1.2169583333333334
+   ],
+   "start": 28.376,
+   "dur": 1.19
+  },
+  {
+   "key": "L13",
+   "who": "n",
+   "text": "Then she looked past me, at the kitchen window.",
+   "file": "./vo/L13.wav",
+   "trim": [
+    0.034541666666666665,
+    1.9665416666666666
+   ],
+   "start": 29.916,
+   "dur": 1.932
+  },
+  {
+   "key": "L14",
+   "who": "n",
+   "text": "My reflection was waving. At them.",
+   "file": "./vo/L14.wav",
+   "trim": [
+    0.04720833333333333,
+    1.7389583333333334
+   ],
+   "start": 32.098,
+   "dur": 1.692
+  },
+  {
+   "key": "L15",
+   "who": "n",
+   "text": "It doesn't matter who waves back. Only that something does.",
+   "file": "./vo/L15.wav",
+   "trim": [
+    0.070625,
+    2.6622083333333335
+   ],
+   "start": 34.14,
+   "dur": 2.592
+  },
+  {
+   "key": "L16",
+   "who": "n",
+   "text": "In this town, if a neighbour waves at you after dark, something always waves back.",
+   "file": "./vo/L16.wav",
+   "trim": [
+    0.025875,
+    3.926125
+   ],
+   "start": 36.981,
+   "dur": 3.9
+  }
+ ],
+ "total": 41.48
+}
