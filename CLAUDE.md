@@ -522,3 +522,9 @@ Lighting is NOT touched (still locked). Each item is a source or asset fix, not 
 - The owner's SoftGB zip unpacked into `/home/user/softgb_private`. It is licensed, so it must never be committed; the owner re-uploads it.
 - `paint.py` repaint.
 - Seed the texture caches (first street bake ≈ 6 min).
+
+### Rebuilding the tools after a container reset (measured 2027-01-01: under 30 s in total, all free)
+1. Blender: `pip3 download bpy==5.0.1 --no-deps --python-version 3.11 --only-binary=:all: -d <dl>`, then `uv venv -p /usr/bin/python3.11 /home/user/bpyenv` and `uv pip install -p /home/user/bpyenv/bin/python <dl>/bpy-5.0.1-*.whl numpy pillow` (4 s).
+2. Kokoro: `pip3 install kokoro-onnx soundfile`; the model files `kokoro-v1.0.onnx` and `voices-v1.0.bin` come from `github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/` and go in `~/.cache/kokoro` (5 s).
+3. Player: `npm pack three@0.188.0` unpacked to `/home/user/fastr/three` (MIT, 1 s). Playwright Chromium is preinstalled.
+4. **SoftGB (only the owner can restore it):** the owner attaches the purchased "Roblox Starter Rigs" zip in chat, and it is unpacked to `/home/user/softgb_private/in/`. Then repaint with `itt/softgb/paint.py` and do the first street bake (~6 min, cached afterwards). It is never committed.
